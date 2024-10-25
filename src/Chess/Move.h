@@ -101,6 +101,19 @@ enum SquareValues : Square {
     SQUARE_MAX = 64, INVALID_SQUARE = 64
 };
 
+
+/**
+ * @brief Converts a file and rank into a square index.
+ * 
+ * This function takes a file (column) and rank (row) from a chessboard and 
+ * converts them into a single square index. The file is expected to be a 
+ * character from 'a' to 'h', and the rank is expected to be a character 
+ * from '1' to '8'.
+ * 
+ * @param file The file (column) of the square, represented as a character from 'a' to 'h'.
+ * @param rank The rank (row) of the square, represented as a character from '1' to '8'.
+ * @return Square The index of the square, calculated as (rank - 1) * 8 + (file - 'a').
+ */
 inline constexpr Square ToSquare(char file, char rank) {
     Square x = file - 'a';  // ASSERT(x < 8)
     Square y = (rank - 1) - '0';  // ASSERT(x < 8)
