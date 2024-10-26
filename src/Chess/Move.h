@@ -120,10 +120,13 @@ inline constexpr Square ToSquare(char file, char rank) {
     return y * 8 + x;
 }
 
-// Returns the rank number of 's'
-inline constexpr Square RankOf(Square s) { return (s & 0b00111000) >> 3; }
-// Returns the file number of 's'
-inline constexpr Square FileOf(Square s) { return s & 0b00000111; }
+// Returns the rank number of 's'. Extracts row number by Bitwise AND which results in a bitrow that has only 4,5 or 6. bit set.
+//These are the bit corresponding to the row because 0000 to 0111 are 0 to 7 so base row (8 fields). but once its 1000 its a new row.
+//after another row its 10000, then 11000 up to 111000 so first three bit stand for the column and following 3 bit for row.
+//NOTE: This is used instead of Division and Modulo because its probably significantly faster.
+inline constexpr Square RankOf(Square s) { return (s & 0b00111000) >> 3; }//Row
+// Returns the file number of 's' view above. 
+inline constexpr Square FileOf(Square s) { return s & 0b00000111; } //Column
 
 inline constexpr Square FlipPerspective(Square s, Colour c) { return s ^ (c * 0b00111000); }
 

@@ -22,19 +22,32 @@ inline uint64_t SquareCount(BitBoard board) {
     return __popcnt64(board);
 }
 #else
-// Returns least significant bit on bitboard
-// Returns 0 if board is 0
+
+
+/**
+ * @brief Isolates the lowest bit in the given BitBoard and returns its position as a Square.
+ *
+ * This function isolates the lowest bit in the provided BitBoard and determines its position
+ * using a series of bitwise operations. The position is calculated by checking which half,
+ * quarter, eighth, sixteenth, or thirty-second of the 64-bit board the bit lies in.
+ *
+ * @param board The BitBoard from which to isolate the lowest bit.
+ * @return The position of the isolated bit as a Square. 0 if board is 0;
+ */
 inline Square GetSquare(BitBoard board) {
     // Isolate the lowest bit in 'board'
     board = board & (~board + 1);
 
     Square index = 0;
-    if ((board & 0xffffffff00000000) != 0) index += 32;
-    if ((board & 0xffff0000ffff0000) != 0) index += 16;
-    if ((board & 0xff00ff00ff00ff00) != 0) index += 8;
-    if ((board & 0xf0f0f0f0f0f0f0f0) != 0) index += 4;
-    if ((board & 0xcccccccccccccccc) != 0) index += 2;
-    if ((board & 0xaaaaaaaaaaaaaaaa) != 0) index += 1;
+    if ((board & 0xffffffff00000000) != 0) index += 32; //Checks if bit lies in top half of full width (64 bit)
+    if ((board & 0xffff0000ffff0000) != 0) index += 16; //checks if bit lies in top half of any of the halfs of the widht (32 bit)
+    if ((board & 0xff00ff00ff00ff00) != 0) index += 8; //checks if bit lies in top half of any quarter of the full widht (16bit)
+    if ((board & 0xf0f0f0f0f0f0f0f0) != 0) index += 4; //checks if bit lies in top half of any eigth of the full width (byte)
+    if ((board & 0xcccccccccccccccc) != 0) index += 2; //checks if bit lies in top half of any 16th of the full width (halfbyte)
+    if ((board & 0xaaaaaaaaaaaaaaaa) != 0) index += 1; //checks if bit lies in top half of any 32th of the full widht (two bits)
+
+    //Note: In every of the 6 checks the amount of bits search through is the same. Only the order of the bits that is checkd against changes.
+    //Takes time to understand principle but its quite smart.
 
     return index;
 

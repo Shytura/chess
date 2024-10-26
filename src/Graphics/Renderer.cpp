@@ -69,6 +69,13 @@ namespace {
         glm::vec2{ 0.0f, 1.0f },
     };
 
+    /**
+     * @brief Static projection matrix used for rendering.
+     * 
+     * This matrix is initialized as an identity matrix and is used to 
+     * transform coordinates from world space to screen space in the 
+     * rendering process.
+     */
     glm::mat4 s_ProjectionMatrix(1.0f);
 
 }
@@ -111,13 +118,15 @@ const glm::mat4& Renderer::GetProjectionMatrix() {
     return s_ProjectionMatrix;
 }
 
+
 void Renderer::UpdateProjectionMatrix(const glm::mat4& projection) {
     s_ProjectionMatrix = projection;
-    glm::mat4 viewMatrix = glm::translate(glm::mat4(1.f), glm::vec3(0));
-    glm::mat4 modelMatrix = glm::translate(glm::mat4(1.f), glm::vec3(0));
+    glm::mat4 viewMatrix = glm::translate(glm::mat4(1.f), glm::vec3(0)); // Create a view matrix with no translation (identity matrix)
+    glm::mat4 modelMatrix = glm::translate(glm::mat4(1.f), glm::vec3(0)); // Create a model matrix with no translation (identity matrix)
 
-    s_Shader->SetUniform("u_MVP", projection * viewMatrix * modelMatrix);
+    s_Shader->SetUniform("u_MVP", projection * viewMatrix * modelMatrix); // Set the shader uniform "u_MVP" to the combined projection, view, and model matrix
 }
+
 
 void Renderer::DrawRect(const glm::vec3& position, const glm::vec2& size, const glm::vec4& colour) {
     glm::mat4 transform = glm::translate(glm::mat4(1.0f), position)
@@ -140,6 +149,7 @@ void Renderer::DrawRect(const glm::vec3& position, const glm::vec2& size, const 
     DrawRect(transform, { 1.0f, 1.0f, 1.0f, 1.0f }, subTexture->GetTexture(), subTexture->GetTextureCoordinates());
 }
 
+
 void Renderer::DrawRect(const glm::mat4& transform, const glm::vec4& colour) {
     uint64_t vertexCount = s_NextVertex - s_Vertecies;
 
@@ -161,6 +171,7 @@ void Renderer::DrawRect(const glm::mat4& transform, const glm::vec4& colour) {
         s_NextIndex++;
     }
 }
+
 
 void Renderer::DrawRect(const glm::mat4& transform, const glm::vec4& colour, const std::shared_ptr<Texture>& texture, const glm::vec2* textureCoords) {
     uint64_t vertexCount = s_NextVertex - s_Vertecies;

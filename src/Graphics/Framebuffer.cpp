@@ -12,11 +12,25 @@ Framebuffer::~Framebuffer() {
 	glDeleteTextures(1, &m_ColourAttachment);
 }
 
+/**
+ * @brief Binds the framebuffer and sets the viewport.
+ * 
+ * This function binds the framebuffer object associated with this instance
+ * and sets the viewport dimensions to match the framebuffer's specification.
+ * 
+ * @note This function should be called before rendering to this framebuffer.
+ */
 void Framebuffer::Bind() const {
 	glBindFramebuffer(GL_FRAMEBUFFER, m_RendererID);
 	glViewport(0, 0, m_Specification.Width, m_Specification.Height);
 }
 
+/**
+ * @brief Unbinds the currently bound framebuffer.
+ * 
+ * This function unbinds the currently bound framebuffer by binding the default framebuffer (0).
+ * It is typically used to reset the framebuffer state after rendering to a custom framebuffer.
+ */
 void Framebuffer::Unbind() const {
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
