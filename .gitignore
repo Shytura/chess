@@ -3,5 +3,12 @@ build/
 .vscode/
 Engines/*
 .cache/
-#hello
 imgui.ini
+Cmake
+CMakeCache.txt
+CMakeFiles/*
+build.ninja
+cmake_install.cmake
+compile_commands.json
+dependencies/glad/cmake_install.cmake
+tests/cmake_install.cmake
