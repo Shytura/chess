@@ -6,6 +6,8 @@
 
 #include <sstream>
 
+
+//every piece has a number ranging from 0 to 13 (7 per color), None equals 14. Usefull for telling system which piece sprite to draw
 static constexpr std::array<Piece, 64> s_StartBoard = {
     WhiteRook, WhiteKnight, WhiteBishop, WhiteQueen, WhiteKing, WhiteBishop, WhiteKnight, WhiteRook,
     WhitePawn, WhitePawn,   WhitePawn,   WhitePawn,  WhitePawn, WhitePawn,   WhitePawn,   WhitePawn,
@@ -17,6 +19,7 @@ static constexpr std::array<Piece, 64> s_StartBoard = {
     BlackRook, BlackKnight, BlackBishop, BlackQueen, BlackKing, BlackBishop, BlackKnight, BlackRook
 };
 
+//stores where all different piece types are on game board. not differentiating between colors. Useful for calculations of (possible) moves
 static constexpr std::array<BitBoard, PieceTypeCount> s_PieceBitBoards = {
     0b0000000011111111000000000000000000000000000000001111111100000000,  // Pawns
     0b0100001000000000000000000000000000000000000000000000000001000010,  // Knights
@@ -26,44 +29,52 @@ static constexpr std::array<BitBoard, PieceTypeCount> s_PieceBitBoards = {
     0b0001000000000000000000000000000000000000000000000000000000010000   // Kings
 };
 
+//stores where all pieces of each color are situated. not differentiating between piece type. Usefull for saying which piece is which color in combination with above bitboard list.
 static constexpr std::array<BitBoard, ColourCount> s_ColourBitBoards = {
     0b0000000000000000000000000000000000000000000000001111111111111111,  // White Pieces
     0b1111111111111111000000000000000000000000000000000000000000000000   // Black pieces
 };
 
+//4 bitboard fields that kings can move in a castling including kings starting field  
 static constexpr std::array<BitBoard, 4> s_CastlingPaths = {
 	0x70, 0x70ull << 56, 0xE, 0xEull << 56
 };
 
 void Board::Reset() {
-    m_Board = s_StartBoard;
-    m_PieceBitBoards = s_PieceBitBoards;
-    m_ColourBitBoards = s_ColourBitBoards;
+    m_Board = s_StartBoard; //resets Board to default configuration
+    m_PieceBitBoards = s_PieceBitBoards; //resets piece type bitboard masks
+    m_ColourBitBoards = s_ColourBitBoards; //resets piece color bitboard masks
 
-    m_PlayerTurn = White;
-    m_CastlingPath = s_CastlingPaths;
-    m_EnPassantSquare = 0;
+    m_PlayerTurn = White; //set first player to white
+    m_CastlingPath = s_CastlingPaths; //reset currently possible castling path 
+    m_EnPassantSquare = 0; //reset currently possible en passant field
 
-    m_HalfMoves = 0;
-    m_FullMoves = 1;
+    m_HalfMoves = 0; //single move of single color is halfmove. reset to 0.
+    m_FullMoves = 1; //full move is one time white and one time black move together (2 halfmoves). set to 1 ????????
 }
 
+
+//rearrange board constellation to correspond to FEN
 void Board::FromFEN(const std::string& fen) {
-    m_Board.fill(Piece::None);
-    m_PieceBitBoards.fill(0);
-    m_ColourBitBoards.fill(0);
-    m_CastlingPath.fill(0xFFFFFFFFFFFFFFFF);
+    m_Board.fill(Piece::None); //fills board with empty fields
+    m_PieceBitBoards.fill(0); //removes all pieces from bitboard containing all pieces
+    m_ColourBitBoards.fill(0); //remove all bits set in the color bitboard 
+    m_CastlingPath.fill(0xFFFFFFFFFFFFFFFF); //fills currently possible castling path with all 1s ??? 
 
-    StringParser fenParser(fen);
+    StringParser fenParser(fen); //create string parser object
 
-    std::string_view board;
-    fenParser.Next(board);
+    std::string_view board; //create stringlike object idk ???
+    fenParser.Next(board); //make parse point at next "part" of the string which, in our case, is the full string as the default delimiter is a whitespace
 
     Square square = 56;
+
+    //iterate over every char in board
     for (const char c : board) {
+        //checks whether char is a letter
         if (std::isalpha(c)) {
             Piece p;
 
+            //depending on found letter a piece is set to p. Uppercase white piece, lowercase black piece
             switch (c) {
                 case 'P': p = WhitePawn;   break;
                 case 'N': p = WhiteKnight; break;
@@ -80,12 +91,13 @@ void Board::FromFEN(const std::string& fen) {
 
                 default: throw InvalidFenException("Unexpected character in FEN string!");
             }
-
+            
+            //places pieces set above on the field at the current square
             PlacePiece(p, square);
             square++;
-        } else if (std::isdigit(c)) {
-            square += c - '0';  // Skip empty squares
-        } else if (c == '/') {
+        } else if (std::isdigit(c)) {//checks for digit (0 to 9)
+            square += c - '0';  // Skip empty squares, gets int number from digit char
+        } else if (c == '/') { // a / in the FEN delimits different lines ?
             square -= 16;  // Next line on chessboard
         }
     }
