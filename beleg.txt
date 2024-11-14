@@ -1,0 +1,81 @@
+\documentclass{article}
+
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage[colorlinks]{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{longtable}
+\usepackage{tcolorbox}
+\usepackage{amssymb}
+
+
+\lstset{
+	language=make,
+	keywordstyle=\color{blue},
+	commentstyle=\color{green!60!black},
+	stringstyle=\color{orange},
+}
+
+\lstdefinestyle{cstyle}{
+	language=C
+}
+
+\newtcolorbox{graybox}{colback=gray!10, colframe=gray!50, boxrule=0.5pt, arc=4pt}
+
+
+\title{Projektarbeit: Meilenstein 1}
+\author{Étienne Fink, Toni Ngo}
+
+\begin{document}
+	\maketitle
+	
+	{\centering
+		\vspace*{5cm}
+		{HTW Hochschule für Technik und Wirtschaft}
+		
+		{Studiengang: Computer Engineering (4.Semester)}
+		
+		{Kurs: CE27 Softwaretechnik}
+		
+		{Dozent: Herr Prof. Dr. Thomas Baar}
+		
+		
+		\newpage	
+		\tableofcontents
+		\newpage
+	}
+	
+	\section{Einführung}
+	
+	Ziel dieses Projekts ist es, eine bestehende Open-Source-Software zu analysieren und zu verändern. Als Grundlage für das Projekt wird eine in C++ entwickelte Schach-GUI verwendet, die mit einer Schach-Engine verbunden werden kann. Im Verlauf der Projektarbeit wird die Schach-Software gezielt angepasst und erweitert werden. 
+	
+	\section{Informelle Beschreibung der Software}
+	Die Schach-GUI ist eine grafische Oberfläche, die es dem Benutzer ermöglicht, ein Schachspiel grafisch darzustellen und zu steuern. Für dieses Projekt wird die Schach-GUI des Entwicklers 'cucumberbolts' genutzt.
+	\subsection{Nutzerrollen}
+	Allgemein wird die Schach-Benutzeroberfläche von Personen genutzt, die selbst Schach spielen. Dazu zählen auch Schach-Trainer, Entwickler oder Analysten.  
+	\subsection{Zweck und Funktionalität}
+	Die Schach-GUI bietet ein Schachbrett, auf dem der Benutzer die Figuren bewegen kann. Es ist wichtig zu erwähnen, dass das Programm keinen Mehrspielermodus hat, weshalb es eher für Analysezwecke als für das Spielen von Partien gedacht ist. Zur Analyse können Schach-Engines hinzugefügt werden, gegen die der Benutzer theoretisch auch spielen könnte. Schach-Engines sind Programme, die Schachzüge mithilfe von Daten und Algorithmen berechnen und bewerten. Sie dienen als Trainingshilfe oder können als Gegner für menschliche Spieler fungieren. Die Schach-GUI stellt dabei eine benutzerfreundliche visuelle Oberfläche zur Verfügung, die eine einfache Interaktion mit der Engine ermöglicht. 
+	\subsection{Quelle des Codes}
+	https://github.com/cucumberbolts/Chess
+	\section{Beschreibung des Use-Case-Modells}
+	
+	\section{Beschreibung des Domänenmodells}
+	
+	\section{Zusammenfassung und Ausblick}
+	
+	Im aktuellen Stand des Projekts wurde ein Großteil des Quellcodes besser dokumentiert, da der ursprüngliche Entwickler anscheinend wenig Wert auf eine umfassende Dokumentation legte. Zu Beginn gab es Schwierigkeiten beim Erstellen des Programms, weshalb ein älterer Commit verwendet wurde, anstatt der aktuelle Code im Github. Der Quellcode ist in zwei Hauptbereiche unterteilt: einen für die grafische Darstellung und einen für die Schachlogik. Bei der Schachlogik wurden noch nicht alle Spielregeln vollständig implementiert, weshalb das Programm derzeit noch unvollständig ist. Dennoch ist es in einem funktionsfähigen Zustand und ermöglicht bereits halbwegs spielbare Partien.
+	
+	
+	
+	Zusammenfassung des aktuellen Standes
+	Eventuelle Herausforderungen und offene Fragen für die Umsetzung
+	\section{Quellen}
+	https://github.com/cucumberbolts/Chess\\
+	Robin Titze, persönliche Kommunikation, 14. November 2024
+	
+	
+	
+	
+\end{document}
