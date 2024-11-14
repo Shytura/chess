@@ -1,0 +1,143 @@
+#include "Application.h"
+
+#include "Graphics/Renderer.h"
+
+#include <imgui.h>
+
+#include <glm/gtc/matrix_transform.hpp>
+
+/**
+ * @brief Renders the chessboard and its components to the screen.
+ * 
+ * This function performs the following tasks:
+ * - Clears the screen with a specified background color.
+ * - Resizes the framebuffer according to the viewport size.
+ * - Updates the projection matrix based on the aspect ratio of the viewport.
+ * - Transforms ImGui mouse coordinates to OpenGL coordinates.
+ * - Binds the framebuffer for rendering.
+ * - Draws the chessboard squares.
+ * - Highlights legal moves on the chessboard.
+ * - Draws the chess pieces on the board.
+ * - Draws the selected piece following the mouse cursor.
+ * - Flushes the renderer to ensure all drawing commands are executed.
+ * - Unbinds the framebuffer to allow ImGui rendering to the window.
+ */
+void Application::RenderBoard() {
+    Renderer::ClearScreen({ 0.0f, 0.0f, 0.0f, 1.0f }); //Clears Screen with black color with full opacity
+
+    //on window creation/resize update memberViewportSpecs according to real windowsize
+    FramebufferSpecification spec = m_ChessViewport->GetSpecification();
+    if ((float)spec.Width != m_ChessViewportSize.x || (float)spec.Height != m_ChessViewportSize.y) {//if height or width of chessviewport is different than memberViewPortSize
+        m_ChessViewport->Resize((uint32_t)m_ChessViewportSize.x, (uint32_t)m_ChessViewportSize.y); //update values
+
+        // I don't know what to call this variable
+        constexpr float temp = 4.5f; //determines of much of the "scene" is visible: larger value = wider "area that is visible" -> board appears smaller. has to be tested I guess.
+
+        float aspectRatio = m_ChessViewportSize.x / m_ChessViewportSize.y; //calculates aspect ratio
+
+        // Resize the coordinates so the chessboard size
+        // is the minimumm of the width and the height
+        if (aspectRatio <= 1.0f)
+            //horizontal "visible space" keeps same, vertical "visible" space increases inverted proportionally to the aspect ratio
+            //the thinner (horizontally) the window the larger (vertically) is the space the board is rendered to 
+            //board size is not changed on window height change only scaling to the width of the window
+            Renderer::UpdateProjectionMatrix(glm::ortho(-temp, temp, -temp / aspectRatio, temp / aspectRatio));
+        else
+            //vice versa -> board scales only on window height change 
+            Renderer::UpdateProjectionMatrix(glm::ortho(-temp * aspectRatio, temp * aspectRatio, -temp, temp));
+
+        // Invert the projection matrix to transform from screen space to world space
+        m_CoordinateTransform = glm::inverse(Renderer::GetProjectionMatrix());
+
+        // Scale the transformation matrix to normalize the coordinates
+        m_CoordinateTransform = glm::scale(m_CoordinateTransform, { 1 / (m_ChessViewportSize.x * 0.5f), 1 / (m_ChessViewportSize.y * -0.5f), 1.0f });
+
+        // Translate the transformation matrix to center the coordinates
+        m_CoordinateTransform = glm::translate(m_CoordinateTransform, { m_ChessViewportSize.x * -0.5f, m_ChessViewportSize.y * -0.5f, 0.0f });
+    }
+
+    // Render chessboard to framebuffer
+    m_ChessViewport->Bind();
+    Renderer::ClearScreen(m_BackgroundColour);//fill screen with background color
+
+    // Draw chess board
+    for (int y = 0; y < 8; y++) {
+        for (int x = 0; x < 8; x++) {
+            const glm::vec4 colour = (x+y) % 2 == 0 ? m_LightSquareColour : m_DarkSquareColour; //every other rect to draw gets the dark/light color respectivly
+            Renderer::DrawRect({ -3.5f + x, 3.5f - y, 0.0f }, { 1.0f, 1.0f }, colour); //Draws rects row by row, top to bottom, left to right with position of the rect being in the center of it
+        }
+    }
+
+    // Draw legal moves (loop through m_LegalMoves bitboard)
+    for (BitBoard legalMoves = m_LegalMoves; legalMoves; legalMoves &= legalMoves - 1) {//iterate as long as legalMoves is not 0, after one iteration lsb that is set is set to 0 so next lsb that is set is processed.
+        Square square = GetSquare(legalMoves); //get Number of Field of legal move
+        int rank = RankOf(square);//get row (0-7)
+        int file = FileOf(square);//get column (0-7)
+        Renderer::DrawRect({ -3.5f + file, -3.5f + rank, 0.0f }, { 1.0f, 1.0f }, m_LegalMoveColour);//Draw rect at position of leagl move
+    }
+
+    // Draw pieces 
+    for (int y = 0; y < 8; y++) {
+        for (int x = 0; x < 8; x++) {
+            std::shared_ptr<SubTexture> piece = GetChessSprite(m_Board[y * 8 + x]); //get corresponding Sprite to Figure sitting on this field
+
+            if (piece && (y * 8 + x) != m_SelectedPiece) //if any piece is present on this field(sprite found) AND piece is currently not selected (so Piece is not visible on field while dragging it thus cloning sprite)
+                Renderer::DrawRect({ -3.5f + x, -3.5f + y, 0.0f }, { 1.0f, 1.0f }, piece);//render sprite at location
+        }
+    }
+
+    // Draw selected piece following the mouse
+    if (m_SelectedPiece != INVALID_SQUARE) //if piece selected
+        
+        //ATTENTION: Problematic Use of m_SelectedPiece. Not Clear what its used for. Is set to INVALID_SQARE once mousebutton relases.
+        //BUT: Legal Moves still show. Not clear if piece should stay "selected" after single click. if yes this function has to change.
+        //IF NOT: Right Mouse button release should also clear LegalMoves 
+        
+        //At the moment piece is only "selected" while dragged: Piece sprite is drawn at mouse position, slightly elevated at z-axis
+        Renderer::DrawRect({ m_BoardMousePosition.x, m_BoardMousePosition.y, 0.5f }, { 4, 1 }, GetChessSprite(m_Board[m_SelectedPiece]));
+
+    Renderer::Flush();
+
+    // Deselect framebuffer to render ImGui to window
+    m_ChessViewport->Unbind();
+}
+
+
+//UI Stuff. Will get documented later on.
+void Application::RenderChessPanel() {
+    RenderBoard(); 
+
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{ 0.0f, 0.0f }); //padding between window border and content set to 0
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, { 400.f, 400.f });  //Floating window minimum size is 400 x 400 TODO:Fix Not Working
+
+    ImGui::Begin("Chessboard"); //Push window to stack with name Chessboard
+
+    // Get the position of the viewport relative to the panel position
+    // (The tab bar pushes it down)
+    auto [offsetX, offsetY] = ImGui::GetCursorPos();
+
+    ImVec2 viewportSize = ImGui::GetContentRegionAvail();
+    m_ChessViewportSize = { viewportSize.x, viewportSize.y };
+
+    ImTextureID texture = (void*)(intptr_t)m_ChessViewport->GetColourAttachment();
+    int framePadding = 0;
+    ImVec4 backgroundColour = ImVec4(0.0f, 0.0f, 0.0f, 1.0f);
+    ImVec4 tintColour = ImVec4(1.0f, 1.0f, 1.0f, 1.0f);
+    // Using ImageButton instead of Image allows the viewport to
+    // not be dragged when it is floating when dragging the pieces
+    ImGui::ImageButton(texture, viewportSize, { 0, 1 }, { 1, 0 }, framePadding, backgroundColour, tintColour);
+
+    // Get mouse position on the board
+    auto [mouseX, mouseY] = ImGui::GetMousePos();     // Absolute mouse position
+    auto [windowX, windowY] = ImGui::GetWindowPos();  // Top-Left corner of window
+
+    glm::vec2 mousePosition = { mouseX, mouseY };
+    glm::vec2 viewportPosition = { windowX + offsetX, windowY + offsetY };
+    glm::vec2 relativeMousePos = mousePosition - viewportPosition;
+
+    m_BoardMousePosition = m_CoordinateTransform * glm::vec4{ relativeMousePos.x, relativeMousePos.y, 1.0f, 1.0f };
+
+    ImGui::End();
+
+    ImGui::PopStyleVar(2);
+}

@@ -1,0 +1,17 @@
+/home/et/Dokumente/Uni/Semester 4/Softwaretechnik/chess/CMakeFiles/Chess.dir
+/home/et/Dokumente/Uni/Semester 4/Softwaretechnik/chess/CMakeFiles/edit_cache.dir
+/home/et/Dokumente/Uni/Semester 4/Softwaretechnik/chess/CMakeFiles/rebuild_cache.dir
+/home/et/Dokumente/Uni/Semester 4/Softwaretechnik/chess/tests/CMakeFiles/board_test.dir
+/home/et/Dokumente/Uni/Semester 4/Softwaretechnik/chess/tests/CMakeFiles/engine_test.dir
+/home/et/Dokumente/Uni/Semester 4/Softwaretechnik/chess/tests/CMakeFiles/pgn_test.dir
+/home/et/Dokumente/Uni/Semester 4/Softwaretechnik/chess/tests/CMakeFiles/edit_cache.dir
+/home/et/Dokumente/Uni/Semester 4/Softwaretechnik/chess/tests/CMakeFiles/rebuild_cache.dir
+/home/et/Dokumente/Uni/Semester 4/Softwaretechnik/chess/dependencies/glfw/CMakeFiles/edit_cache.dir
+/home/et/Dokumente/Uni/Semester 4/Softwaretechnik/chess/dependencies/glfw/CMakeFiles/rebuild_cache.dir
+/home/et/Dokumente/Uni/Semester 4/Softwaretechnik/chess/dependencies/glfw/src/CMakeFiles/glfw.dir
+/home/et/Dokumente/Uni/Semester 4/Softwaretechnik/chess/dependencies/glfw/src/CMakeFiles/update_mappings.dir
+/home/et/Dokumente/Uni/Semester 4/Softwaretechnik/chess/dependencies/glfw/src/CMakeFiles/edit_cache.dir
+/home/et/Dokumente/Uni/Semester 4/Softwaretechnik/chess/dependencies/glfw/src/CMakeFiles/rebuild_cache.dir
+/home/et/Dokumente/Uni/Semester 4/Softwaretechnik/chess/dependencies/glad/CMakeFiles/glad.dir
+/home/et/Dokumente/Uni/Semester 4/Softwaretechnik/chess/dependencies/glad/CMakeFiles/edit_cache.dir
+/home/et/Dokumente/Uni/Semester 4/Softwaretechnik/chess/dependencies/glad/CMakeFiles/rebuild_cache.dir

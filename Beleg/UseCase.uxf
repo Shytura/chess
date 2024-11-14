@@ -1,0 +1,67 @@
+<diagram program="umletino" version="15.1"><zoom_level>8</zoom_level><element><id>UMLClass</id><coordinates><x>384</x><y>392</y><w>168</w><h>168</h></coordinates><panel_attributes>Board
+--
+board: Piece[64]
+m_castlingPossibilities: int8_t[4]
+m_enPassantSquare: uint8_t
+
+--
+getLegalMoves(boardIndex)
+reset()
+performMove(Move)
+placePiece(Piece p, uint8_t boardIndex)
+removePiece(uint8_t boardIndex)
+isCheck()
+isMate()</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>232</x><y>208</y><w>80</w><h>184</h></coordinates><panel_attributes>&lt;&lt;enumeration&gt;&gt;
+*Piece*
+--
+WhitePawn
+WhiteKnight
+WhiteBishop
+WhiteRook
+WhiteQueen
+WhiteKing
+BlackPawn
+BlackKnight
+BlackBishop
+BlackRook
+BlackQueen
+None</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>232</x><y>120</y><w>80</w><h>64</h></coordinates><panel_attributes>&lt;&lt;enumeration&gt;&gt;
+*Color*
+--
+Black
+White
+</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>384</x><y>200</y><w>168</w><h>128</h></coordinates><panel_attributes>Game
+--
+activePlayer: Color
+m_board: Board
+moveCounter: uint8_t
+m_selectedPiece: Piece
+m_selectedSquare: uint8_t
+--
+startGame()
+renderBoard()
+endGame()</panel_attributes><additional_attributes></additional_attributes></element><element><id>Relation</id><coordinates><x>456</x><y>320</y><w>24</w><h>88</h></coordinates><panel_attributes>lt=-&gt;
+
+</panel_attributes><additional_attributes>10;10;10;90</additional_attributes></element><element><id>UMLClass</id><coordinates><x>384</x><y>32</y><w>168</w><h>96</h></coordinates><panel_attributes>Application
+--
+m_running: Bool
+m_window: Game
+--
+init()
+createWindow()
+runGame()
+
+</panel_attributes><additional_attributes></additional_attributes></element><element><id>Relation</id><coordinates><x>456</x><y>120</y><w>24</w><h>96</h></coordinates><panel_attributes>lt=-&gt;
+
+
+</panel_attributes><additional_attributes>10;10;10;100</additional_attributes></element><element><id>UMLClass</id><coordinates><x>608</x><y>472</y><w>168</w><h>88</h></coordinates><panel_attributes>Move
+--
+from: uint8_t
+to: uint8_t
+piece: Piece
+capture: bool
+--
+isLegalMove()
+</panel_attributes><additional_attributes></additional_attributes></element><element><id>Relation</id><coordinates><x>544</x><y>496</y><w>80</w><h>40</h></coordinates><panel_attributes>lt=-&gt;
+
+</panel_attributes><additional_attributes>10;20;80;20</additional_attributes></element></diagram>
