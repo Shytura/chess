@@ -58,32 +58,58 @@
 	\subsection{Zweck und Funktionalität}
 	Die Schach-GUI bietet ein Schachbrett, auf dem der Benutzer die Figuren bewegen kann. Es ist wichtig zu erwähnen, dass das Programm keinen Mehrspielermodus hat, weshalb es eher für Analysezwecke als für das Spielen von Partien gedacht ist. Zur Analyse können Schach-Engines hinzugefügt werden, gegen die der Benutzer theoretisch auch spielen könnte. Schach-Engines sind Programme, die Schachzüge mithilfe von Daten und Algorithmen berechnen und bewerten. Sie dienen als Trainingshilfe oder können als Gegner für menschliche Spieler fungieren. Die Schach-GUI stellt dabei eine benutzerfreundliche visuelle Oberfläche zur Verfügung, die eine einfache Interaktion mit der Engine ermöglicht. 
 	\subsection{Quelle des Codes}
+	Dies ist die GitHub-Seite des Entwicklers. Für unseren Zweck haben wir einen älteren Commit verwendet, um Fehler beim Build-Prozess zu minimieren.\\
 	https://github.com/cucumberbolts/Chess
-	\section{Beschreibung des Use-Case-Modells}
+	\newpage
+	\section{Darstellung des Use-Case-Modells}
+	Neben der Modellierung (Figur \ref{sec:ex1}) wird auch eine Beschreibung dargestellt:\\
+	\textbf{Primärer Aktor:} Spieler\\
+	\textbf{Vorbedingung:} Programm wurde gestartet und es wird der Anfangsbildschirm gezeigt.\\
+	
+	
+	\hspace*{-0.55cm}1) Spieler startet das Programm\\
+	2) Spieler bewegt eine Figur/ macht einen Zug\\
+	3) System validiert den Zug\\
+	4) System führt den Zug aus\\
+	5) System prüft den Spielstatus\\
+	6) UC wird in Schritt 2 fortgesetzt\\
+	
+	\textbf{Erweiterungen:}\\
+	3a. Das System stellt fest, dass der Zug nicht möglich ist und lehnt ihn ab\\
+	3a.1 UC wird in Schritt 2 fortgesetzt\\
+	
+	\hspace*{-0.55cm}5a. Wenn Schachmatt oder Patt festgestellt wird, bleibt das Programm stehen, bis es zurückgesetzt wird\\
     \begin{figure}[hbtp]
         \centering
         \includegraphics[width=13cm]{./Images/UseCaseModel.png}
         \caption{Use-Case-Modell}
-        
+        \label{sec:ex1}
+    
     \end{figure}
-	\section{Beschreibung des Domänenmodells}
+	\newpage
+	\section{Darstellung des Domänenmodells}
+	
     \begin{figure}[hbtp]
         \centering
-        \includegraphics[width=13cm]{./Images/domain_chess.png}
+        \includegraphics[width=12cm]{./Images/domain_chess.png}
         \caption{Domänenmodell}
+        \label{sec:ex2}
         
     \end{figure}
+	\newpage
 	
-	\section{Zusammenfassung und Ausblick}
+	\section{Zusammenfassung}
 	
-	Im aktuellen Stand des Projekts wurde ein Großteil des Quellcodes besser dokumentiert, da der ursprüngliche Entwickler anscheinend wenig Wert auf eine umfassende Dokumentation legte. Zu Beginn gab es Schwierigkeiten beim Erstellen des Programms, weshalb ein älterer Commit verwendet wurde, anstatt der aktuelle Code im Github. Der Quellcode ist in zwei Hauptbereiche unterteilt: einen für die grafische Darstellung und einen für die Schachlogik. Bei der Schachlogik wurden noch nicht alle Spielregeln vollständig implementiert, weshalb das Programm derzeit noch unvollständig ist. Dennoch ist es in einem funktionsfähigen Zustand und ermöglicht bereits halbwegs spielbare Partien.
+	Im aktuellen Stand des Projekts wurde ein Großteil des Quellcodes besser dokumentiert, da der ursprüngliche Entwickler anscheinend wenig Wert auf eine umfassende Dokumentation legte. Zu Beginn gab es Schwierigkeiten beim Erstellen des Programms, weshalb ein älterer Commit verwendet wurde, anstatt der aktuelle Code im Github. Bei der Schachlogik im Programm wurden noch nicht alle Spielregeln vollständig implementiert, weshalb das Programm derzeit noch unvollständig ist. Beispielsweise fehlt die Promotion des Bauern. Dennoch ist es in einem funktionsfähigen Zustand und ermöglicht bereits halbwegs spielbare Partien.
     
-    Die Schach-GUI bietet eine Benutzeroberfläche zum Schachspielen und ist in vier Tabs organisiert: 'Chessboard', 'Settings', 'Engine' und 'FEN'. Der 'Chessboard'-Tab zeigt ein 8x8 Schachbrett, wobei die Spielfiguren in einem Array gespeichert sind, das die Position und den Typ jeder Figur verwaltet. Die Koordinaten des Schachbretts sind so angelegt, dass das Zentrum des Boards bei (0, 0) liegt. User können im 'Chessboard'-Tab Figuren durch Anklicken bewegen, wobei mögliche Züge direkt angezeigt werden.
+    Allgemein bietet die Schach-GUI eine Benutzeroberfläche zum Schachspielen und ist in vier Tabs organisiert: 'Chessboard', 'Settings', 'Engine' und 'FEN'. Der 'Chessboard'-Tab zeigt ein 8x8 Schachbrett, wobei die Spielfiguren in einem Array gespeichert sind, das die Position und den Typ jeder Figur verwaltet. Die Koordinaten des Schachbretts sind so angelegt, dass das Zentrum des Boards bei (0, 0) liegt. User können im 'Chessboard'-Tab Figuren durch Anklicken bewegen, wobei mögliche Züge direkt angezeigt werden.
     Der 'FEN'-Tab erlaubt das Anzeigen und Verändern des aktuellen Boardzustands in der Forsyth-Edward Notation. Mit zwei Buttons lassen sich Aufstellungen entweder zurücksetzen oder kopieren.
     Im 'Engine'-Tab kann eine Schach-Engine wie Stockfish geladen werden. Nach der Auswahl einer Engine können Berechnungen zur besten Spielabfolge gestartet oder die Engine wieder entfernt werden.
-    Der 'Settings'-Tab bietet Anpassungsmöglichkeiten für das visuelle Erscheinungsbild, darunter ein Theme-Dropdown-Menü für helles oder dunkles Design sowie Möglichkeiten zur Farbwahl für die Hintergrund- und Schachbrettfarben.
+    Der 'Settings'-Tab bietet Anpassungsmöglichkeiten für das visuelle Erscheinungsbild, darunter ein Theme-Dropdown-Menü für helles oder dunkles Design sowie Möglichkeiten zur Farbwahl für die Hintergrund- und Schachbrettfarben.\\
     
+    \hspace*{-0.55cm}Zusammenfassend kann man sagen, dass die Schach-GUI trotz der noch unvollständigen Schachlogik ein solides Fundament für zukünftige Weiterentwicklungen darstellt.
 	
+	\newpage
 	\section{Quellen}
 	https://github.com/cucumberbolts/Chess\\
 	Robin Titze, persönliche Kommunikation, 14. November 2024\\
