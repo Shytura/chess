@@ -60,20 +60,39 @@
 	\subsection{Quelle des Codes}
 	https://github.com/cucumberbolts/Chess
 	\section{Beschreibung des Use-Case-Modells}
-	
+    \begin{figure}[hbtp]
+        \centering
+        \includegraphics[width=13cm]{./Images/UseCaseModel.png}
+        \caption{Use-Case-Modell}
+        
+    \end{figure}
 	\section{Beschreibung des Domänenmodells}
+    \begin{figure}[hbtp]
+        \centering
+        \includegraphics[width=13cm]{./Images/domain_chess.png}
+        \caption{Domänenmodell}
+        
+    \end{figure}
 	
 	\section{Zusammenfassung und Ausblick}
 	
 	Im aktuellen Stand des Projekts wurde ein Großteil des Quellcodes besser dokumentiert, da der ursprüngliche Entwickler anscheinend wenig Wert auf eine umfassende Dokumentation legte. Zu Beginn gab es Schwierigkeiten beim Erstellen des Programms, weshalb ein älterer Commit verwendet wurde, anstatt der aktuelle Code im Github. Der Quellcode ist in zwei Hauptbereiche unterteilt: einen für die grafische Darstellung und einen für die Schachlogik. Bei der Schachlogik wurden noch nicht alle Spielregeln vollständig implementiert, weshalb das Programm derzeit noch unvollständig ist. Dennoch ist es in einem funktionsfähigen Zustand und ermöglicht bereits halbwegs spielbare Partien.
+    
+    Die Schach-GUI bietet eine Benutzeroberfläche zum Schachspielen und ist in vier Tabs organisiert: 'Chessboard', 'Settings', 'Engine' und 'FEN'. Der 'Chessboard'-Tab zeigt ein 8x8 Schachbrett, wobei die Spielfiguren in einem Array gespeichert sind, das die Position und den Typ jeder Figur verwaltet. Die Koordinaten des Schachbretts sind so angelegt, dass das Zentrum des Boards bei (0, 0) liegt. User können im 'Chessboard'-Tab Figuren durch Anklicken bewegen, wobei mögliche Züge direkt angezeigt werden.
+    Der 'FEN'-Tab erlaubt das Anzeigen und Verändern des aktuellen Boardzustands in der Forsyth-Edward Notation. Mit zwei Buttons lassen sich Aufstellungen entweder zurücksetzen oder kopieren.
+    Im 'Engine'-Tab kann eine Schach-Engine wie Stockfish geladen werden. Nach der Auswahl einer Engine können Berechnungen zur besten Spielabfolge gestartet oder die Engine wieder entfernt werden.
+    Der 'Settings'-Tab bietet Anpassungsmöglichkeiten für das visuelle Erscheinungsbild, darunter ein Theme-Dropdown-Menü für helles oder dunkles Design sowie Möglichkeiten zur Farbwahl für die Hintergrund- und Schachbrettfarben.
+    
 	
-	
-	
-	Zusammenfassung des aktuellen Standes
-	Eventuelle Herausforderungen und offene Fragen für die Umsetzung
 	\section{Quellen}
 	https://github.com/cucumberbolts/Chess\\
-	Robin Titze, persönliche Kommunikation, 14. November 2024
+	Robin Titze, persönliche Kommunikation, 14. November 2024\\
+    https://gitlab.rz.htw-berlin.de/s0589286/chess\\
+    sl02\_Objektmodellierung\_SWT.pdf\\
+    sl03\_OCL\_SWT.pdf\\
+    sl04\_UseCases\_SWT.pdf\\
+    ue05\_UseCases\_SWT.pdf\\
+    HTW-ChatKI: Brainstorming
 	
 	
 	

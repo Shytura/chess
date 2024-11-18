@@ -41,12 +41,13 @@ namespace {
     {
         std::array<BitBoard, 64> result = { 0 };
 
+        //starting at 8 and ending at 55. this is the area where pawns can move to. once at base line they are no longe pawns
         for (Square s = 8; s < 56; s++) {
             // White pawns
             // Diagonal captures
-            if (RankOf(s + 8) == RankOf(s + 9) && (s + 9) < 64)
+            if (RankOf(s + 8) == RankOf(s + 9) && (s + 9) < 64) // valid for all pawns except the ones on the right side (from whites pespective)
                 result[s] |= 1ull << (s + 9);
-            if (RankOf(s + 8) == RankOf(s + 7) && (s + 7) < 64)
+            if (RankOf(s + 8) == RankOf(s + 7) && (s + 7) < 64) // valid for all pawns except the ones on the left side (from whites perspective)
                 result[s] |= 1ull << (s + 7);
             // Calculates the square in front of the pawn
             if (s + 8 < 64)
@@ -298,6 +299,9 @@ namespace PseudoLegal {
     BitBoard PawnAttack(Square square, Colour colour) {
         // Same as this
         //BitBoard colourMask = (colour == White) ? ~((1ull << square) - 1) : ((1ull << square) - 1);
+        
+        //color is 0(white) or 1(black). Example white: first part results in 0xFFFF... Second part selects bit of relevant square
+        //Exclusive or results in just 1 but relevant sqare marked with 0. or for black just 0 but relevant square marked with 1
         BitBoard colourMask = ~(colour * 0xFFFFFFFFFFFFFFFF) ^ ((1ull << square) - 1);
         BitBoard pawnMoves = pawns[square] & colourMask;
         return pawnMoves & ~BitBoardFile(square);

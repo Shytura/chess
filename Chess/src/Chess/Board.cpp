@@ -461,18 +461,20 @@ bool Board::HasLegalMoves(Colour colour) {
 }
 
 BitBoard Board::GetPieceLegalMoves(Square piece) {
-    Colour playerColour = GetColour(m_Board[piece]);
-    Colour enemyColour = OppositeColour(playerColour);
+    Colour playerColour = GetColour(m_Board[piece]);//gets Color of Pieces calculation
+    Colour enemyColour = OppositeColour(playerColour);//get opponents color
 
+    //if method was called even though piece color does not match with active player color, return 0
     if (enemyColour == m_PlayerTurn)
         return 0;
 
-    BitBoard allPieces = m_ColourBitBoards[White] | m_ColourBitBoards[Black];
-    BitBoard king = m_ColourBitBoards[playerColour] & m_PieceBitBoards[King];
-    BitBoard enemyPieces = m_ColourBitBoards[enemyColour];
+    BitBoard allPieces = m_ColourBitBoards[White] | m_ColourBitBoards[Black];//all pieces on board
+    BitBoard king = m_ColourBitBoards[playerColour] & m_PieceBitBoards[King];//only king of player color
+    BitBoard enemyPieces = m_ColourBitBoards[enemyColour]; //all pieces of opponent
 
+    //King logic
     if (GetPieceType(m_Board[piece]) == King) {
-        BitBoard legalMoves = GetPseudoLegalMoves(piece);
+        BitBoard legalMoves = GetPseudoLegalMoves(piece);//get legal moves of king
         BitBoard controlledSquares = ControlledSquares(enemyColour);
 
         // Deals with castling
@@ -577,15 +579,19 @@ BitBoard Board::GetPseudoLegalMoves(Square piece) const {
     }
 }
 
+//
 BitBoard Board::ControlledSquares(Colour c) const {
-    BitBoard king = m_ColourBitBoards[OppositeColour(c)] & m_PieceBitBoards[King];
-    BitBoard blockers = (m_ColourBitBoards[White] | m_ColourBitBoards[Black]) ^ king;
+    BitBoard king = m_ColourBitBoards[OppositeColour(c)] & m_PieceBitBoards[King]; //get opponents king
+    BitBoard blockers = (m_ColourBitBoards[White] | m_ColourBitBoards[Black]) ^ king; //get all pieces without opponents king
 
     BitBoard controlledSquares = 0;
+    //itertate over each square
     for (Square s = 0; s < 64; s++) {
+        //if piece is on square and peice color is color of whom the controlled Squares shall be calculated
         if (m_Board[s] != Piece::None && GetColour(m_Board[s]) == c) {
+            //add fields controlled by piece to controlled pieces
             switch (GetPieceType(m_Board[s])) {
-                case Pawn:   controlledSquares |= PseudoLegal::PawnAttack(s, c); break;
+                case Pawn:   controlledSquares |= PseudoLegal::PawnAttack(s, c); break; 
                 case Knight: controlledSquares |= PseudoLegal::KnightAttack(s); break;
                 case Bishop: controlledSquares |= PseudoLegal::BishopAttack(s, blockers); break;
                 case Rook:   controlledSquares |= PseudoLegal::RookAttack(s, blockers); break;
