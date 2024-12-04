@@ -70,6 +70,8 @@ private:
 
     // The target square for en passant
     Square m_EnPassantSquare;
+
+    
     
     Colour m_PlayerTurn;
     

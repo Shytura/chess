@@ -96,6 +96,32 @@ void Application::RenderBoard() {
         //At the moment piece is only "selected" while dragged: Piece sprite is drawn at mouse position, slightly elevated at z-axis
         Renderer::DrawRect({ m_BoardMousePosition.x, m_BoardMousePosition.y, 0.5f }, { 4, 1 }, GetChessSprite(m_Board[m_SelectedPiece]));
 
+
+    
+    if(m_wantsPromotion){
+        int x = FileOf(m_PromotionSquare);
+        int y = RankOf(m_PromotionSquare);
+        std::shared_ptr<SubTexture> promotionOptionsBlack[4] = {GetChessSprite(BlackQueen), GetChessSprite(BlackKnight), GetChessSprite(BlackRook), GetChessSprite(BlackBishop)};
+        std::shared_ptr<SubTexture> promotionOptionsWhite[4] = {GetChessSprite(WhiteQueen), GetChessSprite(WhiteKnight), GetChessSprite(WhiteRook), GetChessSprite(WhiteBishop)};
+        if(y == 0){
+            for(int y=0; y<4; y++){
+                Renderer::DrawRect({ -3.5f + x, -3.5f + y, 0.0f }, { 1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f, 1.0f });
+                Renderer::DrawRect({ -3.5f + x, -3.5f + y, 0.0f }, { 1.0f, 1.0f }, promotionOptionsBlack[y]);
+            }
+        }else{
+            for(int y=0; y<4; y++){
+                Renderer::DrawRect({ -3.5f + x, 3.5f  - y, 0.0f }, { 1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f, 1.0f });
+                Renderer::DrawRect({ -3.5f + x, 3.5f  - y, 0.0f }, { 1.0f, 1.0f }, promotionOptionsWhite[y]);
+            }
+        }
+
+        
+    }
+    
+    
+
+
+
     Renderer::Flush();
 
     // Deselect framebuffer to render ImGui to window

@@ -12,6 +12,7 @@ set(SOURCES
     "src/Application/EnginePanel.cpp"
     "src/Application/SettingsPanel.cpp"
     "src/Application/Resources.h"
+    "src/Application/GameControlPanel.cpp"
 
     "src/Chess/AlgebraicMove.cpp"
     "src/Chess/BitBoard.h"

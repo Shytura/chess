@@ -220,6 +220,7 @@ void Application::RenderImGui() {
     static bool s_ShowSettingsWindow = true; // Boolean flag to show/hide the settings window
     static bool s_ShowFENWindow = true;      // Boolean flag to show/hide the FEN window
     static bool s_ShowEngineWindow = true;   // Boolean flag to show/hide the engine window
+    static bool s_ShowGameControlWindow = true; 
 
     {
         // Fullscreen stuff
@@ -315,6 +316,7 @@ void Application::RenderImGui() {
     RenderChessPanel();
     RenderSettingsPanel(&s_ShowSettingsWindow);
     RenderEnginePanel(&s_ShowEngineWindow);
+    RenderGameControlPanel(&s_ShowGameControlWindow);
 }
 
 void Application::OnWindowClose() {
@@ -363,14 +365,64 @@ void Application::OnMouseButton(int32_t button, int32_t action, int32_t mods) {
                     m_LegalMoves = 0; //invalidate legal moves bitmap
                 }
                 else {  // If no piece already selected, select piece
-                    m_LegalMoves = m_Board.GetPieceLegalMoves(selectedSquare);//calculate legal moves for clicked piece
-                    m_SelectedPiece = m_LegalMoves == 0 ? INVALID_SQUARE : selectedSquare; //in case of no possible legal move of seleceted piece unselect piece else apply selected piece to m_SelectedPiece
+                    if(!m_wantsPromotion){
+                        m_LegalMoves = m_Board.GetPieceLegalMoves(selectedSquare);//calculate legal moves for clicked piece
+                        m_SelectedPiece = m_LegalMoves == 0 ? INVALID_SQUARE : selectedSquare; //in case of no possible legal move of seleceted piece unselect piece else apply selected piece to m_SelectedPiece
+                    } else {
+                        if(rank == FileOf(m_PromotionSquare)){//had to switch file with rank because developer failed
+                            PieceType selectedPromotion;
+                            if(file <= 3 && RankOf(m_PromotionSquare) == 0){//rank to file because see above
+                                switch (file)
+                                {
+                                case 0:
+                                    selectedPromotion = Queen;break;
+                                case 1:
+                                    selectedPromotion = Knight;break;
+                                case 2:
+                                    selectedPromotion = Rook;break;
+                                case 3:
+                                    selectedPromotion = Bishop;break;
+                                default:
+                                    break;
+                                }
+                                m_Board.Move({ m_PromotionStartSquare, m_PromotionSquare, selectedPromotion });//move piece
+                                m_BoardFEN = m_Board.ToFEN();//same as above
+                                if (m_RunningEngine) //same as above
+                                    m_RunningEngine->SetPosition(m_BoardFEN);//same as above  
+
+
+                            } else if(file >=4 && RankOf(m_PromotionSquare) == 7){
+                                switch (7 - file)
+                                {
+                                case 0:
+                                    selectedPromotion = Queen;break;
+                                case 1:
+                                    selectedPromotion = Knight;break;
+                                case 2:
+                                    selectedPromotion = Rook;break;
+                                case 3:
+                                    selectedPromotion = Bishop;break;
+                                default:
+                                    break;
+                                }
+                                m_Board.Move({ m_PromotionStartSquare, m_PromotionSquare, selectedPromotion });//move piece
+                                m_BoardFEN = m_Board.ToFEN();//same as above
+                                if (m_RunningEngine) //same as above
+                                    m_RunningEngine->SetPosition(m_BoardFEN);//same as above  
+                            }
+                        }
+                    }
+                    
                 }
             }
             else {//clicked outside of board
                 m_SelectedPiece = INVALID_SQUARE; //invalidate selected piece
                 m_LegalMoves = 0; //invalidate calculated legal moves of possible previously selected pieces 
             }
+            m_wantsPromotion = false;
+            m_PromotionSquare = INVALID_SQUARE; 
+            m_PromotionStartSquare = INVALID_SQUARE; 
+
         }
         //if mouse was released
         else if (action == GLFW_RELEASE) {
@@ -383,11 +435,22 @@ void Application::OnMouseButton(int32_t button, int32_t action, int32_t mods) {
 
                 if (m_SelectedPiece != INVALID_SQUARE) {//if piece was selected
                     if (m_LegalMoves & (1ull << selectedSquare)) {//check if new squre is legal move
-                        m_Board.Move({ m_SelectedPiece, selectedSquare });//move piece
-                        m_BoardFEN = m_Board.ToFEN();//same as above
-                        if (m_RunningEngine) //same as above
-                            m_RunningEngine->SetPosition(m_BoardFEN);//same as above
+                        
+                        Piece piece = m_Board[m_SelectedPiece];
+                        PieceType piecetype = GetPieceType(piece);
+                        if(piecetype == Pawn && (1ull << selectedSquare) & 0xFF000000000000FF){
+                            m_wantsPromotion = true;
+                            m_PromotionSquare = selectedSquare;
+                            m_PromotionStartSquare = m_SelectedPiece;
+                        }else{
+                            m_Board.Move({ m_SelectedPiece, selectedSquare, Queen });//move piece
+                            m_BoardFEN = m_Board.ToFEN();//same as above
+                            if (m_RunningEngine) //same as above
+                                m_RunningEngine->SetPosition(m_BoardFEN);//same as above  
+                        }
                         m_LegalMoves = 0;//same as above
+                        
+                        
                     }
                 }
             }

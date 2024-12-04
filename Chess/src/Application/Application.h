@@ -156,6 +156,13 @@ private:
      */
     void RenderSettingsPanel(bool* show);
 
+
+
+    void RenderGameControlPanel(bool* show);
+
+
+
+
     /**
      * @brief Retrieves the sprite associated with a given chess piece.
      * 
@@ -298,6 +305,13 @@ private:
      * while a value of 0 indicates an illegal move.
      */
     BitBoard m_LegalMoves = 0;
+
+
+    bool m_wantsPromotion = false;
+    Square m_PromotionSquare = INVALID_SQUARE;
+    Square m_PromotionStartSquare = INVALID_SQUARE;
+
+
     /**
      * @brief A string representing the board position in Forsyth-Edwards Notation (FEN).
      */

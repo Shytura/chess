@@ -246,7 +246,7 @@ AlgebraicMove Board::Move(LongAlgebraicMove m) {
 
             capture = true;
         } else if ((1ull << m.DestinationSquare) & 0xFF000000000000FF) {  // If pawn is promoting
-            if (m.Promotion == Pawn || m.Promotion == King)
+            if ( m.Promotion == King)
                 throw IllegalMoveException("Pawn must promote to another piece!");
 
             piece = TypeAndColour(m.Promotion, colour);
