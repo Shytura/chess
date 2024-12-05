@@ -3,7 +3,7 @@
 \contentsline {subsection}{\numberline {2.1}Nutzerrollen}{3}{subsection.2.1}%
 \contentsline {subsection}{\numberline {2.2}Zweck und Funktionalität}{3}{subsection.2.2}%
 \contentsline {subsection}{\numberline {2.3}Quelle des Codes}{3}{subsection.2.3}%
-\contentsline {section}{\numberline {3}Darstellung des Use-Case-Modells}{4}{section.3}%
-\contentsline {section}{\numberline {4}Darstellung des Domänenmodells}{5}{section.4}%
-\contentsline {section}{\numberline {5}Zusammenfassung}{6}{section.5}%
-\contentsline {section}{\numberline {6}Quellen}{7}{section.6}%
+\contentsline {section}{\numberline {3}Darstellung des Use-Case-Modells}{5}{section.3}%
+\contentsline {section}{\numberline {4}Darstellung des Domänenmodells}{6}{section.4}%
+\contentsline {section}{\numberline {5}Geplante Veränderungen}{7}{section.5}%
+\contentsline {section}{\numberline {6}Quellen}{8}{section.6}%

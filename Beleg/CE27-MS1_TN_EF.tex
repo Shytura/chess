@@ -25,7 +25,7 @@
 \newtcolorbox{graybox}{colback=gray!10, colframe=gray!50, boxrule=0.5pt, arc=4pt}
 
 
-\title{Projektarbeit: Meilenstein 1}
+\title{Projektarbeit: Schach-GUI}
 \author{Étienne Fink, Toni Ngo}
 
 \begin{document}
@@ -52,14 +52,17 @@
 	Ziel dieses Projekts ist es, eine bestehende Open-Source-Software zu analysieren und zu verändern. Als Grundlage für das Projekt wird eine in C++ entwickelte Schach-GUI verwendet, die mit einer Schach-Engine verbunden werden kann. Im Verlauf der Projektarbeit wird die Schach-Software gezielt angepasst und erweitert werden. 
 	
 	\section{Informelle Beschreibung der Software}
-	Die Schach-GUI ist eine grafische Oberfläche, die es dem Benutzer ermöglicht, ein Schachspiel grafisch darzustellen und zu steuern. Für dieses Projekt wird die Schach-GUI des Entwicklers 'cucumberbolts' genutzt.
+	Die Schach-GUI ist eine grafische Oberfläche, die es dem Benutzer ermöglicht, ein Schachspiel grafisch darzustellen und zu steuern. Für dieses Projekt wird ein bereits bestehendes Programm als Grundlage genutzt. Das Programm besteht aus vier Tabs 'Chessboard', 'Settings', 'Engine' und 'FEN'.Der 'Chessboard'-Tab zeigt ein 8x8 Schachbrett mit je 8 Spielfiguren der Farben schwarz und weiß.
+    Der 'FEN'-Tab erlaubt die Manipulation des aktuellen Boardzustands durch Änderung eines Feldes, in dem die Aufstellung in der Forsyth-Edward Notation notiert ist. 
+    Im 'Engine'-Tab kann eine Schach-Engine wie Stockfish geladen werden, die Berechnungen zur besten Spielabfolge durchführt.
+    Der 'Settings'-Tab bietet Anpassungsmöglichkeiten für das visuelle Erscheinungsbild.\\
+    
 	\subsection{Nutzerrollen}
 	Allgemein wird die Schach-Benutzeroberfläche von Personen genutzt, die selbst Schach spielen. Dazu zählen auch Schach-Trainer, Entwickler oder Analysten.  
 	\subsection{Zweck und Funktionalität}
 	Die Schach-GUI bietet ein Schachbrett, auf dem der Benutzer die Figuren bewegen kann. Es ist wichtig zu erwähnen, dass das Programm keinen Mehrspielermodus hat, weshalb es eher für Analysezwecke als für das Spielen von Partien gedacht ist. Zur Analyse können Schach-Engines hinzugefügt werden, gegen die der Benutzer theoretisch auch spielen könnte. Schach-Engines sind Programme, die Schachzüge mithilfe von Daten und Algorithmen berechnen und bewerten. Sie dienen als Trainingshilfe oder können als Gegner für menschliche Spieler fungieren. Die Schach-GUI stellt dabei eine benutzerfreundliche visuelle Oberfläche zur Verfügung, die eine einfache Interaktion mit der Engine ermöglicht. 
 	\subsection{Quelle des Codes}
-	Dies ist die GitHub-Seite des Entwicklers. Für unseren Zweck haben wir einen älteren Commit verwendet, um Fehler beim Build-Prozess zu minimieren.\\
-	https://github.com/cucumberbolts/Chess
+	Die Grundlage unseres Projekts bildet das Programm "Chess" des Github-Users cucumberbolts (https://github.com/cucumberbolts/Chess). Da sich die neuesten Commits auf unseren Rechnern nicht bauen ließen, und die neuesten Änderungen einige Fehler enthielten, entschieden wir uns dazu mit einem älteren \href{https://github.com/cucumberbolts/Chess/commit/72e2632}{Commit} zu arbeiten.
 	\newpage
 	\section{Darstellung des Use-Case-Modells}
 	Neben der Modellierung (Figur \ref{sec:ex1}) wird auch eine Beschreibung dargestellt:\\
@@ -74,10 +77,18 @@
 	5) System prüft den Spielstatus\\
 	6) UC wird in Schritt 2 fortgesetzt\\
 	
-	\textbf{Erweiterungen:}\\
-	3a. Das System stellt fest, dass der Zug nicht möglich ist und lehnt ihn ab\\
-	3a.1 UC wird in Schritt 2 fortgesetzt\\
-	
+    
+    
+	\hspace*{-0.55cm}\textbf{Erweiterungen:} \\
+    3a. System prüft ob Zug legitim ist (Rochade, Fesselung, Schach, En Passant)\\
+    3a.1 UC wird in Schritt 4 fortgesetzt\\
+	3b. Das System stellt fest, dass der Zug nicht möglich ist und lehnt ihn ab  \\
+	3b.1 UC wird in Schritt 2 fortgesetzt\\
+  
+    
+    
+    
+    
 	\hspace*{-0.55cm}5a. Wenn Schachmatt oder Patt festgestellt wird, bleibt das Programm stehen, bis es zurückgesetzt wird\\
     \begin{figure}[hbtp]
         \centering
@@ -88,26 +99,26 @@
     \end{figure}
 	\newpage
 	\section{Darstellung des Domänenmodells}
-	
+    Das Domänenmodell (Figure \ref{sec:ex2}) beschreibt ein Schachspielsystem mit verschiedenen Entitäten. Die Klasse Game speichert Informationen wie die Anzahl der Züge, das Schachbrett als 8x8 Array, die Position der ausgewählten Figur, sowie Felder für En Passant und Rochade.
+    \newline
+    Die Klasse Piece repräsentiert die Schachfiguren und enthält eine ID, den Figurentyp, die Position auf dem Brett und einen Status, ob die Figur geschlagen wurde.
+    \newline
+    Die Move-Klasse beschreibt einen Zug mit Informationen zum Start- und Zielfeld, ob der Zug Schach setzt, ob eine Figur geschlagen wurde und ob eine Bauernumwandlung stattfindet.
+    \newline
+    Die Enumeration PieceType definiert die verschiedenen Schachfiguren. Ein Game kann viele Move-Objekte haben, und jeder Move betrifft ein bis zwei Pieces. Das Modell unterstützt grundlegende Schachregeln wie Züge, Schach, das Schlagen von Figuren sowie Rochade und En Passant.
+    
     \begin{figure}[hbtp]
         \centering
-        \includegraphics[width=12cm]{./Images/domain_chess.png}
+        \includegraphics[scale=0.5]{./Images/domain_chess.png}
         \caption{Domänenmodell}
         \label{sec:ex2}
         
     \end{figure}
 	\newpage
-	
-	\section{Zusammenfassung}
-	
-	Im aktuellen Stand des Projekts wurde ein Großteil des Quellcodes besser dokumentiert, da der ursprüngliche Entwickler anscheinend wenig Wert auf eine umfassende Dokumentation legte. Zu Beginn gab es Schwierigkeiten beim Erstellen des Programms, weshalb ein älterer Commit verwendet wurde, anstatt der aktuelle Code im Github. Bei der Schachlogik im Programm wurden noch nicht alle Spielregeln vollständig implementiert, weshalb das Programm derzeit noch unvollständig ist. Beispielsweise fehlt die Promotion des Bauern. Dennoch ist es in einem funktionsfähigen Zustand und ermöglicht bereits halbwegs spielbare Partien.
     
-    Allgemein bietet die Schach-GUI eine Benutzeroberfläche zum Schachspielen und ist in vier Tabs organisiert: 'Chessboard', 'Settings', 'Engine' und 'FEN'. Der 'Chessboard'-Tab zeigt ein 8x8 Schachbrett, wobei die Spielfiguren in einem Array gespeichert sind, das die Position und den Typ jeder Figur verwaltet. Die Koordinaten des Schachbretts sind so angelegt, dass das Zentrum des Boards bei (0, 0) liegt. User können im 'Chessboard'-Tab Figuren durch Anklicken bewegen, wobei mögliche Züge direkt angezeigt werden.
-    Der 'FEN'-Tab erlaubt das Anzeigen und Verändern des aktuellen Boardzustands in der Forsyth-Edward Notation. Mit zwei Buttons lassen sich Aufstellungen entweder zurücksetzen oder kopieren.
-    Im 'Engine'-Tab kann eine Schach-Engine wie Stockfish geladen werden. Nach der Auswahl einer Engine können Berechnungen zur besten Spielabfolge gestartet oder die Engine wieder entfernt werden.
-    Der 'Settings'-Tab bietet Anpassungsmöglichkeiten für das visuelle Erscheinungsbild, darunter ein Theme-Dropdown-Menü für helles oder dunkles Design sowie Möglichkeiten zur Farbwahl für die Hintergrund- und Schachbrettfarben.\\
-    
-    \hspace*{-0.55cm}Zusammenfassend kann man sagen, dass die Schach-GUI trotz der noch unvollständigen Schachlogik ein solides Fundament für zukünftige Weiterentwicklungen darstellt.
+    \section{Geplante Veränderungen}
+    Nach Absprache mit unserem Dozenten haben wir beschlossen die nachfolgenden Änderungen am bestehenden Programm vorzunehmen.\\
+    Steht ein Spieler im Schach, soll es ihm signalisiert werden, ebenso wenn es ein Schachmatt ist. Zur besseren Übersicht und um die Spielfelder besser erkennen und identifizieren zu können sollen an den Bretträndern die Beschriftungen 'a' bis 'h' für die Spalten und die Beschriftungen '1' bis '8' für die Reihen hinzugefügt werden. Die zu Beginn nicht funktionierende Bauernumwandlung muss implementiert werden. Für ein angenehmeres Spielerlebnis, bei dem zwei Personen an einem Computer spielen, ist geplant, das Spielbrett um 180 Grad drehen zu können. Die aktuelle Funktionalität der Engine ermöglicht lediglich ein passives Vorhersagen folgender idealer Züge. Dies soll geändert werden, sodass sie ebenfalls Züge ausführen kann. Durch das Speichern aller Züge, soll es in Zukunft möglich sein, ein oder mehrere Schritte vor und zurück zu gehen, was die bessere Analyse des Spiels im Nachhinein fördern wird. Eine Schachuhr wird dem Spiel den finalen Schliff geben, wodurch Spieler auf Zeit spielen können.
 	
 	\newpage
 	\section{Quellen}

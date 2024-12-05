@@ -209,7 +209,9 @@ void Application::Init() {
 
     m_BoardFEN = Board::StartFen; // Initialize the board FEN string with the starting position
     m_BoardFEN.resize(100); // Resize the FEN string to accommodate up to 100 characters 
-
+    m_BoardFENprev.push_back(m_BoardFEN);
+    m_BoardFENidx = 0;
+    
     FramebufferSpecification spec; // Create a framebuffer specification object
     spec.Width = m_WindowProperties.Width; // Set the width of the framebuffer to the window width
     spec.Height = m_WindowProperties.Height; // Set the height of the framebuffer to the window height
@@ -271,6 +273,7 @@ void Application::RenderImGui() {
                 if (ImGui::MenuItem("Colours")) { s_ShowSettingsWindow = true; }
                 if (ImGui::MenuItem("FEN"))     { s_ShowFENWindow     = true; }
                 if (ImGui::MenuItem("Engine"))  { s_ShowEngineWindow  = true; }
+                if (ImGui::MenuItem("GameControl")) { s_ShowGameControlWindow = true;}
 
                 ImGui::EndMenu();
             }
@@ -406,7 +409,14 @@ void Application::OnMouseButton(int32_t button, int32_t action, int32_t mods) {
                                     break;
                                 }
                                 m_Board.Move({ m_PromotionStartSquare, m_PromotionSquare, selectedPromotion });//move piece
-                                m_BoardFEN = m_Board.ToFEN();//same as above
+                                
+                                std::string newBoardFen = m_Board.ToFEN();//same as aboves
+                                if(m_BoardFEN != newBoardFen){
+                                    m_BoardFEN = newBoardFen;
+                                    m_BoardFENprev.push_back(newBoardFen);
+                                    m_BoardFENidx++;
+                                }   
+
                                 if (m_RunningEngine) //same as above
                                     m_RunningEngine->SetPosition(m_BoardFEN);//same as above  
                             }
@@ -444,7 +454,15 @@ void Application::OnMouseButton(int32_t button, int32_t action, int32_t mods) {
                             m_PromotionStartSquare = m_SelectedPiece;
                         }else{
                             m_Board.Move({ m_SelectedPiece, selectedSquare, Queen });//move piece
-                            m_BoardFEN = m_Board.ToFEN();//same as above
+                            
+                            std::string newBoardFen = m_Board.ToFEN();//same as aboves
+                            if(m_BoardFEN != newBoardFen){
+                                m_BoardFEN = newBoardFen;
+                                m_BoardFENprev.push_back(newBoardFen);
+                                m_BoardFENidx++;
+                            }
+                            
+                            
                             if (m_RunningEngine) //same as above
                                 m_RunningEngine->SetPosition(m_BoardFEN);//same as above  
                         }

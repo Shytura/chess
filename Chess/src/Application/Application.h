@@ -317,6 +317,11 @@ private:
      */
     std::string m_BoardFEN;
 
+    std::vector<std::string> m_BoardFENprev;
+
+    int m_BoardFENidx;
+    
+
     /**
      * @brief An array of shared pointers to SubTexture objects representing chess piece sprites.
      * 
