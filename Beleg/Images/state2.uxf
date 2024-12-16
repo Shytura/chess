@@ -1,0 +1,435 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<diagram program="umlet" version="15.1">
+  <zoom_level>8</zoom_level>
+  <element>
+    <id>UMLSpecialState</id>
+    <coordinates>
+      <x>616</x>
+      <y>296</y>
+      <w>16</w>
+      <h>16</h>
+    </coordinates>
+    <panel_attributes>type=initial</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLState</id>
+    <coordinates>
+      <x>544</x>
+      <y>352</y>
+      <w>152</w>
+      <h>120</h>
+    </coordinates>
+    <panel_attributes>idle2</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>560</x>
+      <y>464</y>
+      <w>136</w>
+      <h>448</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;
+m1=\ntry move/ \nisCastled = false   \nisEnpassanted = false</panel_attributes>
+    <additional_attributes>10.0;10.0;10.0;540.0</additional_attributes>
+  </element>
+  <element>
+    <id>UMLState</id>
+    <coordinates>
+      <x>616</x>
+      <y>680</y>
+      <w>96</w>
+      <h>80</h>
+    </coordinates>
+    <panel_attributes>checkEvent</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLState</id>
+    <coordinates>
+      <x>856</x>
+      <y>736</y>
+      <w>120</w>
+      <h>64</h>
+    </coordinates>
+    <panel_attributes>checkForMate</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>688</x>
+      <y>368</y>
+      <w>472</w>
+      <h>432</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;
+m2=                                                           no mate</panel_attributes>
+    <additional_attributes>360.0;520.0;570.0;520.0;570.0;10.0;10.0;10.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>616</x>
+      <y>304</y>
+      <w>24</w>
+      <h>64</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;</panel_attributes>
+    <additional_attributes>10.0;10.0;10.0;60.0</additional_attributes>
+  </element>
+  <element>
+    <id>UMLState</id>
+    <coordinates>
+      <x>856</x>
+      <y>648</y>
+      <w>120</w>
+      <h>64</h>
+    </coordinates>
+    <panel_attributes>checkForStalemate</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>704</x>
+      <y>664</y>
+      <w>168</w>
+      <h>64</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;
+no check
+\isChecked = false</panel_attributes>
+    <additional_attributes>10.0;60.0;90.0;20.0;190.0;20.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>704</x>
+      <y>728</y>
+      <w>168</w>
+      <h>56</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;
+   check
+\isChecked = true</panel_attributes>
+    <additional_attributes>10.0;10.0;90.0;40.0;190.0;40.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>688</x>
+      <y>432</y>
+      <w>248</w>
+      <h>232</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;
+m2=                       no remis</panel_attributes>
+    <additional_attributes>290.0;270.0;290.0;10.0;10.0;10.0</additional_attributes>
+  </element>
+  <element>
+    <id>UMLSpecialState</id>
+    <coordinates>
+      <x>1064</x>
+      <y>712</y>
+      <w>16</w>
+      <h>16</h>
+    </coordinates>
+    <panel_attributes>type=final</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>968</x>
+      <y>672</y>
+      <w>112</w>
+      <h>64</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;
+m1= remis</panel_attributes>
+    <additional_attributes>10.0;10.0;70.0;10.0;120.0;60.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>968</x>
+      <y>712</y>
+      <w>128</w>
+      <h>72</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;
+checkmate</panel_attributes>
+    <additional_attributes>10.0;70.0;70.0;70.0;120.0;10.0</additional_attributes>
+  </element>
+  <element>
+    <id>UMLState</id>
+    <coordinates>
+      <x>472</x>
+      <y>248</y>
+      <w>744</w>
+      <h>576</h>
+    </coordinates>
+    <panel_attributes>chess
+--
+
+valign=top
+</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLSpecialState</id>
+    <coordinates>
+      <x>336</x>
+      <y>72</y>
+      <w>16</w>
+      <h>16</h>
+    </coordinates>
+    <panel_attributes>type=initial</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLState</id>
+    <coordinates>
+      <x>264</x>
+      <y>128</y>
+      <w>152</w>
+      <h>96</h>
+    </coordinates>
+    <panel_attributes>idle1</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>336</x>
+      <y>216</y>
+      <w>152</w>
+      <h>232</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;
+enter board tab</panel_attributes>
+    <additional_attributes>10.0;10.0;10.0;270.0;170.0;270.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>336</x>
+      <y>80</y>
+      <w>24</w>
+      <h>64</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;</panel_attributes>
+    <additional_attributes>10.0;10.0;10.0;60.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>408</x>
+      <y>184</y>
+      <w>256</w>
+      <h>80</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;
+pressed reset-button/ reset board</panel_attributes>
+    <additional_attributes>300.0;80.0;300.0;20.0;10.0;20.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>688</x>
+      <y>400</y>
+      <w>400</w>
+      <h>328</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;
+m1=                             try promote pawn/ error warning</panel_attributes>
+    <additional_attributes>10.0;10.0;480.0;10.0;480.0;390.0</additional_attributes>
+  </element>
+  <element>
+    <id>UMLNote</id>
+    <coordinates>
+      <x>296</x>
+      <y>472</y>
+      <w>160</w>
+      <h>152</h>
+    </coordinates>
+    <panel_attributes>default variables:
+--
+in event releasePiece
+in event EnPassant
+in event Castling
+
+bool isCheck = false;
+bool isEnPassant = false;
+bool isCastled = false;
+
+bool isChecked = false;
+
+
+bg=yellow
+</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLState</id>
+    <coordinates>
+      <x>472</x>
+      <y>896</y>
+      <w>488</w>
+      <h>432</h>
+    </coordinates>
+    <panel_attributes>&lt;&lt;state&gt;&gt;
+isLegal
+--
+valign=top
+</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLSpecialState</id>
+    <coordinates>
+      <x>680</x>
+      <y>1272</y>
+      <w>16</w>
+      <h>16</h>
+    </coordinates>
+    <panel_attributes>type=initial</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLState</id>
+    <coordinates>
+      <x>560</x>
+      <y>960</y>
+      <w>256</w>
+      <h>48</h>
+    </coordinates>
+    <panel_attributes>isValid</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLSpecialState</id>
+    <coordinates>
+      <x>1624</x>
+      <y>880</y>
+      <w>32</w>
+      <h>32</h>
+    </coordinates>
+    <panel_attributes>type=decision</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLSpecialState</id>
+    <coordinates>
+      <x>672</x>
+      <y>1208</y>
+      <w>32</w>
+      <h>32</h>
+    </coordinates>
+    <panel_attributes>type=decision</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>680</x>
+      <y>1232</y>
+      <w>24</w>
+      <h>56</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;</panel_attributes>
+    <additional_attributes>10.0;50.0;10.0;10.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>680</x>
+      <y>1000</y>
+      <w>24</w>
+      <h>224</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;</panel_attributes>
+    <additional_attributes>10.0;260.0;10.0;10.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>576</x>
+      <y>1000</y>
+      <w>112</w>
+      <h>240</h>
+    </coordinates>
+    <panel_attributes>lt=&lt;-
+m1=\n\n\n\n\n\n\n\nCastling/ \nisCastled = true</panel_attributes>
+    <additional_attributes>10.0;10.0;10.0;280.0;120.0;280.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>696</x>
+      <y>1000</y>
+      <w>208</w>
+      <h>240</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;
+m2=\n\n\n\n\n\n\n\nEnPassant\ \nisEnPassant = true</panel_attributes>
+    <additional_attributes>10.0;280.0;120.0;280.0;120.0;10.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>632</x>
+      <y>752</y>
+      <w>48</w>
+      <h>160</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;
+
+
+
+
+
+
+valid
+</panel_attributes>
+    <additional_attributes>10.0;180.0;10.0;10.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>504</x>
+      <y>408</y>
+      <w>72</w>
+      <h>592</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;
+invalid</panel_attributes>
+    <additional_attributes>70.0;720.0;10.0;720.0;10.0;10.0;50.0;10.0</additional_attributes>
+  </element>
+  <element>
+    <id>UMLNote</id>
+    <coordinates>
+      <x>976</x>
+      <y>936</y>
+      <w>232</w>
+      <h>24</h>
+    </coordinates>
+    <panel_attributes>'isValid' checks if a move is logically correct.
+bg=gray</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>808</x>
+      <y>944</y>
+      <w>192</w>
+      <h>40</h>
+    </coordinates>
+    <panel_attributes>lt=.</panel_attributes>
+    <additional_attributes>10.0;30.0;220.0;10.0</additional_attributes>
+  </element>
+</diagram>
