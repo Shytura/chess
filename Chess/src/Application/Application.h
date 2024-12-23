@@ -11,6 +11,8 @@
 
 #include <glm/glm.hpp>
 
+
+#include <chrono>
 struct GLFWwindow;
 
 
@@ -234,6 +236,12 @@ private:
      * @param bestContinuation The best continuation of moves as determined by the chess engine.
      */
     void OnEngineUpdate(const Engine::BestContinuation& bestContinuation);
+
+    void performMove(Square start, Square destinaton, PieceType promotion);
+
+    void handleClock();
+
+    void UpdateClock();
 private:
     /**
      * @brief A static pointer to the singleton instance of the Application class.
@@ -271,6 +279,14 @@ private:
      * @brief Indicates whether the application is currently running.
      */
     bool m_Running = false;
+
+
+    bool m_mate = false;
+
+    bool rotate = false;
+
+    bool lockRotate = false;
+
 
     /**
      * @brief Represents the chess board used in the application.
@@ -402,4 +418,9 @@ private:
      * @brief Stores the best continuation moves in algebraic notation.
      */
     std::string m_BestContinuationAlgebraicMoves;
+
+    std::chrono::time_point<std::chrono::high_resolution_clock> m_WhiteStartTime;
+    std::chrono::time_point<std::chrono::high_resolution_clock> m_BlackStartTime;
+    std::chrono::milliseconds m_WhiteTimeLeft;
+    std::chrono::milliseconds m_BlackTimeLeft;
 };

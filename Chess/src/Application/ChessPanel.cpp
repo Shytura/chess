@@ -68,23 +68,40 @@ void Application::RenderBoard() {
         }
     }
 
+    
+   
+
     // Draw legal moves (loop through m_LegalMoves bitboard)
     for (BitBoard legalMoves = m_LegalMoves; legalMoves; legalMoves &= legalMoves - 1) {//iterate as long as legalMoves is not 0, after one iteration lsb that is set is set to 0 so next lsb that is set is processed.
         Square square = GetSquare(legalMoves); //get Number of Field of legal move
-        int rank = RankOf(square);//get row (0-7)
-        int file = FileOf(square);//get column (0-7)
-        Renderer::DrawRect({ -3.5f + file, -3.5f + rank, 0.0f }, { 1.0f, 1.0f }, m_LegalMoveColour);//Draw rect at position of leagl move
+        //int rank = RankOf(square);//get row (0-7)
+        //int file = FileOf(square);//get column (0-7)
+        //Renderer::DrawRect({ -3.5f + file, -3.5f + rank, 0.0f }, { 1.0f, 1.0f }, m_LegalMoveColour);//Draw rect at position of leagl move
+    
+
+        int y = RankOf(square);
+        int x = FileOf(square);
+        
+        glm::vec3 moveCoord = (glm::vec3){ -3.5f + x, -3.5f + y, 0.0f };
+        if(rotate) moveCoord *= -1;
+        
+        Renderer::DrawRect(moveCoord, { 1.0f, 1.0f }, m_LegalMoveColour);//
     }
 
     // Draw pieces 
     for (int y = 0; y < 8; y++) {
         for (int x = 0; x < 8; x++) {
-            std::shared_ptr<SubTexture> piece = GetChessSprite(m_Board[y * 8 + x]); //get corresponding Sprite to Figure sitting on this field
-
-            if (piece && (y * 8 + x) != m_SelectedPiece) //if any piece is present on this field(sprite found) AND piece is currently not selected (so Piece is not visible on field while dragging it thus cloning sprite)
-                Renderer::DrawRect({ -3.5f + x, -3.5f + y, 0.0f }, { 1.0f, 1.0f }, piece);//render sprite at location
+            
+            glm::vec3 pieceCoord = {-3.5f + x, -3.5f +y, 0.0f};
+            if(rotate) pieceCoord *= -1;
+            
+            std::shared_ptr<SubTexture> piece = GetChessSprite(m_Board[y*8 + x]); //get corresponding Sprite to Figure sitting on this field
+            if (piece && (y*8 + x) != m_SelectedPiece) //if any piece is present on this field(sprite found) AND piece is currently not selected (so Piece is not visible on field while dragging it thus cloning sprite)
+                Renderer::DrawRect(pieceCoord, { 1.0f, 1.0f }, piece);//render sprite at location
         }
     }
+
+
 
     // Draw selected piece following the mouse
     if (m_SelectedPiece != INVALID_SQUARE) //if piece selected
@@ -103,16 +120,39 @@ void Application::RenderBoard() {
         int y = RankOf(m_PromotionSquare);
         std::shared_ptr<SubTexture> promotionOptionsBlack[4] = {GetChessSprite(BlackQueen), GetChessSprite(BlackKnight), GetChessSprite(BlackRook), GetChessSprite(BlackBishop)};
         std::shared_ptr<SubTexture> promotionOptionsWhite[4] = {GetChessSprite(WhiteQueen), GetChessSprite(WhiteKnight), GetChessSprite(WhiteRook), GetChessSprite(WhiteBishop)};
-        if(y == 0){
+        /*if(y == 0){
             for(int y=0; y<4; y++){
-                Renderer::DrawRect({ -3.5f + x, -3.5f + y, 0.0f }, { 1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f, 1.0f });
-                Renderer::DrawRect({ -3.5f + x, -3.5f + y, 0.0f }, { 1.0f, 1.0f }, promotionOptionsBlack[y]);
+                glm::vec3 optionCoord = { -3.5f + x, -3.5f + y, 0.0f };
+                if(true) optionCoord *= -1;
+                
+                Renderer::DrawRect(optionCoord, { 1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f, 1.0f });
+                Renderer::DrawRect(optionCoord, { 1.0f, 1.0f }, promotionOptionsBlack[y]);
             }
         }else{
             for(int y=0; y<4; y++){
-                Renderer::DrawRect({ -3.5f + x, 3.5f  - y, 0.0f }, { 1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f, 1.0f });
-                Renderer::DrawRect({ -3.5f + x, 3.5f  - y, 0.0f }, { 1.0f, 1.0f }, promotionOptionsWhite[y]);
+                glm::vec3 optionCoord = { -3.5f + x, 3.5f  - y, 0.0f };
+                if(true) optionCoord *=-1;
+                Renderer::DrawRect(optionCoord, { 1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f, 1.0f });
+                Renderer::DrawRect(optionCoord, { 1.0f, 1.0f }, promotionOptionsWhite[y]);
             }
+        }*/
+
+        for(int option=0; option<4; option++){
+            glm::vec3 optionCoord = { -3.5f + x, -3.5f + option, 0.0f };
+            std::shared_ptr<SubTexture> t  =  promotionOptionsBlack[option];
+            
+            if(y != 0){
+                optionCoord.y *= -1;
+                t =  promotionOptionsWhite[option];
+            }
+            
+            if(rotate){
+                optionCoord *= -1;
+            }
+            
+            Renderer::DrawRect(optionCoord, {1.0f, 1.0f}, {1.0f, 1.0f, 1.0f, 1.0f});
+            Renderer::DrawRect(optionCoord, {1.0f, 1.0f}, t);
+            
         }
 
         
@@ -131,12 +171,14 @@ void Application::RenderBoard() {
 
 //UI Stuff. Will get documented later on.
 void Application::RenderChessPanel() {
-    RenderBoard(); 
-
+    
+    
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{ 0.0f, 0.0f }); //padding between window border and content set to 0
     ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, { 400.f, 400.f });  //Floating window minimum size is 400 x 400 TODO:Fix Not Working
 
     ImGui::Begin("Chessboard"); //Push window to stack with name Chessboard
+
+    RenderBoard(); 
 
     // Get the position of the viewport relative to the panel position
     // (The tab bar pushes it down)
@@ -162,6 +204,14 @@ void Application::RenderChessPanel() {
     glm::vec2 relativeMousePos = mousePosition - viewportPosition;
 
     m_BoardMousePosition = m_CoordinateTransform * glm::vec4{ relativeMousePos.x, relativeMousePos.y, 1.0f, 1.0f };
+
+    
+   
+
+
+
+
+
 
     ImGui::End();
 

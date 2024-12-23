@@ -4,6 +4,16 @@
 
 #include <glm/gtc/type_ptr.hpp>
 
+
+std::string formatTime(std::chrono::milliseconds timeLeft){
+    int minutes = std::chrono::duration_cast<std::chrono::minutes>(timeLeft).count();
+    int seconds = std::chrono::duration_cast<std::chrono::seconds>(timeLeft).count() % 60;
+    std::ostringstream timeStream;
+    timeStream << std::setfill('0') << std::setw(2) << minutes << ":"<< std::setfill('0') << std::setw(2) << seconds;
+    return timeStream.str();
+}
+
+
 void Application::RenderGameControlPanel(bool* show) {
     if (!*show)
         return;
@@ -32,9 +42,31 @@ void Application::RenderGameControlPanel(bool* show) {
         ImGui::EndTable();
     }
 
+    ImGui::Separator();
+    ImGui::Text("Chess Clock");
+
+    // Verbleibende Zeit für b eide Spieler anzeigen
     
+    ImGui::Text("Player 1 Time Left: %s", formatTime(m_WhiteTimeLeft).c_str());
+    ImGui::Text("Player 2 Time Left: %s", formatTime(m_BlackTimeLeft).c_str());
+
+    ImGui::Separator();
+
+    if(ImGui::BeginTable("Rotation", 2, ImGuiTableFlags_SizingFixedFit)){
+        ImGui::TableNextRow();
+        ImGui::TableNextColumn();
+        if (ImGui::Button("<->")){
+            rotate = rotate ? false : true;
+        }
+        ImGui::TableNextColumn();
+        if (ImGui::Button(lockRotate ? "[x]" : "[_]")) {
+           lockRotate = lockRotate ? false : true;
+        }
+        ImGui::EndTable();
+    }
     
 
     
     ImGui::End();
 }
+

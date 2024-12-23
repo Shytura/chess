@@ -605,3 +605,4 @@ BitBoard Board::ControlledSquares(Colour c) const {
 
     return controlledSquares;
 }
+

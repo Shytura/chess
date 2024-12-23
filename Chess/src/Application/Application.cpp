@@ -17,6 +17,10 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
+
+//using my_type_ms = std::chrono::duration<int, std::ratio<1, 1000>>;
+
+
 Application* Application::s_Instance = nullptr; 
 
 Application::Application(uint32_t width, uint32_t height, const std::string& name)
@@ -111,6 +115,7 @@ void Application::Run() {
         ImGui_ImplGlfw_NewFrame(); // Start a new frame for ImGui with GLFW backend
         ImGui::NewFrame(); // Start a new ImGui frame
         
+        UpdateClock();
         RenderImGui(); // Render ImGui components
 
         ImGui::Render(); // Render ImGui draw data
@@ -216,6 +221,12 @@ void Application::Init() {
     spec.Width = m_WindowProperties.Width; // Set the width of the framebuffer to the window width
     spec.Height = m_WindowProperties.Height; // Set the height of the framebuffer to the window height
     m_ChessViewport = std::make_shared<Framebuffer>(spec); // Create a framebuffer for the chess viewport with the specified dimensions
+
+
+    m_WhiteTimeLeft = std::chrono::minutes(10);
+    m_BlackTimeLeft = std::chrono::minutes(10);
+    m_WhiteStartTime = std::chrono::high_resolution_clock::now();
+    m_BlackStartTime = std::chrono::high_resolution_clock::now();
 }
 
 void Application::RenderImGui() {
@@ -339,148 +350,113 @@ void Application::OnKeyPressed(int32_t key, int32_t scancode, int32_t action, in
 
 void Application::OnMouseButton(int32_t button, int32_t action, int32_t mods) {
     if (button == GLFW_MOUSE_BUTTON_LEFT) {//left mouse button event
-        // Convert ImGui viewport coordinates (of monitor i.e.) to rendering coordinates (of the window)
         glm::vec2& point = m_BoardMousePosition;
+        if (point.x > -4 && point.x < 4 && point.y > -4 && point.y < 4) {
+            Square file = (Square)(point.x + 4.0f); 
+            Square rank = (Square)(point.y + 4.0f); 
+            Square selectedSquare = ToSquare('a' + file, '1' + rank);
 
-        //if mouse was pressed
-        if (action == GLFW_PRESS) {
-            m_IsHoldingPiece = true;
+            if(rotate) selectedSquare = 63-selectedSquare;
+            
 
-            //checks whether mouse click coords lie in bounds of chess board. middle of the board is (x=0,y=0) top right (4,4) , top left (-4,4) ...
-            if (point.x > -4 && point.x < 4 && point.y > -4 && point.y < 4) {
-                Square rank = (Square)(point.x + 4.0f); //calculate row number of mouse click. normalise by adding 4
-                Square file = (Square)(point.y + 4.0f); //calculate column number of mouse click. normalise by adding 4
-
-                // Number of the square the mouse clicked on (0-7,...,56-63, left to right, bottom to top)
-                Square selectedSquare = ToSquare('a' + rank, '1' + file);
-
-                // If a piece was already selected, move piece to clicked square
-                if (m_SelectedPiece != INVALID_SQUARE && m_SelectedPiece != selectedSquare) {
-                    // if corresponding bit of selectedSquare in bitmap of legalmoves is set to 1 or same field figure is standing on is clicked again (which btw is impossible in this case if you look at the condition above)
-                    if (m_LegalMoves & (1ull << selectedSquare) || selectedSquare == m_SelectedPiece) {
-                        m_Board.Move({ m_SelectedPiece, selectedSquare });//moves piece to clicked square
-                        m_BoardFEN = m_Board.ToFEN(); //updates FEN String
-                        if (m_RunningEngine)
-                            m_RunningEngine->SetPosition(m_BoardFEN); // udate engine game field state with new FEN
+            if (action == GLFW_PRESS) {
+                m_IsHoldingPiece = true;
+                if(!m_wantsPromotion){
+                    m_LegalMoves = m_Board.GetPieceLegalMoves(selectedSquare);//calculate legal moves for clicked piece
+                    m_SelectedPiece = m_LegalMoves == 0 ? INVALID_SQUARE : selectedSquare; //in case of no possible legal move of seleceted piece unselect piece else apply selected piece to m_SelectedPiece
+                } else {
+                    Square adjustedPromotionSquare = rotate ? 63-m_PromotionSquare : m_PromotionSquare;
+                    if(file == FileOf(adjustedPromotionSquare)){//had to switch file with rank because developer failed
+                        PieceType selectedPromotion;
+                        if (rank >= 4) rank = 7-rank;
+                        performMove(m_PromotionStartSquare, m_PromotionSquare, (PieceType[]){Queen, Knight, Rook, Bishop}[rank]);
                     }
-
-                    m_SelectedPiece = INVALID_SQUARE; //unselect piece
-                    m_LegalMoves = 0; //invalidate legal moves bitmap
                 }
-                else {  // If no piece already selected, select piece
-                    if(!m_wantsPromotion){
-                        m_LegalMoves = m_Board.GetPieceLegalMoves(selectedSquare);//calculate legal moves for clicked piece
-                        m_SelectedPiece = m_LegalMoves == 0 ? INVALID_SQUARE : selectedSquare; //in case of no possible legal move of seleceted piece unselect piece else apply selected piece to m_SelectedPiece
-                    } else {
-                        if(rank == FileOf(m_PromotionSquare)){//had to switch file with rank because developer failed
-                            PieceType selectedPromotion;
-                            if(file <= 3 && RankOf(m_PromotionSquare) == 0){//rank to file because see above
-                                switch (file)
-                                {
-                                case 0:
-                                    selectedPromotion = Queen;break;
-                                case 1:
-                                    selectedPromotion = Knight;break;
-                                case 2:
-                                    selectedPromotion = Rook;break;
-                                case 3:
-                                    selectedPromotion = Bishop;break;
-                                default:
-                                    break;
-                                }
-                                m_Board.Move({ m_PromotionStartSquare, m_PromotionSquare, selectedPromotion });//move piece
-                                m_BoardFEN = m_Board.ToFEN();//same as above
-                                if (m_RunningEngine) //same as above
-                                    m_RunningEngine->SetPosition(m_BoardFEN);//same as above  
-
-
-                            } else if(file >=4 && RankOf(m_PromotionSquare) == 7){
-                                switch (7 - file)
-                                {
-                                case 0:
-                                    selectedPromotion = Queen;break;
-                                case 1:
-                                    selectedPromotion = Knight;break;
-                                case 2:
-                                    selectedPromotion = Rook;break;
-                                case 3:
-                                    selectedPromotion = Bishop;break;
-                                default:
-                                    break;
-                                }
-                                m_Board.Move({ m_PromotionStartSquare, m_PromotionSquare, selectedPromotion });//move piece
-                                
-                                std::string newBoardFen = m_Board.ToFEN();//same as aboves
-                                if(m_BoardFEN != newBoardFen){
-                                    m_BoardFEN = newBoardFen;
-                                    m_BoardFENprev.push_back(newBoardFen);
-                                    m_BoardFENidx++;
-                                }   
-
-                                if (m_RunningEngine) //same as above
-                                    m_RunningEngine->SetPosition(m_BoardFEN);//same as above  
-                            }
-                        }
-                    }
-                    
-                }
-            }
-            else {//clicked outside of board
-                m_SelectedPiece = INVALID_SQUARE; //invalidate selected piece
-                m_LegalMoves = 0; //invalidate calculated legal moves of possible previously selected pieces 
-            }
-            m_wantsPromotion = false;
-            m_PromotionSquare = INVALID_SQUARE; 
-            m_PromotionStartSquare = INVALID_SQUARE; 
-
-        }
-        //if mouse was released
-        else if (action == GLFW_RELEASE) {
-            if (point.x > -4 && point.x < 4 && point.y > -4 && point.y < 4) {//same check as above for board bounds
-                Square rank = (Square)(point.x + 4.0f); //same as above
-                Square file = (Square)(point.y + 4.0f); //same as above
-
-                // The square the mouse was released on
-                Square selectedSquare = ToSquare('a' + rank, '1' + file); // same as above
-
-                if (m_SelectedPiece != INVALID_SQUARE) {//if piece was selected
-                    if (m_LegalMoves & (1ull << selectedSquare)) {//check if new squre is legal move
-                        
-                        Piece piece = m_Board[m_SelectedPiece];
-                        PieceType piecetype = GetPieceType(piece);
-                        if(piecetype == Pawn && (1ull << selectedSquare) & 0xFF000000000000FF){
+                m_wantsPromotion = false;
+                m_PromotionSquare = INVALID_SQUARE; 
+                m_PromotionStartSquare = INVALID_SQUARE; 
+            } else if (action == GLFW_RELEASE) {
+            
+                if (m_SelectedPiece != INVALID_SQUARE && m_SelectedPiece != selectedSquare) {//peice selected
+                    if ((1ull << selectedSquare) & m_LegalMoves) {//square position in bitboard is legal move
+                        if(GetPieceType(m_Board[m_SelectedPiece]) == Pawn && (1ull << selectedSquare) & 0xFF000000000000FF){
                             m_wantsPromotion = true;
                             m_PromotionSquare = selectedSquare;
                             m_PromotionStartSquare = m_SelectedPiece;
-                        }else{
-                            m_Board.Move({ m_SelectedPiece, selectedSquare, Queen });//move piece
-                            
-                            std::string newBoardFen = m_Board.ToFEN();//same as aboves
-                            if(m_BoardFEN != newBoardFen){
-                                m_BoardFEN = newBoardFen;
-                                m_BoardFENprev.push_back(newBoardFen);
-                                m_BoardFENidx++;
-                            }
-                            
-                            
-                            if (m_RunningEngine) //same as above
-                                m_RunningEngine->SetPosition(m_BoardFEN);//same as above  
+                        } else {
+                            performMove(m_SelectedPiece,selectedSquare, Queen);
                         }
-                        m_LegalMoves = 0;//same as above
-                        
-                        
                     }
                 }
+                m_LegalMoves = 0;
+                m_IsHoldingPiece = false;
+                m_SelectedPiece = INVALID_SQUARE; 
             }
-
-            m_IsHoldingPiece = false;
-            m_SelectedPiece = INVALID_SQUARE; //TODO: Could maybe placed insidte the above condition. Depending on intetntion.
-            //Possible moves still highlighted after dragging piece outside of board but m_SelectedPiece is equal to INVALID_SQUARE at same time.
+        } else {
+            m_SelectedPiece = INVALID_SQUARE; 
+            m_LegalMoves = 0;
         }
+        
+
+        
+        
+        
     }
     else if (button == GLFW_MOUSE_BUTTON_RIGHT) { //right click/release resets variables
         m_SelectedPiece = INVALID_SQUARE;
         m_IsHoldingPiece = false; 
         m_LegalMoves = 0;
     }
+}
+
+
+void Application::UpdateClock(){
+    if(!m_mate){
+        auto now = std::chrono::high_resolution_clock::now();
+        Colour playerTurn = m_Board.GetPlayerTurn();
+        if (playerTurn == White && m_Board.GetFullMoves() > 1) {
+            // Aktualisiere die verbleibende Zeit für den weißen Spieler
+            m_WhiteTimeLeft -= std::chrono::duration_cast<std::chrono::milliseconds>(now - m_WhiteStartTime);
+            m_WhiteStartTime = now;
+        } else if (playerTurn == Black) {
+            // Aktualisiere die verbleibende Zeit für den schwarzen Spieler
+            m_BlackTimeLeft -= std::chrono::duration_cast<std::chrono::milliseconds>(now - m_BlackStartTime);
+            m_BlackStartTime = now;
+        }
+        
+        std::chrono::milliseconds zms  = std::chrono::milliseconds(0);
+        if(m_BlackTimeLeft <=  zms || m_WhiteTimeLeft <= zms){
+            m_mate = true;
+        }
+
+    }
+    
+}
+
+
+
+void Application::performMove(Square start, Square destinaton, PieceType promotion){
+    
+    auto now = std::chrono::high_resolution_clock::now();
+    Colour playerTurn = m_Board.GetPlayerTurn();
+    if(playerTurn == White) m_BlackStartTime = now;
+    else m_WhiteStartTime = now;
+    
+
+
+    
+    AlgebraicMove moveResult =  m_Board.Move({ start, destinaton, promotion });//move piece
+    m_mate = (moveResult.Flags >> 7) & 1; //extracst bit that tells if move made a check mate
+    m_BoardFEN = m_Board.ToFEN();
+
+    
+    if(m_BoardFENprev.size() != m_BoardFENidx) m_BoardFENprev.resize(m_BoardFENidx+1); 
+
+    m_BoardFENprev.push_back(m_BoardFEN);
+    m_BoardFENidx++;
+    if (m_RunningEngine) m_RunningEngine->SetPosition(m_BoardFEN);
+    if(!lockRotate) rotate = rotate ? false : true;
+
+
+    
 }

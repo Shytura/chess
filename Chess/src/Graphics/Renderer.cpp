@@ -233,3 +233,6 @@ void Renderer::ClearScreen(glm::vec4 colour) {
     glClearColor(colour.r, colour.g, colour.b, colour.a);
     glClear(GL_COLOR_BUFFER_BIT);
 }
+
+
+
