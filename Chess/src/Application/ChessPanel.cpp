@@ -88,6 +88,21 @@ void Application::RenderBoard() {
         Renderer::DrawRect(moveCoord, { 1.0f, 1.0f }, m_LegalMoveColour);//
     }
 
+    //draw check square
+    for(int i = 0; i == 0; i++) //soll nur einmal ausführen
+    {
+        if(m_KingCheck != 0){
+
+            BitBoard kingCheck = m_KingCheck;
+            Square square = GetSquare(kingCheck); 
+            int y = RankOf(square);
+            int x = FileOf(square);
+            glm::vec3 moveCoord = (glm::vec3){ -3.5f + x, -3.5f + y, 0.0f };
+            if(rotate) moveCoord *= -1;
+            Renderer::DrawRect(moveCoord, { 1.0f, 1.0f }, m_KingCheckColour); 
+        }
+    }
+
     // Draw pieces 
     for (int y = 0; y < 8; y++) {
         for (int x = 0; x < 8; x++) {

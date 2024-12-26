@@ -211,6 +211,7 @@ void Application::Init() {
     m_LightSquareColour = HexToColour(0xFFB160FF); // Set the color for light squares on the chessboard
     m_LegalMoveColour = { 1.0f, 0.0f, 1.0f, 0.5f }; // Set the color for legal move indicators
     m_BackgroundColour = { 0.2f, 0.2f, 0.2f, 1.0f }; // Set the background color for the application
+    m_KingCheckColour = { 1.0f, 0.0f, 0.0f, 0.5f }; // Set the check color to red
 
     m_BoardFEN = Board::StartFen; // Initialize the board FEN string with the starting position
     m_BoardFEN.resize(100); // Resize the FEN string to accommodate up to 100 characters 
@@ -320,6 +321,7 @@ void Application::RenderImGui() {
         if (ImGui::Button("Reset board")) {
             m_Board.Reset();  // Reset FEN string
             m_BoardFEN = Board::StartFen;
+            m_KingCheck = 0; //reset
             if (m_RunningEngine)
                 m_RunningEngine->SetPosition(m_BoardFEN);
         }
@@ -387,6 +389,7 @@ void Application::OnMouseButton(int32_t button, int32_t action, int32_t mods) {
                             performMove(m_SelectedPiece,selectedSquare, Queen);
                         }
                     }
+                    m_KingCheck = m_Board.GetKingCheck(selectedSquare);
                 }
                 m_LegalMoves = 0;
                 m_IsHoldingPiece = false;

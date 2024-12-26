@@ -285,7 +285,7 @@ private:
 
     bool rotate = false;
 
-    bool lockRotate = false;
+    bool lockRotate = true;
 
 
     /**
@@ -322,7 +322,7 @@ private:
      */
     BitBoard m_LegalMoves = 0;
 
-
+    BitBoard m_KingCheck = 0;
     bool m_wantsPromotion = false;
     Square m_PromotionSquare = INVALID_SQUARE;
     Square m_PromotionStartSquare = INVALID_SQUARE;
@@ -388,6 +388,7 @@ private:
     glm::vec4 m_DarkSquareColour;
     glm::vec4 m_LegalMoveColour;
     glm::vec4 m_BackgroundColour;
+    glm::vec4 m_KingCheckColour; 
 
     /**
      * @brief A vector of pairs representing chess engines.

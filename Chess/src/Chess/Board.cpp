@@ -561,6 +561,50 @@ BitBoard Board::GetPieceLegalMoves(Square piece) {
     return pseudoLegal;
 }
 
+BitBoard Board::GetKingCheck(Square piece) {//most things copied from GetPieceLegalMoves()
+
+    //tritt erst im nächsten Zug auf, deshalb vertauscht
+    Colour enemyColour = GetColour(m_Board[piece]);
+    Colour playerColour = OppositeColour(enemyColour);
+
+    //if method was called even though piece color does not match with active player color, return 0
+    if (enemyColour == m_PlayerTurn)
+        return 0;
+
+    BitBoard allPieces = m_ColourBitBoards[White] | m_ColourBitBoards[Black];//all pieces on board
+    BitBoard king = m_ColourBitBoards[playerColour] & m_PieceBitBoards[King];//only king of player color
+    BitBoard enemyPieces = m_ColourBitBoards[enemyColour]; //all pieces of opponent
+
+    Square kingSquare = GetSquare(king);
+
+    BitBoard checkMask = 0;
+  
+    // Deals with checks from bishops, queens
+    BitBoard bishopView = PseudoLegal::BishopAttack(kingSquare, allPieces);
+    BitBoard bishopCheck = bishopView & enemyPieces & (m_PieceBitBoards[Bishop] | m_PieceBitBoards[Queen]);
+    checkMask |= PseudoLegal::Line(king, bishopCheck);
+
+    // Deals with checks from rooks, queens
+    BitBoard rookView = PseudoLegal::RookAttack(kingSquare, allPieces);
+    BitBoard rookCheck = rookView & enemyPieces & (m_PieceBitBoards[Rook] | m_PieceBitBoards[Queen]);
+    checkMask |= PseudoLegal::Line(king, rookCheck);
+
+    // Deals with checks from knights
+    BitBoard knightCheck = PseudoLegal::KnightAttack(kingSquare) & enemyPieces & m_PieceBitBoards[Knight];
+    checkMask |= knightCheck;
+
+    // Deals with checks from pawns
+    BitBoard pawnCheck = PseudoLegal::PawnAttack(kingSquare, playerColour) & enemyPieces & m_PieceBitBoards[Pawn];
+    checkMask |= pawnCheck;
+
+    
+    if (checkMask == 0){
+        return 0;
+    }else{
+        return king;
+    }
+}
+
 BitBoard Board::GetPseudoLegalMoves(Square piece) const {
     PieceType pt = GetPieceType(m_Board[piece]);
     Colour c = GetColour(m_Board[piece]);
