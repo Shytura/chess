@@ -6,6 +6,15 @@
 
 #include <glm/gtc/matrix_transform.hpp>
 
+
+/**
+ * @brief Converts a glm::vec4 color to ImU32 format 
+ * 
+*/
+ImU32 Application::ToImU32(const glm::vec4& colour) {
+    
+    return IM_COL32( static_cast<int>(colour.r * 255), static_cast<int>(colour.g * 255), static_cast<int>(colour.b * 255), static_cast<int>(colour.a * 255));
+}
 /**
  * @brief Renders the chessboard and its components to the screen.
  * 
@@ -68,9 +77,6 @@ void Application::RenderBoard() {
         }
     }
 
-    
-   
-
     // Draw legal moves (loop through m_LegalMoves bitboard)
     for (BitBoard legalMoves = m_LegalMoves; legalMoves; legalMoves &= legalMoves - 1) {//iterate as long as legalMoves is not 0, after one iteration lsb that is set is set to 0 so next lsb that is set is processed.
         Square square = GetSquare(legalMoves); //get Number of Field of legal move
@@ -116,8 +122,6 @@ void Application::RenderBoard() {
         }
     }
 
-
-
     // Draw selected piece following the mouse
     if (m_SelectedPiece != INVALID_SQUARE) //if piece selected
         
@@ -127,8 +131,6 @@ void Application::RenderBoard() {
         
         //At the moment piece is only "selected" while dragged: Piece sprite is drawn at mouse position, slightly elevated at z-axis
         Renderer::DrawRect({ m_BoardMousePosition.x, m_BoardMousePosition.y, 0.5f }, { 4, 1 }, GetChessSprite(m_Board[m_SelectedPiece]));
-
-
     
     if(m_wantsPromotion){
         int x = FileOf(m_PromotionSquare);
@@ -168,21 +170,80 @@ void Application::RenderBoard() {
             Renderer::DrawRect(optionCoord, {1.0f, 1.0f}, {1.0f, 1.0f, 1.0f, 1.0f});
             Renderer::DrawRect(optionCoord, {1.0f, 1.0f}, t);
             
-        }
-
-        
+        } 
     }
     
-    
-
-
-
     Renderer::Flush();
 
     // Deselect framebuffer to render ImGui to window
     m_ChessViewport->Unbind();
-}
 
+    ImVec2 windowPos = ImGui::GetWindowPos(); // position of whole chessboard-panel
+    ImVec2 windowSize = ImGui::GetWindowSize(); // to know the visible size
+
+    ImDrawList* drawList = ImGui::GetForegroundDrawList(); // Vordergrund des Tabs
+
+    //Beschriftung der Spalten 1 bis 8
+    for (int y = 0; y < 8; y++) {
+        int x = 0;
+        ImU32 color;
+        std::string squareLabel;
+        glm::vec3 squarePos = {-3.97f + x, 3.6f - y*0.96, 0.0f}; // die squares waren iwie nicht 1 groß sondern kleiner
+        glm::vec4 screenPos = Renderer::GetProjectionMatrix() * glm::vec4(squarePos, 1.0f);
+
+        // berechnet die Position von beschrifteten Zeichen relativ zum Fenster
+        ImVec2 textPos = ImVec2(
+            windowPos.x + ((screenPos.x / screenPos.w * 0.5f + 0.5f) * windowSize.x),
+            windowPos.y + ((1.0f - (screenPos.y / screenPos.w * 0.5f + 0.5f)) * windowSize.y)
+        );
+
+        //für board beschriftung 1 bis 8/8 bis 1
+        if(rotate){
+                squareLabel = std::to_string(1 + y);
+            }else{
+                squareLabel = std::to_string(8 - y);
+        }
+        if (y % 2 == 0) {//gerade
+                color = ToImU32(m_DarkSquareColour);
+            } else {//ungerade
+                color = ToImU32(m_LightSquareColour);
+            }
+            
+            // Text im Vordergrund des Chessboard-Tabs hinzufügen
+            drawList->AddText(ImGui::GetFont(), 18.0f, textPos, color , squareLabel.c_str()); 
+    }
+
+    //Beschriftung der Zeilen a bis h
+    for (int x = 0; x < 8; x++) {
+        int y = 0;
+        ImU32 color;
+        std::string squareLabel;
+        glm::vec3 squarePos = {-3.14f + x, -3.77f - y, 0.0f}; //die werte sind nach gefühl gemessen
+        glm::vec4 screenPos = Renderer::GetProjectionMatrix() * glm::vec4(squarePos, 1.0f);
+
+        // berechnet die Position von beschrifteten Zeichen relativ zum Fenster
+        ImVec2 textPos = ImVec2(
+            windowPos.x + ((screenPos.x / screenPos.w * 0.5f + 0.5f) * windowSize.x),
+            windowPos.y + ((1.0f - (screenPos.y / screenPos.w * 0.5f + 0.5f)) * windowSize.y)
+        );
+
+        //für board beschriftung a bis h/ h bis a
+        if(rotate){
+            squareLabel = std::string(1, 'h' - x);
+        }else{
+            squareLabel = std::string(1, 'a' + x);
+        }
+        
+        //an hellen Feldern --> dunkle Schrift etc
+        if (x % 2 == 0) {//gerade
+            color = ToImU32(m_LightSquareColour);
+        } else {//ungerade
+            color = ToImU32(m_DarkSquareColour);
+        }
+
+        drawList->AddText(ImGui::GetFont(), 18.0f, textPos, color , squareLabel.c_str()); //fügt Beschriftung hinzu
+    }
+}
 
 //UI Stuff. Will get documented later on.
 void Application::RenderChessPanel() {

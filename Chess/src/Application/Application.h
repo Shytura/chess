@@ -10,6 +10,7 @@
 #include "Engine/Engine.h"
 
 #include <glm/glm.hpp>
+#include <imgui.h>
 
 
 #include <chrono>
@@ -390,6 +391,10 @@ private:
     glm::vec4 m_BackgroundColour;
     glm::vec4 m_KingCheckColour; 
 
+    /**
+     * @brief Converts a glm::vec4 color to ImU32 format 
+     */
+    ImU32 ToImU32(const glm::vec4& colour);
     /**
      * @brief A vector of pairs representing chess engines.
      * 

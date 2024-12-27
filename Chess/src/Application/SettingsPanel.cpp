@@ -51,6 +51,12 @@ void Application::RenderSettingsPanel(bool* show) {
         ImGui::TableNextColumn();
         ImGui::ColorEdit4("##Legal move colour", glm::value_ptr(m_LegalMoveColour), colourEditFlags);
 
+        ImGui::TableNextRow();
+        ImGui::TableNextColumn();
+        ImGui::Text("King check colour");
+        ImGui::TableNextColumn();
+        ImGui::ColorEdit4("##King check colour", glm::value_ptr(m_KingCheckColour), colourEditFlags);
+
         ImGui::EndTable();
     }
 
