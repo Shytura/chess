@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <iostream>
 #include <sstream>
+#include <mutex> //wird hoffentlich nicht gebraucht
 
 Engine::~Engine() {
     Stop();
@@ -14,7 +15,7 @@ Engine::~Engine() {
         delete option;
 }
 
-bool Engine::Init() {
+bool Engine::Init() { //initialisiert Verbindung mit Engine
     Send("uci\n");
 
     //loop till "uciok" is received
@@ -28,23 +29,30 @@ bool Engine::Init() {
     return true;
 }
 
-void Engine::Run() {
-    if (m_State != State::Ready) {
-        throw EngineNotReady();
+void Engine::Run(int depth) { //gibt der Engine ein command, damit es nach der besten Zuglinie sucht
+    if (m_State != State::Ready) {//motherf
+            throw EngineNotReady();
+        }
+    std::stringstream ss;
+    if (depth <= 0) {
+        ss << "go\n";  
+    }else {
+        ss << "go depth " << depth << "\n";
     }
-
     m_State = State::Running;
-
-    Send("go\n");
-
+    Send(ss.str()); 
     m_Thread = std::thread(&Engine::RunLoop, this);
 }
 
-void Engine::Stop() {
+
+
+void Engine::Stop() { //stoppt die Engine bei dem was sie tut, bspw beim suchen der besten Zuglinie
     if (m_State == State::Running) {
         Send("stop\n");
         m_State = State::Ready;
-        m_Thread.join();
+        if (m_Thread.joinable()) {
+            m_Thread.join();
+        }
     }
 }
 
@@ -156,12 +164,51 @@ bool Engine::SetCombo(const std::string& name, size_t valueIndex) {
     return false;
 }
 
-void Engine::RunLoop() {
+std::string Engine::GetResultingFen(const std::string& currentFen, const std::string& bestMove) {
+    std::stringstream ss;
+    ss << "position fen " << currentFen << " moves " << bestMove << "\n";
+    Send(ss.str());
+
+    Send("d\n"); //anforderung der neuen Position als FEN
+
+    std::string response;
+    while (true) {
+        if (Receive(response)) {
+            if (response.find("Fen:") != std::string::npos) {
+                // extrahiere antwort
+                size_t fenStart = response.find("Fen:") + 5;
+                return response.substr(fenStart);
+            }
+        }
+    }
+    return "";
+}
+Engine::State Engine::getState() {
+    std::lock_guard<std::mutex> lock(m_StateMutex); // Zugriff synchronisieren //ganz vergessen
+    return m_State;
+}
+
+void Engine::SetState(State newState) {
+    std::lock_guard<std::mutex> lock(m_StateMutex);
+    m_State = newState;
+}
+
+void Engine::RunLoop() { //nochmal anschauen
     try {
         std::string data;
-        while (m_State == State::Running) {
-            if (Receive(data))
+        while (true) {
+            {
+                // Mutex sichern bevor m_State gelesen wird
+                std::lock_guard<std::mutex> lock(m_StateMutex);
+                if (m_State != State::Running) {
+                    break;
+                }
+            }
+
+            if (Receive(data)) {
                 HandleCommand(data);
+            }
+            
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }
     } catch (std::exception&) {
@@ -192,9 +239,9 @@ void Engine::HandleCommand(const std::string& text) {
         } else if (commandType == "info") {
             HandleInfoCommand(commandParser);
         }
-        //else if (commandType == "bestmove") {
-        //    HandleBestMoveCommand(commandParser);
-        //}
+        else if (commandType == "bestmove") { 
+            HandleBestMoveCommand(commandParser);
+        }
 
         // Ignore undefined commands
 #if _DEBUG
@@ -259,6 +306,25 @@ void Engine::HandleIdCommand(StringParser& sp) {
         sp.Next(m_Author, StringParser::Delimiter::End);
 
     // Ignore undefined commands
+}
+
+std::string Engine::GetBestMove(){
+        if (!m_BestContinuation.Continuation.empty()) {
+        // extrahiert den ersten Zug aus der continuation
+        return m_BestContinuation.Continuation[0].ToString(); //erstes element bzw bester zug
+    }
+    return "";
+}
+
+void Engine::HandleBestMoveCommand(StringParser& sp)
+{
+    std::string bestMove;
+    sp.Next(bestMove);
+
+    m_BestMove = bestMove; // Speichert den besten Zug
+
+    std::cout << "Best Move: " << m_BestMove << "\n";
+    m_State = State::Ready;
 }
 
 void Engine::HandleInfoCommand(StringParser& sp) {
@@ -349,7 +415,8 @@ void Engine::PrintInfo() const {
     }
 }
 
-void Engine::SetPosition(const std::string& fen) {
+void Engine::SetPosition(const std::string& fen, int depth) { //kopfweh
+    
     if (m_State == State::Running) {
         // TODO: Can this be improved (better thread synchronization)? 
         Stop();
@@ -360,8 +427,12 @@ void Engine::SetPosition(const std::string& fen) {
 
         Send("position fen " + fen + "\n");
 
-        Run();
-    } else {
+        Run(depth);
+    } else if(m_State == State::Ready){
+        Send("position fen " + fen + "\n");
+
+        Run(depth);
+    }else {
         Send("position fen " + fen + "\n");
     }
 }

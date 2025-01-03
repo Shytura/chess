@@ -34,7 +34,7 @@ int main() {
     std::cout << "Press enter to start engine:\n";
     std::cin.get();
 
-    engine->Run();
+    engine->Run(0);
     std::cin.get();
 
     std::cout << "Stopping engine...\n";

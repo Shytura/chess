@@ -6,7 +6,7 @@
 #include <string>
 #include <thread>
 #include <vector>
-
+#include <mutex>
 #include "EngineException.h"
 #include "Option.h"
 
@@ -24,14 +24,24 @@ public:
     Engine& operator=(const Engine& other) = delete;
     Engine& operator=(Engine&& other) noexcept = delete;
 
+        enum class State {
+        Uninitialized,
+        Ready,
+        Running
+    };
+    //State m_State = State::Uninitialized;
+    State getState();
+    
     virtual ~Engine();
 
     bool Init();
-    void Run();  // Sends the "go" command
+    //void Run();  // Sends the "go" command
+    void Run(int depth);
     void Stop();
 
+    void SetState(State newState);
     bool IsRunning() const { return m_State == State::Running; }
-
+    std::string GetBestMove();
     const std::vector<Option*>& GetOptions() const { return m_Options; }
     bool SetButton(const std::string& name);
     bool SetCheck(const std::string& name, bool value);
@@ -49,18 +59,21 @@ public:
         int32_t Score = 0;  // Could be centipawns or mate
         bool Mate = false;  // If the score is mate or centipawns
     };
+    std::string GetResultingFen(const std::string& currentFen, const std::string& bestMove);
 
     const BestContinuation& GetBestContinuation() const { return m_BestContinuation; }
 
-    void SetPosition(const std::string& fen);
+    void SetPosition(const std::string& fen, int depth);
 
     void SetUpdateCallback(const std::function<void(const BestContinuation&)>& callback) { m_UpdateCallback = callback; }
 
     std::exception_ptr GetThreadException() const { return m_ThreadException; }
 private:
-    std::string m_Name, m_Author;
+    std::string m_Name, m_Author, m_BestMove;
     std::vector<Option*> m_Options;
     
+    mutable std::mutex m_StateMutex; 
+    State m_State = State::Uninitialized;
     BestContinuation m_BestContinuation;
     std::function<void(const BestContinuation& continuation)> m_UpdateCallback;
 
@@ -68,14 +81,6 @@ private:
     std::exception_ptr m_ThreadException;
 protected:
     Engine() = default;
-
-    enum class State {
-        Uninitialized,
-        Ready,
-        Running
-    };
-
-    State m_State = State::Uninitialized;
 private:
     virtual void Send(const std::string& message) = 0;
     virtual bool Receive(std::string& message) = 0;  // Returns false if no data received
@@ -86,6 +91,6 @@ private:
     void HandleOptionCommand(StringParser& sp);
     void HandleIdCommand(StringParser& sp);
     void HandleInfoCommand(StringParser& sp);
-
+    void HandleBestMoveCommand(StringParser& sp);
     std::optional<Option*> FindOption(const std::string& name, Option::OptionType type);
 };

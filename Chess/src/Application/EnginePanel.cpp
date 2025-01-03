@@ -76,11 +76,11 @@ void Application::RenderEnginePanel(bool* show) {
                 ImGui::PopID();
 
                 try {
+                    //m_BoardFEN = "r1bqkb1r/pppp1ppp/2n2n2/3P4/3Qp3/2N2N2/PPP1PPPP/R1B1KB1R b KQkq - 1 5";
                     m_RunningEngine = Engine::Create(path);
                     m_RunningEngine->SetUpdateCallback([this](const Engine::BestContinuation& c) { OnEngineUpdate(c); });
                     m_RunningEngine->Init();
-                    m_RunningEngine->SetPosition(m_BoardFEN);
-                    m_RunningEngine->Run();
+                    m_RunningEngine->SetPosition(m_BoardFEN,0);
 
                     s_SelectedEngine = it;
                 }
@@ -103,8 +103,58 @@ void Application::RenderEnginePanel(bool* show) {
                 ++it;
             }
         }
+    //play against engine menue
+    if (!m_Engines.empty()) {
+        if (ImGui::Button("Play against engine")) {
+            ImGui::OpenPopup("playBot");
+        }
+        if (ImGui::BeginPopupModal("playBot", nullptr, ImGuiWindowFlags_None)) {
 
-        ImGui::Separator();
+            ImGui::Text("Select your color:");
+            if (ImGui::RadioButton("White", m_botColour == 1)) m_botColour = 1; //bot spielt dann schwarz
+            if (ImGui::RadioButton("Black", m_botColour == 0)) m_botColour = 0; 
+
+            ImGui::Separator();
+
+            ImGui::Text("Set bot search depth:");
+            ImGui::SliderInt("Depth", &m_botDepth, 1, 40);
+
+            ImGui::Separator();
+
+            if (ImGui::Button("Start Game", ImVec2(120, 0))) {
+                if (s_SelectedEngine == m_Engines.end()) {
+            try {
+                auto& selectedEngine = *m_Engines.begin(); 
+                const std::string& path = selectedEngine.second.string();
+
+                m_RunningEngine = Engine::Create(path);
+                m_RunningEngine->SetUpdateCallback([this](const Engine::BestContinuation& c) { OnEngineUpdate(c); });
+                m_RunningEngine->Init();
+                m_RunningEngine->SetPosition(m_BoardFEN,m_botDepth);
+                //m_RunningEngine->Run(m_botDepth);
+
+                s_SelectedEngine = m_Engines.begin(); 
+            }
+            catch (EngineCreationFailure&) {
+                ImGui::OpenPopup("Failed to create engine");
+            }
+            catch (EngineNotReady&) {
+                ImGui::OpenPopup("Engine not ready");
+            }
+        }
+                m_playAgainstEngine = true;
+                ImGui::CloseCurrentPopup();
+            }
+
+            ImGui::SameLine();
+
+            if (ImGui::Button("Cancel", ImVec2(120, 0))) {
+                ImGui::CloseCurrentPopup();
+            }
+
+            ImGui::EndPopup();
+        }
+    }
     } else {
         if (m_RunningEngine->GetThreadException() != nullptr) {
             std::rethrow_exception(m_RunningEngine->GetThreadException());
@@ -113,9 +163,14 @@ void Application::RenderEnginePanel(bool* show) {
         ImGui::Text("%s", s_SelectedEngine->first.c_str());
 
         if (ImGui::Button("Stop engine")) {
-            m_RunningEngine->Stop();  // Stop the engine
-            m_RunningEngine.reset();  // Stop the process
+            if (m_RunningEngine) {
+                //m_RunningEngine->SetUpdateCallback(nullptr);
+                m_RunningEngine->Stop();
+                m_RunningEngine.reset();
+                m_RunningEngine = nullptr;
+            } 
             s_SelectedEngine = m_Engines.end();
+            m_playAgainstEngine = false;
         } else {
             ImGui::Text("Depth: %i", m_BestContinuation.Depth);
 

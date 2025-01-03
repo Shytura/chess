@@ -218,7 +218,7 @@ void Application::RenderBoard() {
         int y = 0;
         ImU32 color;
         std::string squareLabel;
-        glm::vec3 squarePos = {-3.14f + x, -3.77f - y, 0.0f}; //die werte sind nach gefühl gemessen
+        glm::vec3 squarePos = {-3.15f + x, -3.77f - y, 0.0f}; //die werte sind nach gefühl gemessen
         glm::vec4 screenPos = Renderer::GetProjectionMatrix() * glm::vec4(squarePos, 1.0f);
 
         // berechnet die Position von beschrifteten Zeichen relativ zum Fenster

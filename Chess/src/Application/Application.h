@@ -43,7 +43,7 @@ public:
     Application(const Application&) = delete;
     
     /**
-     * @brief Deleted move constructor to prevent moving of Application instance.
+     * @brief Deleted move constructor to prebvent moving of Application instance.
      *
      * This constructor is explicitly deleted to ensure that instances of the 
      * Application class cannot be moved. This is typically done to maintain 
@@ -240,6 +240,8 @@ private:
 
     void performMove(Square start, Square destinaton, PieceType promotion);
 
+    void botMove(); //executes the move of the engine
+
     void handleClock();
 
     void UpdateClock();
@@ -281,6 +283,7 @@ private:
      */
     bool m_Running = false;
 
+    bool m_playAgainstEngine = false;
 
     bool m_mate = false;
 
@@ -313,6 +316,7 @@ private:
      * position on the chessboard.
      */
     bool m_IsHoldingPiece = false;  
+    int m_IsMovePerformed = 0; //nur ein zähler, beschissener name
     /**
      * @brief Represents the legal moves in a bitboard format.
      * 
@@ -322,6 +326,8 @@ private:
      * while a value of 0 indicates an illegal move.
      */
     BitBoard m_LegalMoves = 0;
+    int m_botDepth = 20;  //default 20, noch zu ändern
+    int m_botColour = 1; //default black
 
     BitBoard m_KingCheck = 0;
     bool m_wantsPromotion = false;
