@@ -130,7 +130,7 @@ void Application::RenderEnginePanel(bool* show) {
                 m_RunningEngine = Engine::Create(path);
                 m_RunningEngine->SetUpdateCallback([this](const Engine::BestContinuation& c) { OnEngineUpdate(c); });
                 m_RunningEngine->Init();
-                m_RunningEngine->SetPosition(m_BoardFEN,m_botDepth);
+                //m_RunningEngine->SetPosition(m_BoardFEN,m_botDepth);
                 //m_RunningEngine->Run(m_botDepth);
 
                 s_SelectedEngine = m_Engines.begin(); 

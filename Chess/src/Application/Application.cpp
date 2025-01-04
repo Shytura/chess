@@ -16,7 +16,7 @@
 
 #include <glm/glm.hpp>
 #include <glm/gtc/type_ptr.hpp>
-#define DELAYFRAMES 5 //fixes the problem depth = maxdepth
+#define DELAYFRAMES 10 //fixes the problem depth = maxdepth
 
 //using my_type_ms = std::chrono::duration<int, std::ratio<1, 1000>>;
 
@@ -452,14 +452,14 @@ void Application::botMove() {
     Colour playerTurn = m_Board.GetPlayerTurn();
     if ((playerTurn == White && m_botColour == 0) || (playerTurn == Black && m_botColour == 1)) {
         
-        glfwSwapBuffers(m_Window);
+        //glfwSwapBuffers(m_Window);
         std::this_thread::sleep_for(std::chrono::milliseconds(1000)); //denkzeit
         
             std::string bestMove = m_RunningEngine->GetBestMove(); //bestmove
             if (!bestMove.empty()) {
                 m_BoardFEN = m_RunningEngine->GetResultingFen(m_BoardFEN, bestMove); //bestmove on FEN
                 m_Board.FromFEN(m_BoardFEN); //on board
-                m_RunningEngine->SetPosition(m_BoardFEN,m_botDepth); //neuer fen an engine übergeben
+                //m_RunningEngine->SetPosition(m_BoardFEN,m_botDepth); //neuer fen an engine übergeben
                 //m_RunningEngine->Run(m_botDepth);
             }
     }
