@@ -164,7 +164,7 @@ private:
     void RenderGameControlPanel(bool* show);
 
 
-
+    void RenderDatabasePanel(bool* show);
 
     /**
      * @brief Retrieves the sprite associated with a given chess piece.

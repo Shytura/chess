@@ -127,10 +127,14 @@ void Application::RenderEnginePanel(bool* show) {
                 auto& selectedEngine = *m_Engines.begin(); 
                 const std::string& path = selectedEngine.second.string();
 
+                m_Board.Reset();  // Reset FEN string
+                m_BoardFEN = Board::StartFen;
+                if(m_botColour == 0) rotate = true;
+                
                 m_RunningEngine = Engine::Create(path);
                 m_RunningEngine->SetUpdateCallback([this](const Engine::BestContinuation& c) { OnEngineUpdate(c); });
                 m_RunningEngine->Init();
-                //m_RunningEngine->SetPosition(m_BoardFEN,m_botDepth);
+                m_RunningEngine->SetPosition(m_BoardFEN,m_botDepth);
                 //m_RunningEngine->Run(m_botDepth);
 
                 s_SelectedEngine = m_Engines.begin(); 
@@ -219,7 +223,7 @@ void Application::OnEngineUpdate(const Engine::BestContinuation& bestContinuatio
 
     std::ostringstream continuationText;
     for (LongAlgebraicMove m : m_BestContinuation.Continuation)
-        continuationText << moveTranslator.Move(m) << " ";
+        continuationText <<  " ";  //moveTranslator.Move(m) << 
 
     m_BestContinuationAlgebraicMoves = continuationText.str();
 }

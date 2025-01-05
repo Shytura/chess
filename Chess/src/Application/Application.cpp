@@ -246,6 +246,7 @@ void Application::RenderImGui() {
     static bool s_ShowFENWindow = true;      // Boolean flag to show/hide the FEN window
     static bool s_ShowEngineWindow = true;   // Boolean flag to show/hide the engine window
     static bool s_ShowGameControlWindow = true; 
+    static bool s_ShowDatabaseWindow = true;
 
     {
         // Fullscreen stuff
@@ -297,6 +298,8 @@ void Application::RenderImGui() {
                 if (ImGui::MenuItem("FEN"))     { s_ShowFENWindow     = true; }
                 if (ImGui::MenuItem("Engine"))  { s_ShowEngineWindow  = true; }
                 if (ImGui::MenuItem("GameControl")) { s_ShowGameControlWindow = true;}
+                if (ImGui::MenuItem("Database")) { s_ShowDatabaseWindow = true;}
+                
 
                 ImGui::EndMenu();
             }
@@ -344,6 +347,7 @@ void Application::RenderImGui() {
     RenderSettingsPanel(&s_ShowSettingsWindow);
     RenderEnginePanel(&s_ShowEngineWindow);
     RenderGameControlPanel(&s_ShowGameControlWindow);
+    RenderDatabasePanel(&s_ShowDatabaseWindow);
 }
 
 void Application::OnWindowClose() {

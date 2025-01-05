@@ -42,7 +42,7 @@ void Engine::Run(int depth) { //gibt der Engine ein command, damit es nach der b
     m_State = State::Running;
     Send(ss.str()); 
     m_Thread = std::thread(&Engine::RunLoop, this);
-    m_Thread.detach();
+    if(depth > 0) m_Thread.detach();
 }
 
 
