@@ -117,7 +117,7 @@ void Application::RenderEnginePanel(bool* show) {
             ImGui::Separator();
 
             ImGui::Text("Set bot search depth:");
-            ImGui::SliderInt("Depth", &m_botDepth, 1, 40);
+            ImGui::SliderInt("Depth", &m_botDepth, 1, 25);
 
             ImGui::Separator();
 

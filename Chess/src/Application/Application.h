@@ -326,7 +326,7 @@ private:
      * while a value of 0 indicates an illegal move.
      */
     BitBoard m_LegalMoves = 0;
-    int m_botDepth = 20;  //default 20, noch zu ändern
+    int m_botDepth = 5;  //default 20, noch zu ändern
     int m_botColour = 1; //default black
 
     BitBoard m_KingCheck = 0;
