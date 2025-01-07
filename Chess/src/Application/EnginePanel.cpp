@@ -76,6 +76,7 @@ void Application::RenderEnginePanel(bool* show) {
                 ImGui::PopID();
 
                 try {
+                    m_botDepth = 0;
                     //m_BoardFEN = "r1bqkb1r/pppp1ppp/2n2n2/3P4/3Qp3/2N2N2/PPP1PPPP/R1B1KB1R b KQkq - 1 5";
                     m_RunningEngine = Engine::Create(path);
                     m_RunningEngine->SetUpdateCallback([this](const Engine::BestContinuation& c) { OnEngineUpdate(c); });
@@ -124,6 +125,7 @@ void Application::RenderEnginePanel(bool* show) {
             if (ImGui::Button("Start Game", ImVec2(120, 0))) {
                 if (s_SelectedEngine == m_Engines.end()) {
             try {
+                m_botDepth = 1;
                 auto& selectedEngine = *m_Engines.begin(); 
                 const std::string& path = selectedEngine.second.string();
 
@@ -185,7 +187,7 @@ void Application::RenderEnginePanel(bool* show) {
                 ImGui::Text("Score: %.2f", score);
             } else {
                 const char* text = (m_Board.GetPlayerTurn() == White) ? "Score: M%i" : "Score: -M%i";
-                ImGui::Text(text, m_BestContinuation.Score);
+                if(m_botDepth <= 0) ImGui::Text(text, m_BestContinuation.Score);
             }
 
             ImGui::Text("%s", m_BestContinuationAlgebraicMoves.c_str());
@@ -223,7 +225,7 @@ void Application::OnEngineUpdate(const Engine::BestContinuation& bestContinuatio
 
     std::ostringstream continuationText;
     for (LongAlgebraicMove m : m_BestContinuation.Continuation)
-        continuationText <<  " ";  //moveTranslator.Move(m) << 
+        if(m_botDepth <= 0)continuationText << moveTranslator.Move(m) <<  " ";  
 
     m_BestContinuationAlgebraicMoves = continuationText.str();
 }
