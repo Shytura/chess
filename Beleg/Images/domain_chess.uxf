@@ -4,8 +4,8 @@
   <element>
     <id>UMLClass</id>
     <coordinates>
-      <x>684</x>
-      <y>132</y>
+      <x>576</x>
+      <y>120</y>
       <w>228</w>
       <h>192</h>
     </coordinates>
@@ -24,8 +24,8 @@ castlingSquare: int(x,y)[4]
   <element>
     <id>UMLClass</id>
     <coordinates>
-      <x>840</x>
-      <y>696</y>
+      <x>732</x>
+      <y>684</y>
       <w>216</w>
       <h>120</h>
     </coordinates>
@@ -44,8 +44,8 @@ currentPos: int(x,y)
   <element>
     <id>UMLClass</id>
     <coordinates>
-      <x>684</x>
-      <y>420</y>
+      <x>576</x>
+      <y>408</y>
       <w>228</w>
       <h>168</h>
     </coordinates>
@@ -66,8 +66,8 @@ EnPassant: boolean
   <element>
     <id>Relation</id>
     <coordinates>
-      <x>780</x>
-      <y>312</y>
+      <x>672</x>
+      <y>300</y>
       <w>60</w>
       <h>132</h>
     </coordinates>
@@ -79,8 +79,8 @@ m2=1</panel_attributes>
   <element>
     <id>Relation</id>
     <coordinates>
-      <x>900</x>
-      <y>576</y>
+      <x>792</x>
+      <y>564</y>
       <w>96</w>
       <h>144</h>
     </coordinates>
@@ -92,8 +92,8 @@ m2=0..*</panel_attributes>
   <element>
     <id>UMLClass</id>
     <coordinates>
-      <x>468</x>
-      <y>132</y>
+      <x>360</x>
+      <y>120</y>
       <w>156</w>
       <h>312</h>
     </coordinates>
@@ -119,8 +119,8 @@ None
   <element>
     <id>UMLClass</id>
     <coordinates>
-      <x>540</x>
-      <y>696</y>
+      <x>432</x>
+      <y>684</y>
       <w>216</w>
       <h>120</h>
     </coordinates>
@@ -138,8 +138,8 @@ currentPos: int(x,y)
   <element>
     <id>Relation</id>
     <coordinates>
-      <x>636</x>
-      <y>576</y>
+      <x>528</x>
+      <y>564</y>
       <w>96</w>
       <h>144</h>
     </coordinates>
