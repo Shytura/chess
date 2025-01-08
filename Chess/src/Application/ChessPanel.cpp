@@ -130,7 +130,7 @@ void Application::RenderBoard() {
         //IF NOT: Right Mouse button release should also clear LegalMoves 
         
         //At the moment piece is only "selected" while dragged: Piece sprite is drawn at mouse position, slightly elevated at z-axis
-        Renderer::DrawRect({ m_BoardMousePosition.x, m_BoardMousePosition.y, 0.5f }, { 4, 1 }, GetChessSprite(m_Board[m_SelectedPiece]));
+        Renderer::DrawRect({ m_BoardMousePosition.x, m_BoardMousePosition.y, 0.5f }, { 1, 1 }, GetChessSprite(m_Board[m_SelectedPiece]));
     
     if(m_wantsPromotion){
         int x = FileOf(m_PromotionSquare);

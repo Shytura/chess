@@ -388,6 +388,7 @@ void Application::OnMouseButton(int32_t button, int32_t action, int32_t mods) {
                         if (rank >= 4) rank = 7-rank;
                         performMove(m_PromotionStartSquare, m_PromotionSquare, (PieceType[]){Queen, Knight, Rook, Bishop}[rank]);
                     }
+                    m_KingCheck = m_Board.GetKingCheck(selectedSquare);
                 }
                 m_wantsPromotion = false;
                 m_PromotionSquare = INVALID_SQUARE; 

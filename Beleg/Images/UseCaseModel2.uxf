@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <diagram program="umlet" version="15.1">
-  <zoom_level>13</zoom_level>
+  <zoom_level>14</zoom_level>
   <element>
     <id>UMLClass</id>
     <coordinates>
-      <x>52</x>
-      <y>221</y>
-      <w>494</w>
-      <h>364</h>
+      <x>56</x>
+      <y>280</y>
+      <w>532</w>
+      <h>392</h>
     </coordinates>
     <panel_attributes>&lt;&lt;System&gt;&gt;
 Chess GUI</panel_attributes>
@@ -16,10 +16,10 @@ Chess GUI</panel_attributes>
   <element>
     <id>UMLClass</id>
     <coordinates>
-      <x>845</x>
-      <y>169</y>
-      <w>260</w>
-      <h>455</h>
+      <x>910</x>
+      <y>224</y>
+      <w>280</w>
+      <h>490</h>
     </coordinates>
     <panel_attributes>&lt;&lt;System&gt;&gt;
 Chess</panel_attributes>
@@ -28,10 +28,10 @@ Chess</panel_attributes>
   <element>
     <id>UMLActor</id>
     <coordinates>
-      <x>650</x>
-      <y>377</y>
-      <w>91</w>
-      <h>143</h>
+      <x>700</x>
+      <y>448</y>
+      <w>98</w>
+      <h>154</h>
     </coordinates>
     <panel_attributes>Player</panel_attributes>
     <additional_attributes/>
@@ -39,10 +39,10 @@ Chess</panel_attributes>
   <element>
     <id>UMLUseCase</id>
     <coordinates>
-      <x>312</x>
-      <y>299</y>
-      <w>195</w>
-      <h>52</h>
+      <x>336</x>
+      <y>364</y>
+      <w>210</w>
+      <h>56</h>
     </coordinates>
     <panel_attributes>ChangePanelVisibility</panel_attributes>
     <additional_attributes/>
@@ -50,10 +50,10 @@ Chess</panel_attributes>
   <element>
     <id>UMLUseCase</id>
     <coordinates>
-      <x>312</x>
-      <y>364</y>
-      <w>195</w>
-      <h>52</h>
+      <x>336</x>
+      <y>434</y>
+      <w>210</w>
+      <h>56</h>
     </coordinates>
     <panel_attributes>SetFEN</panel_attributes>
     <additional_attributes/>
@@ -61,10 +61,10 @@ Chess</panel_attributes>
   <element>
     <id>UMLUseCase</id>
     <coordinates>
-      <x>312</x>
-      <y>429</y>
-      <w>195</w>
-      <h>52</h>
+      <x>336</x>
+      <y>504</y>
+      <w>210</w>
+      <h>56</h>
     </coordinates>
     <panel_attributes>ChangeColorSettings</panel_attributes>
     <additional_attributes/>
@@ -72,10 +72,10 @@ Chess</panel_attributes>
   <element>
     <id>UMLUseCase</id>
     <coordinates>
-      <x>312</x>
-      <y>494</y>
-      <w>195</w>
-      <h>52</h>
+      <x>336</x>
+      <y>574</y>
+      <w>210</w>
+      <h>56</h>
     </coordinates>
     <panel_attributes>CreateEngine</panel_attributes>
     <additional_attributes/>
@@ -83,10 +83,10 @@ Chess</panel_attributes>
   <element>
     <id>UMLUseCase</id>
     <coordinates>
-      <x>91</x>
-      <y>494</y>
-      <w>195</w>
-      <h>52</h>
+      <x>98</x>
+      <y>574</y>
+      <w>210</w>
+      <h>56</h>
     </coordinates>
     <panel_attributes>ResetBoard</panel_attributes>
     <additional_attributes/>
@@ -94,10 +94,10 @@ Chess</panel_attributes>
   <element>
     <id>UMLUseCase</id>
     <coordinates>
-      <x>884</x>
-      <y>234</y>
-      <w>169</w>
-      <h>169</h>
+      <x>952</x>
+      <y>294</y>
+      <w>182</w>
+      <h>182</h>
     </coordinates>
     <panel_attributes>Play</panel_attributes>
     <additional_attributes/>
@@ -105,10 +105,10 @@ Chess</panel_attributes>
   <element>
     <id>Relation</id>
     <coordinates>
-      <x>702</x>
-      <y>377</y>
-      <w>169</w>
-      <h>52</h>
+      <x>756</x>
+      <y>448</y>
+      <w>182</w>
+      <h>56</h>
     </coordinates>
     <panel_attributes/>
     <additional_attributes>10.0;20.0;110.0;20.0</additional_attributes>
@@ -116,10 +116,10 @@ Chess</panel_attributes>
   <element>
     <id>Relation</id>
     <coordinates>
-      <x>533</x>
-      <y>377</y>
-      <w>169</w>
-      <h>52</h>
+      <x>574</x>
+      <y>448</y>
+      <w>182</w>
+      <h>56</h>
     </coordinates>
     <panel_attributes/>
     <additional_attributes>10.0;20.0;110.0;20.0</additional_attributes>
@@ -127,49 +127,58 @@ Chess</panel_attributes>
   <element>
     <id>UMLUseCase</id>
     <coordinates>
-      <x>884</x>
-      <y>416</y>
-      <w>169</w>
-      <h>169</h>
+      <x>952</x>
+      <y>490</y>
+      <w>182</w>
+      <h>182</h>
     </coordinates>
-    <panel_attributes>PlayAgainstEngine
-fg=#00cd00</panel_attributes>
+    <panel_attributes>*PlayAgainstEngine*</panel_attributes>
     <additional_attributes/>
   </element>
   <element>
     <id>UMLUseCase</id>
     <coordinates>
-      <x>91</x>
-      <y>429</y>
-      <w>195</w>
-      <h>52</h>
+      <x>98</x>
+      <y>504</y>
+      <w>210</w>
+      <h>56</h>
     </coordinates>
-    <panel_attributes>FlipBoard
-fg=#00cd00</panel_attributes>
+    <panel_attributes>*FlipBoard*</panel_attributes>
     <additional_attributes/>
   </element>
   <element>
     <id>UMLUseCase</id>
     <coordinates>
-      <x>91</x>
-      <y>299</y>
-      <w>195</w>
-      <h>52</h>
-    </coordinates>
-    <panel_attributes>HistoryNavigation
-fg=#00cd00</panel_attributes>
-    <additional_attributes/>
-  </element>
-  <element>
-    <id>UMLUseCase</id>
-    <coordinates>
-      <x>91</x>
+      <x>98</x>
       <y>364</y>
-      <w>195</w>
-      <h>52</h>
+      <w>210</w>
+      <h>56</h>
     </coordinates>
-    <panel_attributes>LoadGame
-fg=#00cd00</panel_attributes>
+    <panel_attributes>*HistoryNavigation*
+</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLUseCase</id>
+    <coordinates>
+      <x>98</x>
+      <y>434</y>
+      <w>210</w>
+      <h>56</h>
+    </coordinates>
+    <panel_attributes>*LoadGame*</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLNote</id>
+    <coordinates>
+      <x>56</x>
+      <y>224</y>
+      <w>308</w>
+      <h>42</h>
+    </coordinates>
+    <panel_attributes>New changes are marked bold.
+bg=red</panel_attributes>
     <additional_attributes/>
   </element>
 </diagram>
