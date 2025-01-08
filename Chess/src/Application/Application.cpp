@@ -115,7 +115,7 @@ void Application::Run() {
         ImGui_ImplGlfw_NewFrame(); // Start a new frame for ImGui with GLFW backend
         ImGui::NewFrame(); // Start a new ImGui frame
         
-        UpdateClock();
+        if(!m_RunningEngine)UpdateClock();
         RenderImGui(); // Render ImGui components
 
         ImGui::Render(); // Render ImGui draw data
@@ -247,7 +247,7 @@ void Application::RenderImGui() {
     static bool s_ShowEngineWindow = true;   // Boolean flag to show/hide the engine window
     static bool s_ShowGameControlWindow = true; 
     static bool s_ShowDatabaseWindow = true;
-
+    if(m_playAgainstEngine) s_ShowGameControlWindow = false;
     {
         // Fullscreen stuff
         const ImGuiViewport* viewport = ImGui::GetMainViewport();
@@ -336,6 +336,8 @@ void Application::RenderImGui() {
             m_Board.Reset();  // Reset FEN string
             m_BoardFEN = Board::StartFen;
             m_KingCheck = 0; //reset
+            m_WhiteTimeLeft = std::chrono::minutes(10);
+            m_BlackTimeLeft = std::chrono::minutes(10);
             if (m_RunningEngine)
                 m_RunningEngine->SetPosition(m_BoardFEN,0);
         }

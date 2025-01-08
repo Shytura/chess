@@ -225,7 +225,7 @@ void Application::OnEngineUpdate(const Engine::BestContinuation& bestContinuatio
 
     std::ostringstream continuationText;
     for (LongAlgebraicMove m : m_BestContinuation.Continuation)
-        if(m_botDepth <= 0)continuationText << moveTranslator.Move(m) <<  " ";  
+        if(m_botDepth <= 0)continuationText << m.ToString() <<  " ";  
 
     m_BestContinuationAlgebraicMoves = continuationText.str();
 }

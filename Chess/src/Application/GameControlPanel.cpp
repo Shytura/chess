@@ -47,19 +47,19 @@ void Application::RenderGameControlPanel(bool* show) {
 
     // Verbleibende Zeit für b eide Spieler anzeigen
     
-    ImGui::Text("Player 1 Time Left: %s", formatTime(m_WhiteTimeLeft).c_str());
-    ImGui::Text("Player 2 Time Left: %s", formatTime(m_BlackTimeLeft).c_str());
+    ImGui::Text("White: %s", formatTime(m_WhiteTimeLeft).c_str());
+    ImGui::Text("Black: %s", formatTime(m_BlackTimeLeft).c_str());
 
     ImGui::Separator();
 
     if(ImGui::BeginTable("Rotation", 2, ImGuiTableFlags_SizingFixedFit)){
         ImGui::TableNextRow();
         ImGui::TableNextColumn();
-        if (ImGui::Button("<->")){
+        if (ImGui::Button("rotate")){
             rotate = rotate ? false : true;
         }
         ImGui::TableNextColumn();
-        if (ImGui::Button(lockRotate ? "[x]" : "[_]")) {
+        if (ImGui::Button(lockRotate ? "    locked" : "unlocked")) {
            lockRotate = lockRotate ? false : true;
         }
         ImGui::EndTable();
