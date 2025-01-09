@@ -52,17 +52,17 @@
 	Ziel dieses Projekts ist es, eine bestehende Open-Source-Software zu analysieren und zu verändern. Als Grundlage für das Projekt wird eine in C++ entwickelte Schach-GUI verwendet, die mit einer Schach-Engine verbunden werden kann. Im Verlauf der Projektarbeit wird die Schach-Software gezielt angepasst und erweitert werden. 
 	
 	\section{Informelle Beschreibung der Software}
-	Die Schach-GUI ist eine grafische Oberfläche, die es dem Benutzer ermöglicht, ein Schachspiel grafisch darzustellen und zu steuern. Für dieses Projekt wird ein bereits bestehendes Programm als Grundlage genutzt. Das Programm besteht aus vier Tabs 'Chessboard', 'Settings', 'Engine' und 'FEN'.Der 'Chessboard'-Tab zeigt ein 8x8 Schachbrett mit je 8 Spielfiguren der Farben schwarz und weiß.
+	Die Schach-GUI ist eine grafische Oberfläche, die es dem Benutzer ermöglicht, ein Schachspiel grafisch darzustellen und zu steuern. Für dieses Projekt wird ein bereits bestehendes Programm als Grundlage genutzt. Das Programm besteht aus vier Tabs 'Chessboard', 'Settings', 'Engine' und 'FEN'. Ein Abbild des Programms in seinem ursprünglichen zustand ist in Figur99 zu sehen. Der 'Chessboard'-Tab zeigt ein 8x8 Schachbrett mit je 8 Spielfiguren der Farben schwarz und weiß.
     Der 'FEN'-Tab erlaubt die Manipulation des aktuellen Boardzustands durch Änderung eines Feldes, in dem die Aufstellung in der Forsyth-Edward Notation notiert ist. 
     Im 'Engine'-Tab kann eine Schach-Engine wie Stockfish geladen werden, die Berechnungen zur besten Spielabfolge durchführt.
     Der 'Settings'-Tab bietet Anpassungsmöglichkeiten für das visuelle Erscheinungsbild.\\
     
 	\subsection{Nutzerrollen}
-	Allgemein wird die Schach-Benutzeroberfläche von Personen genutzt, die selbst Schach spielen. Dazu zählen auch Schach-Trainer, Entwickler oder Analysten.  
+	Allgemein wird die Schach-Benutzeroberfläche von Personen genutzt, die selbst Schach spielen möchten. Der Spieler nutzt das Programm primär um Schach zu spielen und seine Schachfähigkeiten zu schärfen. Dabei interagiert er mit den virtuellen Schachfiguren, wobei das Ausüben des Schachspiels, sei es gegen einen menschlichen Gegner oder gegen die künstliche Intelligenz des Programms, seine Motivation ist. Unabhängig von seinem Können oder seinen spezifischen Beweggründen steht der Spieler im Mittelpunkt der Funktionalität des Schachprogramms, da die Möglichkeit, Schach zu spielen, den Kern dessen ausmacht. Er ist der Akteur, der Entscheidungen trifft und durch seine Interaktion die Spielzüge auf dem virtuellen Brett realisiert.
 	\subsection{Zweck und Funktionalität}
 	Die Schach-GUI bietet ein Schachbrett, auf dem der Benutzer die Figuren bewegen kann. Es ist wichtig zu erwähnen, dass das Programm keinen Mehrspielermodus hat, weshalb es eher für Analysezwecke als für das Spielen von Partien gedacht ist. Zur Analyse können Schach-Engines hinzugefügt werden, gegen die der Benutzer theoretisch auch spielen könnte. Schach-Engines sind Programme, die Schachzüge mithilfe von Daten und Algorithmen berechnen und bewerten. Sie dienen als Trainingshilfe oder können als Gegner für menschliche Spieler fungieren. Die Schach-GUI stellt dabei eine benutzerfreundliche visuelle Oberfläche zur Verfügung, die eine einfache Interaktion mit der Engine ermöglicht. 
 	\subsection{Quelle des Codes}
-	Die Grundlage unseres Projekts bildet das Programm "Chess" des Github-Users cucumberbolts (https://github.com/cucumberbolts/Chess). Da sich die neuesten Commits auf unseren Rechnern nicht bauen ließen, und die neuesten Änderungen einige Fehler enthielten, entschieden wir uns dazu mit einem älteren \href{https://github.com/cucumberbolts/Chess/commit/72e2632}{Commit} zu arbeiten.
+	Die Grundlage unseres Projekts bildet das Programm "Chess" des Github-Users cucumberbolts (https://github.com/cucumberbolts/Chess). Da sich die neuesten Commits 1dc645c (12. Juli 2024) bis d689194 (25. Februar 2024 )auf unseren Rechnern nicht bauen ließen und einige Fehler enthielten, entschieden wir uns dazu mit einem Commit vor d689194 nämlich 72e2632 (22. Februar 2024) zu arbeiten.
 	
 	\section{Darstellung des Use-Case-Modells}
 	Neben der Modellierung (Figur \ref{sec:ex1}) wird auch eine Beschreibung dargestellt:\\
@@ -72,7 +72,7 @@
 	
 	\hspace*{-0.55cm}1) Spieler startet das Programm\\
 	2) Spieler bewegt eine Figur/ macht einen Zug\\
-	3) System validiert den Zug\\
+    3) System prüft ob Zug legitim ist inklusive Rochade, Fesselung, Schach und En Passant\\
 	4) System führt den Zug aus\\
 	5) System prüft den Spielstatus\\
 	6) UC wird in Schritt 2 fortgesetzt\\
@@ -80,16 +80,11 @@
     
     
 	\hspace*{-0.55cm}\textbf{Erweiterungen:} \\
-    3a. System prüft ob Zug legitim ist (Rochade, Fesselung, Schach, En Passant)\\
-    3a.1 UC wird in Schritt 4 fortgesetzt\\
-	3b. Das System stellt fest, dass der Zug nicht möglich ist und lehnt ihn ab  \\
-	3b.1 UC wird in Schritt 2 fortgesetzt\\
+	3a. Das System stellt fest, dass der Zug nicht möglich ist und lehnt ihn ab  \\
+	3a.1 UC wird in Schritt 2 fortgesetzt\\
   
-    
-    
-    
-    
 	\hspace*{-0.55cm}5a. Wenn Schachmatt oder Patt festgestellt wird, bleibt das Programm stehen, bis es zurückgesetzt wird\\
+    
     \begin{figure}[hbtp]
         \centering
         \includegraphics[width=13cm]{./Images/UseCaseModel.png}
@@ -103,7 +98,7 @@
     \newline
     Die Klasse Piece repräsentiert die Schachfiguren und enthält eine ID, den Figurentyp, die Position auf dem Brett und einen Status, ob die Figur geschlagen wurde.
     \newline
-    Die Move-Klasse beschreibt einen Zug mit Informationen zum Start- und Zielfeld, ob der Zug Schach setzt, ob eine Figur geschlagen wurde und ob eine Bauernumwandlung stattfindet.
+    Die Move-Klasse beschreibt einen Zug mit Informationen zum Start- und Zielfeld, ob der Zug Schach setzt und ob eine Figur geschlagen wurde..
     \newline
     Die Enumeration PieceType definiert die verschiedenen Schachfiguren. Ein Game kann viele Move-Objekte haben, und jeder Move betrifft ein bis zwei Pieces. Das Modell unterstützt grundlegende Schachregeln wie Züge, Schach, das Schlagen von Figuren sowie Rochade und En Passant.
     
@@ -119,13 +114,13 @@
     
     
     \section{Zustandsmodell}
-    Das Zustandsmodell  (\ref{sec:ex3}) veranschaulicht den Programmablauf mit seinen abstrahierten Zuständen sowie den Übergängen zwischen diesen Zuständen. Der Abschnitt "isLegal" überprüft die Gültigkeit eines versuchten Zugs, indem er die Schachregeln berücksichtigt, dazu zählen das Bewegungsverhalten der Figuren, mögliche Fesselungen und Spezialfälle wie En Passant und die Rochade. Falls der versuchte Zug nicht erlaubt ist, kehrt das System in den "Idle"-Zustand zurück. Sollte der Zug legal sein, wird anschließend überprüft, ob dieser eine Schachsituation herbeiführt. Sollte dies der Fall sein, wird zusätzlich geprüft, ob es sich um ein Schachmatt handelt. Tritt keine Schachsituation auf, muss festgestellt werden, ob ein Unentschieden vorliegt. In beiden Szenarien (Schachmatt und Unentschieden) wechselt das Spiel in einen abschließenden Zustand. Andernfalls kehrt der Ablauf in den "Idle"-Zustand zurück, sodass der gegnerische Spieler seinen Zug ausführen kann.
+    Das Zustandsmodell  (Figure \ref{sec:ex3}) veranschaulicht den Programmablauf mit seinen abstrahierten Zuständen sowie den Übergängen zwischen diesen. Das Spiel startet im Zustand "Idle". Hier verweilt das Programm so lange, wie der aktive Spieler keine Aktion unternimmt. Zieht er eine Figur von einem Feld auf ein Anderes löst dies das Event "tryMove" aus. Dies sorgt für einen Übergang in den Zustand "inIsLegal", wo die Gültigkeit eines versuchten Zugs überprüft wird, indem alle gängigen Schachregeln berücksichtigt werden. Dazu zählen das Bewegungsverhalten der Figuren, mögliche Fesselungen und Spezialfälle wie En Passant und Rochade. Falls der versuchte Zug nicht erlaubt ist, kehrt das System über ein Decision-Node (Rhombus) in den Zustand "IllegalMove". Von dort aus landet das Programm über einen weiteren Entscheidungsknoten, im finalen Endzustand oder wieder im "Idle"-Zustand. Dies entscheidet sich je nachdem ob der Zug eine Bauernumwandlung war oder nicht. Die Modellierung wurde so gewählt, da das Programm zum Startzeitpunkt unseres Projekts einige Fehler enthielt, die im Falle einer Bauernumwandlung zum Einfrieren des Programms führten. Sollte der Zug legal sein, wird anschließend der Zustand "checkEvent" erreicht, in dem überprüft wird, ob der Zug eine Schachsituation herbeiführt. Je nach Resultat dieser Prüfung gerät das Programm über ein Decision-Node in den Zustand "CheckForStalemate", falls keine Schachsituation entstanden ist, oder alternativ in den Zustand "CheckForMate". Von beiden Zuständen aus kann das Schachspiel seinen Endzustand erreichen. Sowohl nach bei einem Schachmatt, als auch bei Remis wird das Spiel beendet. Ebenso wird in beiden Fällen ("CheckForStalemate" und "CheckForMate") im alternativen Fall wieder der Zustand "Idle" eingenommen und der andere Spieler ist am Zug.
 
      
     
     
     \section{Designmodell}
-    Dieses Designmodell (\ref{sec:ex4}) illustriert die zentralen und für unser Programm relevanten Klassen, einschließlich ihrer Funktionen, Member-Variablen und Beziehungen zu anderen Klassen. Im Mittelpunkt des Modells steht die Klasse "Application", die eine wesentliche Rolle für das Programm einnimmt. Von ihr erstrecken sich Beziehungen zu bedeutenden Klassen wie Board, Renderer und Engine. Diese Klassen sind zuständig für unterschiedliche Aufgabenbereiche, wie die Spiellogik, das Rendern des Schachbretts sowie die Berechnung optimaler Zugkombinationen unter Zuhilfenahme einer Engine wie Stockfish. Das Modell zielt darauf ab, einen möglichst präzisen Eindruck der im Code vorhandenen Strukturen zu vermitteln, greift jedoch auf Abstraktionen zurück, um unnötige Komplexität zu vermeiden. Ein Beispiel hierfür ist das im Modell eingeführte Konstrukt "Move", das im eigentlichen Code nicht als eigenständige Klasse existiert. Diese Abstraktion dient der Verbesserung des Verständnisses, da eine exakte Darstellung der Code-Struktur zu verwirrend wäre.
+    Das Designmodell (Figure \ref{sec:ex4}) illustriert die zentralen und für unser Programm relevanten Klassen, einschließlich ihrer Funktionen, Member-Variablen und Beziehungen zu anderen Klassen. Im Mittelpunkt des Modells steht die Klasse "Application", die eine wesentliche Rolle für das Programm einnimmt. Eine Instanz dieser wird in der Main-Funktion des Programms erstellt und besteht so lange, wie das Programm geöffnet ist. Die Klasse hat viele übergeordnete Aufgaben wie das Verarbeiten von Inputs, hält Instanzen von relevanten Klassen wie Board und stellt einige Interfaces bereit für das Rendern der UI und des Boards. Von ihr erstrecken sich Beziehungen zu den Klassen Board, Renderer und Engine. Diese Klassen sind zuständig für verschiedene  Aufgabenbereiche. Die Klasse Renderer sorgt für das Vorbereiten und Verarbeiten der Frames. Sie stellt grundlegende Funktionen bereit um z.B. Rechtecke und Sprites in verschiedenen Formen und Farben auf den nächsten Frame zu rendern. Dabei hilft auch die, über die Klasse Application bereitgestellte, Bibliothek ImGui. Sie bietet einen Grundbaustein um in wenigen Schritten eine gut aussehende UI aufzubauen. Die Klasse Engine enthält Logik um eine Schachengine, wie Stockfish in Betrieb zu nehmen und mit ihr zu interagieren um beispielsweise die ideale Fortführung des aktuellen Spielstands herauszufinden. In der Klasse Board sitzt der größte Teil der Schachlogik. Sie verwaltet den aktuellen Spielzustand, also wo welche Figuren stehen, ob die Könige noch rochieren dürfen, als auch wie viele Züge bereits getätigt wurden. Die Klasse Board bietet Funktionen, die das Spiel zurücksetzen, die Figuren an bestimmten Positionen platzieren und entfernen, sowie Funktionen die überprüfen ob ein getätigter Zug legal war bzw. ob dieser Zug ein Spezialfall wie Rochade oder EnPassant war. Ein Zug wird hier als Klasse "Move" modelliert die den tatsächlichen Zug durchführt. Dies sieht im Code ein wenig anders aus wurde hier jedoch der Übersicht halber als Klasse modelliert. Neben den Klassen wurden auch einige Enumerations modelliert. Diese tragen zu einer besseren Übersicht bei und sind eine bessere Alternative zur Handhabung mit Integern, die bspw. unterschiedliche Spielfiguren darstellen.
     
     \begin{figure}[hbtp]
         \centering
@@ -149,6 +144,12 @@
     Nach Absprache mit unserem Dozenten haben wir beschlossen die nachfolgenden Änderungen am bestehenden Programm vorzunehmen.\\
     Steht ein Spieler im Schach, soll es ihm signalisiert werden, ebenso wenn es ein Schachmatt ist. Zur besseren Übersicht und um die Spielfelder besser erkennen und identifizieren zu können sollen an den Bretträndern die Beschriftungen 'a' bis 'h' für die Spalten und die Beschriftungen '1' bis '8' für die Reihen hinzugefügt werden. Die zu Beginn nicht funktionierende Bauernumwandlung muss implementiert werden. Für ein angenehmeres Spielerlebnis, bei dem zwei Personen an einem Computer spielen, ist geplant, das Spielbrett um 180 Grad drehen zu können. Die aktuelle Funktionalität der Engine ermöglicht lediglich ein passives Vorhersagen folgender idealer Züge. Dies soll geändert werden, sodass sie ebenfalls Züge ausführen kann. Durch das Speichern aller Züge, soll es in Zukunft möglich sein, ein oder mehrere Schritte vor und zurückzugehen, was die bessere Analyse des Spiels im Nachhinein fördern wird. Eine Schachuhr wird dem Spiel den finalen Schliff geben, wodurch Spieler auf Zeit spielen können.
 	
+    \section{Durchgeführte Veränderungen}
+    Die ersten Veränderungen bei denen wir angesetzt haben, waren das Reparieren der nicht funktionsfähigen Bauernumwandlung. Hierfür wurde eine Variable "m\_wantPromotion" eingeführt. Statt beim Loslassen der Maus entsprechende "Move"-Funktionen aufzurufen wird vorher geprüft ob es sich bei der bewegten Figur um einen Bauern handelt und ob dieser auf die Basislinie des Gegners zieht. In diesem Fall wird die Variable gesetzt, was beim Rendern des Boards dafür sorgt, dass vertikal in der Spalte, in die der Bauer zieht, ein Menü geöffnet wird. In diesem kann der Spieler zwischen den vier möglichen Figuren für die Umwandlung wählen (angelehnt an Chess.com). Klickt der Spieler außerhalb des Menüs wird es geschlossen und er muss seinen Zug erneut tätigen. Wählt er eine Figur aus wird anschließend, die "Move" Funktion, mit der entsprechenden Figur als Attribut aus. Die gewählte Figur wurde bestimmt indem mit den Maus-Koordinaten berechnet wird, welche Figur der Spieler geklickt hat.\\
+    Im nächsten Schritt wurde die Rotation des Spielbretts umgesetzt. Dies wurde möglichst so implementiert, dass die Änderungen Oberflächlich bzw. lediglich visuell sind. Dies hat den Vorteil, dass an der Spiellogik nichts verändert werden muss. Beispielsweise wurden wichtige Variablen, die für das Bewegen der Figuren relevant sind (bspw. Feld/Figur als Zahl von 0 bis 63 dargestellt) von 63 abgezogen um die Nummer des gewählten Felds zu spiegeln. Weiterhin mussten Brettspezifische Koordinaten ((-3.5, -3.5) bis (3.5, 3.5)) direkt negiert werden damit beim rotierten Brett die Korrekte Figur zum korrekten Feld bewegt wird. Die Rotation kann durch ein Knopf in einem zusätzlich hinzugefügten Panel namens "GameControlPanel" getriggert werden. Dort befindet sich auch ein Knopf, der die automatische Rotation bei Spielerwechsel ein- bzw. ausschaltet.
+    Eine Schachuhr für jeden Spieler wurde als nächstes implementiert. Realisiert wird es über die eingabauten "chrono" Funktion. Jeder Spieler hat eine Variable die speichert, wie viel Zeit noch übrig ist und eine Variable zur Referenz, mit welche den Zeitpunkt der letzten Zeitmessung festhält. Die Funktion "UpdateClock" wird bei jedem Durchlauf des Game-Loops aufgerufen und subtrahiert je nach aktivem Spieler die Differenz zur letzten Zeitmessung von der übrigen Zeit des Spielers. Die übrige Zeit wird im neu erstellten "GameControlPanel" angezeigt.
+    Ein weiterer Schritt war das Ermöglichen der Spielnavigation, also beliebig viele Züge rückgängig zu machen bzw. wiederherzustellen. Das  Programm verfügte bereits über eine Funktion eine Spielkonfiguration mit einem String in der FEN-Notation zu laden bzw. eine aktuelle Aufstellung in einen String in der FEN-Notation umzuwandeln. Dies haben wir uns zu Nutze gemacht. Nach jedem Zug wird der neue FEN-String in einen Array hinzugefügt. Im "GameControlPanel" gibt es zwei Knöpfe, mit denen vorwärts und rückwärts navigiert werden kann. Ein Klick auf den Vorwärts-Knopf ohne dass weitere Aufstellungen in der Liste vorhanden sind hat keinen Effekt. Eine Variable hält fest an welchem Index im Array des Spielverlaufs sich der Spieler gerade befindet. Wird ab einer früheren Aufstellung weitergespielt wird der Verlauf ab diesem Zug mit der neuen Aufstellung ersetzt.
+    
 	\newpage
 	\section{Quellen}
 	https://github.com/cucumberbolts/Chess\\

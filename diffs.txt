@@ -1,0 +1,1408 @@
+diff --git a/Chess/src/Application/Application.cpp b/Chess/src/Application/Application.cpp
+index 365c8a7..c282330 100644
+--- a/Chess/src/Application/Application.cpp
++++ b/Chess/src/Application/Application.cpp
+@@ -16,6 +16,10 @@
+ 
+ #include <glm/glm.hpp>
+ #include <glm/gtc/type_ptr.hpp>
++#define DELAYFRAMES 10 //fixes the problem depth = maxdepth
++
++//using my_type_ms = std::chrono::duration<int, std::ratio<1, 1000>>;
++
+ 
+ Application* Application::s_Instance = nullptr; 
+ 
+@@ -111,6 +115,7 @@ void Application::Run() {
+         ImGui_ImplGlfw_NewFrame(); // Start a new frame for ImGui with GLFW backend
+         ImGui::NewFrame(); // Start a new ImGui frame
+         
++        UpdateClock();
+         RenderImGui(); // Render ImGui components
+ 
+         ImGui::Render(); // Render ImGui draw data
+@@ -119,6 +124,17 @@ void Application::Run() {
+         glfwSwapBuffers(m_Window); // Swap front and back buffers
+ 
+         glfwPollEvents(); // Poll for and process events
++
++        Colour playerTurn = m_Board.GetPlayerTurn();
++        if (m_playAgainstEngine && 
++            ((playerTurn == White && m_botColour == 0) || (playerTurn == Black && m_botColour == 1))) {
++            
++            if (m_IsMovePerformed >= DELAYFRAMES) { //read define
++                botMove();
++                m_IsMovePerformed = 0;  //reset
++            }
++            m_IsMovePerformed++;
++        }
+     }
+ }
+ 
+@@ -206,6 +222,7 @@ void Application::Init() {
+     m_LightSquareColour = HexToColour(0xFFB160FF); // Set the color for light squares on the chessboard
+     m_LegalMoveColour = { 1.0f, 0.0f, 1.0f, 0.5f }; // Set the color for legal move indicators
+     m_BackgroundColour = { 0.2f, 0.2f, 0.2f, 1.0f }; // Set the background color for the application
++    m_KingCheckColour = { 1.0f, 0.0f, 0.0f, 0.5f }; // Set the check color to red
+ 
+     m_BoardFEN = Board::StartFen; // Initialize the board FEN string with the starting position
+     m_BoardFEN.resize(100); // Resize the FEN string to accommodate up to 100 characters 
+@@ -216,6 +233,12 @@ void Application::Init() {
+     spec.Width = m_WindowProperties.Width; // Set the width of the framebuffer to the window width
+     spec.Height = m_WindowProperties.Height; // Set the height of the framebuffer to the window height
+     m_ChessViewport = std::make_shared<Framebuffer>(spec); // Create a framebuffer for the chess viewport with the specified dimensions
++
++
++    m_WhiteTimeLeft = std::chrono::minutes(10);
++    m_BlackTimeLeft = std::chrono::minutes(10);
++    m_WhiteStartTime = std::chrono::high_resolution_clock::now();
++    m_BlackStartTime = std::chrono::high_resolution_clock::now();
+ }
+ 
+ void Application::RenderImGui() {
+@@ -223,6 +246,7 @@ void Application::RenderImGui() {
+     static bool s_ShowFENWindow = true;      // Boolean flag to show/hide the FEN window
+     static bool s_ShowEngineWindow = true;   // Boolean flag to show/hide the engine window
+     static bool s_ShowGameControlWindow = true; 
++    static bool s_ShowDatabaseWindow = true;
+ 
+     {
+         // Fullscreen stuff
+@@ -274,6 +298,8 @@ void Application::RenderImGui() {
+                 if (ImGui::MenuItem("FEN"))     { s_ShowFENWindow     = true; }
+                 if (ImGui::MenuItem("Engine"))  { s_ShowEngineWindow  = true; }
+                 if (ImGui::MenuItem("GameControl")) { s_ShowGameControlWindow = true;}
++                if (ImGui::MenuItem("Database")) { s_ShowDatabaseWindow = true;}
++                
+ 
+                 ImGui::EndMenu();
+             }
+@@ -309,8 +335,9 @@ void Application::RenderImGui() {
+         if (ImGui::Button("Reset board")) {
+             m_Board.Reset();  // Reset FEN string
+             m_BoardFEN = Board::StartFen;
++            m_KingCheck = 0; //reset
+             if (m_RunningEngine)
+-                m_RunningEngine->SetPosition(m_BoardFEN);
++                m_RunningEngine->SetPosition(m_BoardFEN,0);
+         }
+ 
+         ImGui::End(); //Pops window from stack
+@@ -320,6 +347,7 @@ void Application::RenderImGui() {
+     RenderSettingsPanel(&s_ShowSettingsWindow);
+     RenderEnginePanel(&s_ShowEngineWindow);
+     RenderGameControlPanel(&s_ShowGameControlWindow);
++    RenderDatabasePanel(&s_ShowDatabaseWindow);
+ }
+ 
+ void Application::OnWindowClose() {
+@@ -339,144 +367,58 @@ void Application::OnKeyPressed(int32_t key, int32_t scancode, int32_t action, in
+ 
+ void Application::OnMouseButton(int32_t button, int32_t action, int32_t mods) {
+     if (button == GLFW_MOUSE_BUTTON_LEFT) {//left mouse button event
+-        // Convert ImGui viewport coordinates (of monitor i.e.) to rendering coordinates (of the window)
+         glm::vec2& point = m_BoardMousePosition;
+-
+-        //if mouse was pressed
+-        if (action == GLFW_PRESS) {
+-            m_IsHoldingPiece = true;
+-
+-            //checks whether mouse click coords lie in bounds of chess board. middle of the board is (x=0,y=0) top right (4,4) , top left (-4,4) ...
+-            if (point.x > -4 && point.x < 4 && point.y > -4 && point.y < 4) {
+-                Square rank = (Square)(point.x + 4.0f); //calculate row number of mouse click. normalise by adding 4
+-                Square file = (Square)(point.y + 4.0f); //calculate column number of mouse click. normalise by adding 4
+-
+-                // Number of the square the mouse clicked on (0-7,...,56-63, left to right, bottom to top)
+-                Square selectedSquare = ToSquare('a' + rank, '1' + file);
+-
+-                // If a piece was already selected, move piece to clicked square
+-                if (m_SelectedPiece != INVALID_SQUARE && m_SelectedPiece != selectedSquare) {
+-                    // if corresponding bit of selectedSquare in bitmap of legalmoves is set to 1 or same field figure is standing on is clicked again (which btw is impossible in this case if you look at the condition above)
+-                    if (m_LegalMoves & (1ull << selectedSquare) || selectedSquare == m_SelectedPiece) {
+-                        m_Board.Move({ m_SelectedPiece, selectedSquare });//moves piece to clicked square
+-                        m_BoardFEN = m_Board.ToFEN(); //updates FEN String
+-                        if (m_RunningEngine)
+-                            m_RunningEngine->SetPosition(m_BoardFEN); // udate engine game field state with new FEN
++        if (point.x > -4 && point.x < 4 && point.y > -4 && point.y < 4) {
++            Square file = (Square)(point.x + 4.0f); 
++            Square rank = (Square)(point.y + 4.0f); 
++            Square selectedSquare = ToSquare('a' + file, '1' + rank);
++
++            if(rotate) selectedSquare = 63-selectedSquare;
++            
++
++            if (action == GLFW_PRESS) {
++                m_IsHoldingPiece = true;
++                if(!m_wantsPromotion){
++                    m_LegalMoves = m_Board.GetPieceLegalMoves(selectedSquare);//calculate legal moves for clicked piece
++                    m_SelectedPiece = m_LegalMoves == 0 ? INVALID_SQUARE : selectedSquare; //in case of no possible legal move of seleceted piece unselect piece else apply selected piece to m_SelectedPiece
++                } else {
++                    Square adjustedPromotionSquare = rotate ? 63-m_PromotionSquare : m_PromotionSquare;
++                    if(file == FileOf(adjustedPromotionSquare)){//had to switch file with rank because developer failed
++                        PieceType selectedPromotion;
++                        if (rank >= 4) rank = 7-rank;
++                        performMove(m_PromotionStartSquare, m_PromotionSquare, (PieceType[]){Queen, Knight, Rook, Bishop}[rank]);
+                     }
+-
+-                    m_SelectedPiece = INVALID_SQUARE; //unselect piece
+-                    m_LegalMoves = 0; //invalidate legal moves bitmap
+                 }
+-                else {  // If no piece already selected, select piece
+-                    if(!m_wantsPromotion){
+-                        m_LegalMoves = m_Board.GetPieceLegalMoves(selectedSquare);//calculate legal moves for clicked piece
+-                        m_SelectedPiece = m_LegalMoves == 0 ? INVALID_SQUARE : selectedSquare; //in case of no possible legal move of seleceted piece unselect piece else apply selected piece to m_SelectedPiece
+-                    } else {
+-                        if(rank == FileOf(m_PromotionSquare)){//had to switch file with rank because developer failed
+-                            PieceType selectedPromotion;
+-                            if(file <= 3 && RankOf(m_PromotionSquare) == 0){//rank to file because see above
+-                                switch (file)
+-                                {
+-                                case 0:
+-                                    selectedPromotion = Queen;break;
+-                                case 1:
+-                                    selectedPromotion = Knight;break;
+-                                case 2:
+-                                    selectedPromotion = Rook;break;
+-                                case 3:
+-                                    selectedPromotion = Bishop;break;
+-                                default:
+-                                    break;
+-                                }
+-                                m_Board.Move({ m_PromotionStartSquare, m_PromotionSquare, selectedPromotion });//move piece
+-                                m_BoardFEN = m_Board.ToFEN();//same as above
+-                                if (m_RunningEngine) //same as above
+-                                    m_RunningEngine->SetPosition(m_BoardFEN);//same as above  
+-
+-
+-                            } else if(file >=4 && RankOf(m_PromotionSquare) == 7){
+-                                switch (7 - file)
+-                                {
+-                                case 0:
+-                                    selectedPromotion = Queen;break;
+-                                case 1:
+-                                    selectedPromotion = Knight;break;
+-                                case 2:
+-                                    selectedPromotion = Rook;break;
+-                                case 3:
+-                                    selectedPromotion = Bishop;break;
+-                                default:
+-                                    break;
+-                                }
+-                                m_Board.Move({ m_PromotionStartSquare, m_PromotionSquare, selectedPromotion });//move piece
+-                                
+-                                std::string newBoardFen = m_Board.ToFEN();//same as aboves
+-                                if(m_BoardFEN != newBoardFen){
+-                                    m_BoardFEN = newBoardFen;
+-                                    m_BoardFENprev.push_back(newBoardFen);
+-                                    m_BoardFENidx++;
+-                                }   
+-
+-                                if (m_RunningEngine) //same as above
+-                                    m_RunningEngine->SetPosition(m_BoardFEN);//same as above  
+-                            }
+-                        }
+-                    }
+-                    
+-                }
+-            }
+-            else {//clicked outside of board
+-                m_SelectedPiece = INVALID_SQUARE; //invalidate selected piece
+-                m_LegalMoves = 0; //invalidate calculated legal moves of possible previously selected pieces 
+-            }
+-            m_wantsPromotion = false;
+-            m_PromotionSquare = INVALID_SQUARE; 
+-            m_PromotionStartSquare = INVALID_SQUARE; 
+-
+-        }
+-        //if mouse was released
+-        else if (action == GLFW_RELEASE) {
+-            if (point.x > -4 && point.x < 4 && point.y > -4 && point.y < 4) {//same check as above for board bounds
+-                Square rank = (Square)(point.x + 4.0f); //same as above
+-                Square file = (Square)(point.y + 4.0f); //same as above
+-
+-                // The square the mouse was released on
+-                Square selectedSquare = ToSquare('a' + rank, '1' + file); // same as above
+-
+-                if (m_SelectedPiece != INVALID_SQUARE) {//if piece was selected
+-                    if (m_LegalMoves & (1ull << selectedSquare)) {//check if new squre is legal move
+-                        
+-                        Piece piece = m_Board[m_SelectedPiece];
+-                        PieceType piecetype = GetPieceType(piece);
+-                        if(piecetype == Pawn && (1ull << selectedSquare) & 0xFF000000000000FF){
++                m_wantsPromotion = false;
++                m_PromotionSquare = INVALID_SQUARE; 
++                m_PromotionStartSquare = INVALID_SQUARE; 
++            } else if (action == GLFW_RELEASE) {
++            
++                if (m_SelectedPiece != INVALID_SQUARE && m_SelectedPiece != selectedSquare) {//peice selected
++                    if ((1ull << selectedSquare) & m_LegalMoves) {//square position in bitboard is legal move
++                        if(GetPieceType(m_Board[m_SelectedPiece]) == Pawn && (1ull << selectedSquare) & 0xFF000000000000FF){
+                             m_wantsPromotion = true;
+                             m_PromotionSquare = selectedSquare;
+                             m_PromotionStartSquare = m_SelectedPiece;
+-                        }else{
+-                            m_Board.Move({ m_SelectedPiece, selectedSquare, Queen });//move piece
+-                            
+-                            std::string newBoardFen = m_Board.ToFEN();//same as aboves
+-                            if(m_BoardFEN != newBoardFen){
+-                                m_BoardFEN = newBoardFen;
+-                                m_BoardFENprev.push_back(newBoardFen);
+-                                m_BoardFENidx++;
+-                            }
+-                            
+-                            
+-                            if (m_RunningEngine) //same as above
+-                                m_RunningEngine->SetPosition(m_BoardFEN);//same as above  
++                        } else {
++                            performMove(m_SelectedPiece,selectedSquare, Queen);
+                         }
+-                        m_LegalMoves = 0;//same as above
+-                        
+-                        
+                     }
++                    m_KingCheck = m_Board.GetKingCheck(selectedSquare);
+                 }
++                m_LegalMoves = 0;
++                m_IsHoldingPiece = false;
++                m_SelectedPiece = INVALID_SQUARE; 
+             }
+-
+-            m_IsHoldingPiece = false;
+-            m_SelectedPiece = INVALID_SQUARE; //TODO: Could maybe placed insidte the above condition. Depending on intetntion.
+-            //Possible moves still highlighted after dragging piece outside of board but m_SelectedPiece is equal to INVALID_SQUARE at same time.
++        } else {
++            m_SelectedPiece = INVALID_SQUARE; 
++            m_LegalMoves = 0;
+         }
++        
++
++        
++        
++        
+     }
+     else if (button == GLFW_MOUSE_BUTTON_RIGHT) { //right click/release resets variables
+         m_SelectedPiece = INVALID_SQUARE;
+@@ -484,3 +426,79 @@ void Application::OnMouseButton(int32_t button, int32_t action, int32_t mods) {
+         m_LegalMoves = 0;
+     }
+ }
++
++
++void Application::UpdateClock(){
++    if(!m_mate){
++        auto now = std::chrono::high_resolution_clock::now();
++        Colour playerTurn = m_Board.GetPlayerTurn();
++        if (playerTurn == White && m_Board.GetFullMoves() > 1) {
++            // Aktualisiere die verbleibende Zeit für den weißen Spieler
++            m_WhiteTimeLeft -= std::chrono::duration_cast<std::chrono::milliseconds>(now - m_WhiteStartTime);
++            m_WhiteStartTime = now;
++        } else if (playerTurn == Black) {
++            // Aktualisiere die verbleibende Zeit für den schwarzen Spieler
++            m_BlackTimeLeft -= std::chrono::duration_cast<std::chrono::milliseconds>(now - m_BlackStartTime);
++            m_BlackStartTime = now;
++        }
++        
++        std::chrono::milliseconds zms  = std::chrono::milliseconds(0);
++        if(m_BlackTimeLeft <=  zms || m_WhiteTimeLeft <= zms){
++            m_mate = true;
++        }
++
++    }
++    
++}
++
++void Application::botMove() {
++    
++    Colour playerTurn = m_Board.GetPlayerTurn();
++    if ((playerTurn == White && m_botColour == 0) || (playerTurn == Black && m_botColour == 1)) {
++        
++        //glfwSwapBuffers(m_Window);
++        std::this_thread::sleep_for(std::chrono::milliseconds(1000)); //denkzeit
++        
++            std::string bestMove = m_RunningEngine->GetBestMove(); //bestmove
++            if (!bestMove.empty()) {
++                m_BoardFEN = m_RunningEngine->GetResultingFen(m_BoardFEN, bestMove); //bestmove on FEN
++                m_Board.FromFEN(m_BoardFEN); //on board
++                //m_RunningEngine->SetPosition(m_BoardFEN,m_botDepth); //neuer fen an engine übergeben
++                //m_RunningEngine->Run(m_botDepth);
++            }
++    }
++}
++
++void Application::performMove(Square start, Square destinaton, PieceType promotion){
++    
++    auto now = std::chrono::high_resolution_clock::now();
++    Colour playerTurn = m_Board.GetPlayerTurn();
++    if(playerTurn == White) m_BlackStartTime = now;
++    else m_WhiteStartTime = now;
++    
++
++
++    
++    AlgebraicMove moveResult =  m_Board.Move({ start, destinaton, promotion });//move piece
++    m_mate = (moveResult.Flags >> 7) & 1; //extracst bit that tells if move made a check mate
++    m_BoardFEN = m_Board.ToFEN();
++
++    
++    if(m_BoardFENprev.size() != m_BoardFENidx) m_BoardFENprev.resize(m_BoardFENidx+1); 
++
++    m_BoardFENprev.push_back(m_BoardFEN);
++    m_BoardFENidx++;
++    if (m_RunningEngine) {
++        if(m_playAgainstEngine) {
++            m_RunningEngine->SetPosition(m_BoardFEN, m_botDepth);
++            //m_RunningEngine->Run(m_botDepth);
++        }else {
++            m_RunningEngine->SetPosition(m_BoardFEN,0);
++            //m_RunningEngine->Run(0);
++        }
++    }
++    if(!lockRotate) rotate = rotate ? false : true;
++
++
++    
++}
+\ No newline at end of file
+diff --git a/Chess/src/Application/Application.h b/Chess/src/Application/Application.h
+index ad7ab99..dc46a46 100644
+--- a/Chess/src/Application/Application.h
++++ b/Chess/src/Application/Application.h
+@@ -10,7 +10,10 @@
+ #include "Engine/Engine.h"
+ 
+ #include <glm/glm.hpp>
++#include <imgui.h>
+ 
++
++#include <chrono>
+ struct GLFWwindow;
+ 
+ 
+@@ -40,7 +43,7 @@ public:
+     Application(const Application&) = delete;
+     
+     /**
+-     * @brief Deleted move constructor to prevent moving of Application instance.
++     * @brief Deleted move constructor to prebvent moving of Application instance.
+      *
+      * This constructor is explicitly deleted to ensure that instances of the 
+      * Application class cannot be moved. This is typically done to maintain 
+@@ -161,7 +164,7 @@ private:
+     void RenderGameControlPanel(bool* show);
+ 
+ 
+-
++    void RenderDatabasePanel(bool* show);
+ 
+     /**
+      * @brief Retrieves the sprite associated with a given chess piece.
+@@ -234,6 +237,14 @@ private:
+      * @param bestContinuation The best continuation of moves as determined by the chess engine.
+      */
+     void OnEngineUpdate(const Engine::BestContinuation& bestContinuation);
++
++    void performMove(Square start, Square destinaton, PieceType promotion);
++
++    void botMove(); //executes the move of the engine
++
++    void handleClock();
++
++    void UpdateClock();
+ private:
+     /**
+      * @brief A static pointer to the singleton instance of the Application class.
+@@ -272,6 +283,15 @@ private:
+      */
+     bool m_Running = false;
+ 
++    bool m_playAgainstEngine = false;
++
++    bool m_mate = false;
++
++    bool rotate = false;
++
++    bool lockRotate = true;
++
++
+     /**
+      * @brief Represents the chess board used in the application.
+      * 
+@@ -296,6 +316,7 @@ private:
+      * position on the chessboard.
+      */
+     bool m_IsHoldingPiece = false;  
++    int m_IsMovePerformed = 0; //nur ein zähler, beschissener name
+     /**
+      * @brief Represents the legal moves in a bitboard format.
+      * 
+@@ -305,8 +326,10 @@ private:
+      * while a value of 0 indicates an illegal move.
+      */
+     BitBoard m_LegalMoves = 0;
++    int m_botDepth = 5;  //default 20, noch zu ändern
++    int m_botColour = 1; //default black
+ 
+-
++    BitBoard m_KingCheck = 0;
+     bool m_wantsPromotion = false;
+     Square m_PromotionSquare = INVALID_SQUARE;
+     Square m_PromotionStartSquare = INVALID_SQUARE;
+@@ -372,7 +395,12 @@ private:
+     glm::vec4 m_DarkSquareColour;
+     glm::vec4 m_LegalMoveColour;
+     glm::vec4 m_BackgroundColour;
++    glm::vec4 m_KingCheckColour; 
+ 
++    /**
++     * @brief Converts a glm::vec4 color to ImU32 format 
++     */
++    ImU32 ToImU32(const glm::vec4& colour);
+     /**
+      * @brief A vector of pairs representing chess engines.
+      * 
+@@ -402,4 +430,9 @@ private:
+      * @brief Stores the best continuation moves in algebraic notation.
+      */
+     std::string m_BestContinuationAlgebraicMoves;
++
++    std::chrono::time_point<std::chrono::high_resolution_clock> m_WhiteStartTime;
++    std::chrono::time_point<std::chrono::high_resolution_clock> m_BlackStartTime;
++    std::chrono::milliseconds m_WhiteTimeLeft;
++    std::chrono::milliseconds m_BlackTimeLeft;
+ };
+diff --git a/Chess/src/Application/ChessPanel.cpp b/Chess/src/Application/ChessPanel.cpp
+index c9d83de..9ff1aae 100644
+--- a/Chess/src/Application/ChessPanel.cpp
++++ b/Chess/src/Application/ChessPanel.cpp
+@@ -6,6 +6,15 @@
+ 
+ #include <glm/gtc/matrix_transform.hpp>
+ 
++
++/**
++ * @brief Converts a glm::vec4 color to ImU32 format 
++ * 
++*/
++ImU32 Application::ToImU32(const glm::vec4& colour) {
++    
++    return IM_COL32( static_cast<int>(colour.r * 255), static_cast<int>(colour.g * 255), static_cast<int>(colour.b * 255), static_cast<int>(colour.a * 255));
++}
+ /**
+  * @brief Renders the chessboard and its components to the screen.
+  * 
+@@ -71,18 +80,45 @@ void Application::RenderBoard() {
+     // Draw legal moves (loop through m_LegalMoves bitboard)
+     for (BitBoard legalMoves = m_LegalMoves; legalMoves; legalMoves &= legalMoves - 1) {//iterate as long as legalMoves is not 0, after one iteration lsb that is set is set to 0 so next lsb that is set is processed.
+         Square square = GetSquare(legalMoves); //get Number of Field of legal move
+-        int rank = RankOf(square);//get row (0-7)
+-        int file = FileOf(square);//get column (0-7)
+-        Renderer::DrawRect({ -3.5f + file, -3.5f + rank, 0.0f }, { 1.0f, 1.0f }, m_LegalMoveColour);//Draw rect at position of leagl move
++        //int rank = RankOf(square);//get row (0-7)
++        //int file = FileOf(square);//get column (0-7)
++        //Renderer::DrawRect({ -3.5f + file, -3.5f + rank, 0.0f }, { 1.0f, 1.0f }, m_LegalMoveColour);//Draw rect at position of leagl move
++    
++
++        int y = RankOf(square);
++        int x = FileOf(square);
++        
++        glm::vec3 moveCoord = (glm::vec3){ -3.5f + x, -3.5f + y, 0.0f };
++        if(rotate) moveCoord *= -1;
++        
++        Renderer::DrawRect(moveCoord, { 1.0f, 1.0f }, m_LegalMoveColour);//
++    }
++
++    //draw check square
++    for(int i = 0; i == 0; i++) //soll nur einmal ausführen
++    {
++        if(m_KingCheck != 0){
++
++            BitBoard kingCheck = m_KingCheck;
++            Square square = GetSquare(kingCheck); 
++            int y = RankOf(square);
++            int x = FileOf(square);
++            glm::vec3 moveCoord = (glm::vec3){ -3.5f + x, -3.5f + y, 0.0f };
++            if(rotate) moveCoord *= -1;
++            Renderer::DrawRect(moveCoord, { 1.0f, 1.0f }, m_KingCheckColour); 
++        }
+     }
+ 
+     // Draw pieces 
+     for (int y = 0; y < 8; y++) {
+         for (int x = 0; x < 8; x++) {
+-            std::shared_ptr<SubTexture> piece = GetChessSprite(m_Board[y * 8 + x]); //get corresponding Sprite to Figure sitting on this field
+-
+-            if (piece && (y * 8 + x) != m_SelectedPiece) //if any piece is present on this field(sprite found) AND piece is currently not selected (so Piece is not visible on field while dragging it thus cloning sprite)
+-                Renderer::DrawRect({ -3.5f + x, -3.5f + y, 0.0f }, { 1.0f, 1.0f }, piece);//render sprite at location
++            
++            glm::vec3 pieceCoord = {-3.5f + x, -3.5f +y, 0.0f};
++            if(rotate) pieceCoord *= -1;
++            
++            std::shared_ptr<SubTexture> piece = GetChessSprite(m_Board[y*8 + x]); //get corresponding Sprite to Figure sitting on this field
++            if (piece && (y*8 + x) != m_SelectedPiece) //if any piece is present on this field(sprite found) AND piece is currently not selected (so Piece is not visible on field while dragging it thus cloning sprite)
++                Renderer::DrawRect(pieceCoord, { 1.0f, 1.0f }, piece);//render sprite at location
+         }
+     }
+ 
+@@ -95,49 +131,131 @@ void Application::RenderBoard() {
+         
+         //At the moment piece is only "selected" while dragged: Piece sprite is drawn at mouse position, slightly elevated at z-axis
+         Renderer::DrawRect({ m_BoardMousePosition.x, m_BoardMousePosition.y, 0.5f }, { 4, 1 }, GetChessSprite(m_Board[m_SelectedPiece]));
+-
+-
+     
+     if(m_wantsPromotion){
+         int x = FileOf(m_PromotionSquare);
+         int y = RankOf(m_PromotionSquare);
+         std::shared_ptr<SubTexture> promotionOptionsBlack[4] = {GetChessSprite(BlackQueen), GetChessSprite(BlackKnight), GetChessSprite(BlackRook), GetChessSprite(BlackBishop)};
+         std::shared_ptr<SubTexture> promotionOptionsWhite[4] = {GetChessSprite(WhiteQueen), GetChessSprite(WhiteKnight), GetChessSprite(WhiteRook), GetChessSprite(WhiteBishop)};
+-        if(y == 0){
++        /*if(y == 0){
+             for(int y=0; y<4; y++){
+-                Renderer::DrawRect({ -3.5f + x, -3.5f + y, 0.0f }, { 1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f, 1.0f });
+-                Renderer::DrawRect({ -3.5f + x, -3.5f + y, 0.0f }, { 1.0f, 1.0f }, promotionOptionsBlack[y]);
++                glm::vec3 optionCoord = { -3.5f + x, -3.5f + y, 0.0f };
++                if(true) optionCoord *= -1;
++                
++                Renderer::DrawRect(optionCoord, { 1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f, 1.0f });
++                Renderer::DrawRect(optionCoord, { 1.0f, 1.0f }, promotionOptionsBlack[y]);
+             }
+         }else{
+             for(int y=0; y<4; y++){
+-                Renderer::DrawRect({ -3.5f + x, 3.5f  - y, 0.0f }, { 1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f, 1.0f });
+-                Renderer::DrawRect({ -3.5f + x, 3.5f  - y, 0.0f }, { 1.0f, 1.0f }, promotionOptionsWhite[y]);
++                glm::vec3 optionCoord = { -3.5f + x, 3.5f  - y, 0.0f };
++                if(true) optionCoord *=-1;
++                Renderer::DrawRect(optionCoord, { 1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f, 1.0f });
++                Renderer::DrawRect(optionCoord, { 1.0f, 1.0f }, promotionOptionsWhite[y]);
+             }
+-        }
+-
+-        
++        }*/
++
++        for(int option=0; option<4; option++){
++            glm::vec3 optionCoord = { -3.5f + x, -3.5f + option, 0.0f };
++            std::shared_ptr<SubTexture> t  =  promotionOptionsBlack[option];
++            
++            if(y != 0){
++                optionCoord.y *= -1;
++                t =  promotionOptionsWhite[option];
++            }
++            
++            if(rotate){
++                optionCoord *= -1;
++            }
++            
++            Renderer::DrawRect(optionCoord, {1.0f, 1.0f}, {1.0f, 1.0f, 1.0f, 1.0f});
++            Renderer::DrawRect(optionCoord, {1.0f, 1.0f}, t);
++            
++        } 
+     }
+     
+-    
+-
+-
+-
+     Renderer::Flush();
+ 
+     // Deselect framebuffer to render ImGui to window
+     m_ChessViewport->Unbind();
+-}
+ 
++    ImVec2 windowPos = ImGui::GetWindowPos(); // position of whole chessboard-panel
++    ImVec2 windowSize = ImGui::GetWindowSize(); // to know the visible size
++
++    ImDrawList* drawList = ImGui::GetForegroundDrawList(); // Vordergrund des Tabs
++
++    //Beschriftung der Spalten 1 bis 8
++    for (int y = 0; y < 8; y++) {
++        int x = 0;
++        ImU32 color;
++        std::string squareLabel;
++        glm::vec3 squarePos = {-3.97f + x, 3.6f - y*0.96, 0.0f}; // die squares waren iwie nicht 1 groß sondern kleiner
++        glm::vec4 screenPos = Renderer::GetProjectionMatrix() * glm::vec4(squarePos, 1.0f);
++
++        // berechnet die Position von beschrifteten Zeichen relativ zum Fenster
++        ImVec2 textPos = ImVec2(
++            windowPos.x + ((screenPos.x / screenPos.w * 0.5f + 0.5f) * windowSize.x),
++            windowPos.y + ((1.0f - (screenPos.y / screenPos.w * 0.5f + 0.5f)) * windowSize.y)
++        );
++
++        //für board beschriftung 1 bis 8/8 bis 1
++        if(rotate){
++                squareLabel = std::to_string(1 + y);
++            }else{
++                squareLabel = std::to_string(8 - y);
++        }
++        if (y % 2 == 0) {//gerade
++                color = ToImU32(m_DarkSquareColour);
++            } else {//ungerade
++                color = ToImU32(m_LightSquareColour);
++            }
++            
++            // Text im Vordergrund des Chessboard-Tabs hinzufügen
++            drawList->AddText(ImGui::GetFont(), 18.0f, textPos, color , squareLabel.c_str()); 
++    }
++
++    //Beschriftung der Zeilen a bis h
++    for (int x = 0; x < 8; x++) {
++        int y = 0;
++        ImU32 color;
++        std::string squareLabel;
++        glm::vec3 squarePos = {-3.15f + x, -3.77f - y, 0.0f}; //die werte sind nach gefühl gemessen
++        glm::vec4 screenPos = Renderer::GetProjectionMatrix() * glm::vec4(squarePos, 1.0f);
++
++        // berechnet die Position von beschrifteten Zeichen relativ zum Fenster
++        ImVec2 textPos = ImVec2(
++            windowPos.x + ((screenPos.x / screenPos.w * 0.5f + 0.5f) * windowSize.x),
++            windowPos.y + ((1.0f - (screenPos.y / screenPos.w * 0.5f + 0.5f)) * windowSize.y)
++        );
++
++        //für board beschriftung a bis h/ h bis a
++        if(rotate){
++            squareLabel = std::string(1, 'h' - x);
++        }else{
++            squareLabel = std::string(1, 'a' + x);
++        }
++        
++        //an hellen Feldern --> dunkle Schrift etc
++        if (x % 2 == 0) {//gerade
++            color = ToImU32(m_LightSquareColour);
++        } else {//ungerade
++            color = ToImU32(m_DarkSquareColour);
++        }
++
++        drawList->AddText(ImGui::GetFont(), 18.0f, textPos, color , squareLabel.c_str()); //fügt Beschriftung hinzu
++    }
++}
+ 
+ //UI Stuff. Will get documented later on.
+ void Application::RenderChessPanel() {
+-    RenderBoard(); 
+-
++    
++    
+     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{ 0.0f, 0.0f }); //padding between window border and content set to 0
+     ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, { 400.f, 400.f });  //Floating window minimum size is 400 x 400 TODO:Fix Not Working
+ 
+     ImGui::Begin("Chessboard"); //Push window to stack with name Chessboard
+ 
++    RenderBoard(); 
++
+     // Get the position of the viewport relative to the panel position
+     // (The tab bar pushes it down)
+     auto [offsetX, offsetY] = ImGui::GetCursorPos();
+@@ -163,6 +281,14 @@ void Application::RenderChessPanel() {
+ 
+     m_BoardMousePosition = m_CoordinateTransform * glm::vec4{ relativeMousePos.x, relativeMousePos.y, 1.0f, 1.0f };
+ 
++    
++   
++
++
++
++
++
++
+     ImGui::End();
+ 
+     ImGui::PopStyleVar(2);
+diff --git a/Chess/src/Application/DatabasePanel.cpp b/Chess/src/Application/DatabasePanel.cpp
+new file mode 100644
+index 0000000..b300d90
+--- /dev/null
++++ b/Chess/src/Application/DatabasePanel.cpp
+@@ -0,0 +1,145 @@
++#include "Application.h"
++
++#include <imgui.h>
++
++#include <glm/gtc/type_ptr.hpp>
++
++#include <vector>
++#include <string>
++
++std::vector<std::string> g_List1 = { //not very stylish but simple
++    "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
++    "rnbqkbnr/pppppppp/8/8/2P5/8/PP1PPPPP/RNBQKBNR b KQkq c3 0 1",
++    "rnbqkbnr/pppp1ppp/4p3/8/2P5/8/PP1PPPPP/RNBQKBNR w KQkq - 0 2",
++    "rnbqkbnr/pppp1ppp/4p3/8/2P5/6P1/PP1PPP1P/RNBQKBNR b KQkq - 0 2",
++    "rnbqkbnr/ppp2ppp/4p3/3p4/2P5/6P1/PP1PPP1P/RNBQKBNR w KQkq d6 0 3",
++    "rnbqkbnr/ppp2ppp/4p3/3p4/2P5/6P1/PP1PPPBP/RNBQK1NR b KQkq - 1 3",
++    "rnbqkb1r/ppp2ppp/4pn2/3p4/2P5/6P1/PP1PPPBP/RNBQK1NR w KQkq - 2 4",
++    "rnbqkb1r/ppp2ppp/4pn2/3p4/2P5/5NP1/PP1PPPBP/RNBQK2R b KQkq - 3 4",
++    "rnbqkb1r/ppp2ppp/4pn2/8/2Pp4/5NP1/PP1PPPBP/RNBQK2R w KQkq - 0 5",
++    "rnbqkb1r/ppp2ppp/4pn2/8/2Pp4/5NP1/PP1PPPBP/RNBQ1RK1 b kq - 1 5",
++    "r1bqkb1r/ppp2ppp/2n1pn2/8/2Pp4/5NP1/PP1PPPBP/RNBQ1RK1 w kq - 2 6",
++    "r1bqkb1r/ppp2ppp/2n1pn2/8/2Pp4/4PNP1/PP1P1PBP/RNBQ1RK1 b kq - 0 6",
++    "r1bqk2r/ppp1bppp/2n1pn2/8/2Pp4/4PNP1/PP1P1PBP/RNBQ1RK1 w kq - 1 7",
++    "r1bqk2r/ppp1bppp/2n1pn2/8/2Pp4/3PPNP1/PP3PBP/RNBQ1RK1 b kq - 0 7",
++    "r1bqk2r/ppp1bppp/2n1pn2/8/2P5/3PpNP1/PP3PBP/RNBQ1RK1 w kq - 0 8",
++    "r1bqk2r/ppp1bppp/2n1pn2/8/2P5/3PBNP1/PP3PBP/RN1Q1RK1 b kq - 0 8",
++    "r1bqk2r/ppp1bppp/2n2n2/4p3/2P5/3PBNP1/PP3PBP/RN1Q1RK1 w kq - 0 9",
++    "r1bqk2r/ppp1bppp/2n2n2/4p3/2P5/2NPBNP1/PP3PBP/R2Q1RK1 b kq - 1 9",
++    "r1bq1rk1/ppp1bppp/2n2n2/4p3/2P5/2NPBNP1/PP3PBP/R2Q1RK1 w - - 2 10",
++    "r1bq1rk1/ppp1bppp/2n2n2/4p3/2P5/2NPBNP1/PP3PBP/R2QR1K1 b - - 3 10",
++    "r1bq1rk1/ppp1bpp1/2n2n1p/4p3/2P5/2NPBNP1/PP3PBP/R2QR1K1 w - - 0 11",
++    "r1bq1rk1/ppp1bpp1/2n2n1p/4p3/2P5/P1NPBNP1/1P3PBP/R2QR1K1 b - - 0 11",
++    "r1bq1rk1/1pp1bpp1/2n2n1p/p3p3/2P5/P1NPBNP1/1P3PBP/R2QR1K1 w - a6 0 12",
++    "r1bq1rk1/1pp1bpp1/2n2n1p/p3p3/2P5/P1NPBNPP/1P3PB1/R2QR1K1 b - - 0 12",
++    "r2q1rk1/1pp1bpp1/2n1bn1p/p3p3/2P5/P1NPBNPP/1P3PB1/R2QR1K1 w - - 1 13",
++    "r2q1rk1/1pp1bpp1/2n1bn1p/p3p3/2P5/P1NPBNPP/1P3PBK/R2QR3 b - - 2 13",
++    "1r1q1rk1/1pp1bpp1/2n1bn1p/p3p3/2P5/P1NPBNPP/1P3PBK/R2QR3 w - - 3 14",
++    "1r1q1rk1/1pp1bpp1/2n1bn1p/p3p3/2P5/P1NPBNPP/1PQ2PBK/R3R3 b - - 4 14",
++    "1r1qr1k1/1pp1bpp1/2n1bn1p/p3p3/2P5/P1NPBNPP/1PQ2PBK/R3R3 w - - 5 15",
++    "1r1qr1k1/1pp1bpp1/2n1bn1p/pN2p3/2P5/P2PBNPP/1PQ2PBK/R3R3 b - - 6 15",
++    "1r1qr1k1/1pp1bpp1/2n2n1p/pN2pb2/2P5/P2PBNPP/1PQ2PBK/R3R3 w - - 7 16",
++    "1r1qr1k1/1pp1bpp1/2n2n1p/pN2pb2/2P5/P2PBNPP/1PQ2PBK/3RR3 b - - 8 16",
++    "1r1qr1k1/1ppnbpp1/2n4p/pN2pb2/2P5/P2PBNPP/1PQ2PBK/3RR3 w - - 9 17",
++    "1r1qr1k1/1ppnbpp1/2n4p/pN2pb2/2P5/P2PBNPP/1P1Q1PBK/3RR3 b - - 10 17",
++    "1r1qr1k1/1ppnbpp1/2n3bp/pN2p3/2P5/P2PBNPP/1P1Q1PBK/3RR3 w - - 11 18",
++    "1r1qr1k1/1ppnbpp1/2n3bp/pN2p3/2PP4/P3BNPP/1P1Q1PBK/3RR3 b - - 0 18",
++    "1r1qr1k1/1ppnbpp1/2n3bp/pN6/2PPp3/P3BNPP/1P1Q1PBK/3RR3 w - - 0 19",
++    "1r1qr1k1/1ppnbpp1/2n3bp/pN6/2PPp3/P3B1PP/1P1Q1PBK/3RR1N1 b - - 1 19",
++    "1r1qr1k1/1pp1bpp1/1nn3bp/pN6/2PPp3/P3B1PP/1P1Q1PBK/3RR1N1 w - - 2 20",
++    "1r1qr1k1/1pp1bpp1/1nn3bp/pN6/2PPp3/P1Q1B1PP/1P3PBK/3RR1N1 b - - 3 20",
++    "1r1qr1k1/1pp2pp1/1nn2bbp/pN6/2PPp3/P1Q1B1PP/1P3PBK/3RR1N1 w - - 4 21",
++    "1r1qr1k1/1pp2pp1/1nn2bbp/pN6/2PPp3/P3B1PP/1PQ2PBK/3RR1N1 b - - 5 21",
++    "1r1qr1k1/1pp2pp1/1nn2bbp/1N6/p1PPp3/P3B1PP/1PQ2PBK/3RR1N1 w - - 0 22",
++    "1r1qr1k1/1pp2pp1/1nn2bbp/1N6/p1PPp3/P3B1PP/1PQ1NPBK/3RR3 b - - 1 22",
++    "1r1qr1k1/1pp2pp1/1nn3bp/1N4b1/p1PPp3/P3B1PP/1PQ1NPBK/3RR3 w - - 2 23",
++    "1r1qr1k1/1pp2pp1/1nn3bp/1N4b1/p1PPpN2/P3B1PP/1PQ2PBK/3RR3 b - - 3 23",
++    "1r1qr1k1/1pp2pp1/1nn3bp/1N6/p1PPpb2/P3B1PP/1PQ2PBK/3RR3 w - - 0 24",
++    "1r1qr1k1/1pp2pp1/1nn3bp/1N6/p1PPpB2/P5PP/1PQ2PBK/3RR3 b - - 0 24",
++    "2rqr1k1/1pp2pp1/1nn3bp/1N6/p1PPpB2/P5PP/1PQ2PBK/3RR3 w - - 1 25",
++    "2rqr1k1/1pp2pp1/1nn3bp/1N6/p1PPpB2/P1Q3PP/1P3PBK/3RR3 b - - 2 25",
++    "1nrqr1k1/1pp2pp1/1n4bp/1N6/p1PPpB2/P1Q3PP/1P3PBK/3RR3 w - - 3 26",
++    "1nrqr1k1/1pp2pp1/1n4bp/1N1P4/p1P1pB2/P1Q3PP/1P3PBK/3RR3 b - - 0 26",
++    "1nr1r1k1/1ppq1pp1/1n4bp/1N1P4/p1P1pB2/P1Q3PP/1P3PBK/3RR3 w - - 1 27",
++    "1nr1r1k1/1ppq1pp1/1n1P2bp/1N6/p1P1pB2/P1Q3PP/1P3PBK/3RR3 b - - 0 27",
++    "1nr1r1k1/1p1q1pp1/1n1P2bp/1Np5/p1P1pB2/P1Q3PP/1P3PBK/3RR3 w - c6 0 28",
++    "1nr1r1k1/1pNq1pp1/1n1P2bp/2p5/p1P1pB2/P1Q3PP/1P3PBK/3RR3 b - - 1 28",
++    "1nr2rk1/1pNq1pp1/1n1P2bp/2p5/p1P1pB2/P1Q3PP/1P3PBK/3RR3 w - - 2 29",
++    "1nr2rk1/1pNq1pp1/1n1P2bp/2p5/p1P1BB2/P1Q3PP/1P3P1K/3RR3 b - - 0 29",
++    "2r2rk1/1pNq1pp1/1nnP2bp/2p5/p1P1BB2/P1Q3PP/1P3P1K/3RR3 w - - 1 30",
++    "2r2rk1/1pNq1pp1/1nnP2bp/2p5/p1P2B2/P1Q3PP/1P3PBK/3RR3 b - - 2 30",
++    "3r1rk1/1pNq1pp1/1nnP2bp/2p5/p1P2B2/P1Q3PP/1P3PBK/3RR3 w - - 3 31",
++    "3r1rk1/1p1q1pp1/1nnP2bp/2pN4/p1P2B2/P1Q3PP/1P3PBK/3RR3 b - - 4 31",
++    "3r1rk1/1p1q1pp1/2nP2bp/2pn4/p1P2B2/P1Q3PP/1P3PBK/3RR3 w - - 0 32",
++    "3r1rk1/1p1q1pp1/2nP2bp/2pP4/p4B2/P1Q3PP/1P3PBK/3RR3 b - - 0 32",
++    "1n1r1rk1/1p1q1pp1/3P2bp/2pP4/p4B2/P1Q3PP/1P3PBK/3RR3 w - - 1 33",
++    "1n1r1rk1/1p1q1pp1/3P2bp/2QP4/p4B2/P5PP/1P3PBK/3RR3 b - - 0 33",
++    "1nr2rk1/1p1q1pp1/3P2bp/2QP4/p4B2/P5PP/1P3PBK/3RR3 w - - 1 34",
++    "1nr2rk1/1p1q1pp1/3P2bp/3P4/p2Q1B2/P5PP/1P3PBK/3RR3 b - - 2 34",
++    "2r2rk1/1p1q1pp1/n2P2bp/3P4/p2Q1B2/P5PP/1P3PBK/3RR3 w - - 3 35",
++    "2r2rk1/1p1qRpp1/n2P2bp/3P4/p2Q1B2/P5PP/1P3PBK/3R4 b - - 4 35",
++    "2r2rk1/1p2Rpp1/n2P2bp/1q1P4/p2Q1B2/P5PP/1P3PBK/3R4 w - - 5 36",
++    "2r2rk1/1p1PRpp1/n5bp/1q1P4/p2Q1B2/P5PP/1P3PBK/3R4 b - - 0 36",
++    "5rk1/1p1PRpp1/n5bp/1q1P4/p1rQ1B2/P5PP/1P3PBK/3R4 w - - 1 37",
++    "5rk1/1p1PRpp1/n5bp/1q1P4/p1r2B2/P3Q1PP/1P3PBK/3R4 b - - 2 37",
++    "5rk1/1p1PRpp1/n5bp/1q1P4/p4B2/P3Q1PP/1Pr2PBK/3R4 w - - 3 38",
++    "5rk1/1p1PRpp1/n2B2bp/1q1P4/p7/P3Q1PP/1Pr2PBK/3R4 b - - 4 38",
++    "5rk1/1p1PR1p1/n2B1pbp/1q1P4/p7/P3Q1PP/1Pr2PBK/3R4 w - - 0 39",
++    "5rk1/1p1P2R1/n2B1pbp/1q1P4/p7/P3Q1PP/1Pr2PBK/3R4 b - - 0 39"};
++
++void Application::RenderDatabasePanel(bool *show) {
++    static bool gameStarted = false;
++
++    if (!*show)
++        return;
++
++    ImGui::Begin("Database", show); //big database
++
++    if (!gameStarted) {
++
++        if (ImGui::Button("List 1")) {
++            m_BoardFENprev.clear();
++            m_BoardFENidx = 0;
++            m_Board.Reset();
++            m_BoardFEN = Board::StartFen;
++            m_BoardFENprev = g_List1;
++            gameStarted = true;
++        }
++    }else {
++
++        ImGui::Text("Ding Liren (w) vs. Gukesh Dommaraju (b)");
++        ImGui::TableNextColumn();
++        ImGui::Text("FIDE World Championship 2024 Singapur Game 12");
++        ImGui::Separator();
++
++        if (ImGui::BeginTable("Game", 2, ImGuiTableFlags_SizingFixedFit)) {
++            ImGui::TableNextRow();
++            ImGui::TableNextColumn();
++            if (ImGui::Button("<-")) {
++                if (m_BoardFENidx > 0) {
++                    m_Board.FromFEN(m_BoardFENprev[m_BoardFENidx - 1]);
++                    if (m_RunningEngine)
++                        m_RunningEngine->SetPosition(m_BoardFENprev[m_BoardFENidx - 1], 0);
++                    m_BoardFENidx -= 1;
++                }
++            }
++            ImGui::TableNextColumn();
++            if (ImGui::Button("->")) {
++                if (m_BoardFENidx < m_BoardFENprev.size() - 1) {
++                    m_Board.FromFEN(m_BoardFENprev[m_BoardFENidx + 1]);
++                    if (m_RunningEngine)
++                        m_RunningEngine->SetPosition(m_BoardFENprev[m_BoardFENidx + 1], 0);
++                    m_BoardFENidx += 1;
++                }
++            }
++            ImGui::EndTable();
++        }
++        ImGui::Separator();
++        ImGui::TableNextColumn();
++        if (ImGui::Button("Cancel")) {
++            gameStarted = false;
++        }
++    }
++
++    ImGui::End();
++}
+\ No newline at end of file
+diff --git a/Chess/src/Application/EnginePanel.cpp b/Chess/src/Application/EnginePanel.cpp
+index 9be20bd..9365553 100644
+--- a/Chess/src/Application/EnginePanel.cpp
++++ b/Chess/src/Application/EnginePanel.cpp
+@@ -76,11 +76,12 @@ void Application::RenderEnginePanel(bool* show) {
+                 ImGui::PopID();
+ 
+                 try {
++                    m_botDepth = 0;
++                    //m_BoardFEN = "r1bqkb1r/pppp1ppp/2n2n2/3P4/3Qp3/2N2N2/PPP1PPPP/R1B1KB1R b KQkq - 1 5";
+                     m_RunningEngine = Engine::Create(path);
+                     m_RunningEngine->SetUpdateCallback([this](const Engine::BestContinuation& c) { OnEngineUpdate(c); });
+                     m_RunningEngine->Init();
+-                    m_RunningEngine->SetPosition(m_BoardFEN);
+-                    m_RunningEngine->Run();
++                    m_RunningEngine->SetPosition(m_BoardFEN,0);
+ 
+                     s_SelectedEngine = it;
+                 }
+@@ -103,8 +104,63 @@ void Application::RenderEnginePanel(bool* show) {
+                 ++it;
+             }
+         }
++    //play against engine menue
++    if (!m_Engines.empty()) {
++        if (ImGui::Button("Play against engine")) {
++            ImGui::OpenPopup("playBot");
++        }
++        if (ImGui::BeginPopupModal("playBot", nullptr, ImGuiWindowFlags_None)) {
++
++            ImGui::Text("Select your color:");
++            if (ImGui::RadioButton("White", m_botColour == 1)) m_botColour = 1; //bot spielt dann schwarz
++            if (ImGui::RadioButton("Black", m_botColour == 0)) m_botColour = 0; 
++
++            ImGui::Separator();
++
++            ImGui::Text("Set bot search depth:");
++            ImGui::SliderInt("Depth", &m_botDepth, 1, 25);
++
++            ImGui::Separator();
+ 
+-        ImGui::Separator();
++            if (ImGui::Button("Start Game", ImVec2(120, 0))) {
++                if (s_SelectedEngine == m_Engines.end()) {
++            try {
++                m_botDepth = 1;
++                auto& selectedEngine = *m_Engines.begin(); 
++                const std::string& path = selectedEngine.second.string();
++
++                m_Board.Reset();  // Reset FEN string
++                m_BoardFEN = Board::StartFen;
++                if(m_botColour == 0) rotate = true;
++                
++                m_RunningEngine = Engine::Create(path);
++                m_RunningEngine->SetUpdateCallback([this](const Engine::BestContinuation& c) { OnEngineUpdate(c); });
++                m_RunningEngine->Init();
++                m_RunningEngine->SetPosition(m_BoardFEN,m_botDepth);
++                //m_RunningEngine->Run(m_botDepth);
++
++                s_SelectedEngine = m_Engines.begin(); 
++            }
++            catch (EngineCreationFailure&) {
++                ImGui::OpenPopup("Failed to create engine");
++            }
++            catch (EngineNotReady&) {
++                ImGui::OpenPopup("Engine not ready");
++            }
++        }
++                m_playAgainstEngine = true;
++                ImGui::CloseCurrentPopup();
++            }
++
++            ImGui::SameLine();
++
++            if (ImGui::Button("Cancel", ImVec2(120, 0))) {
++                ImGui::CloseCurrentPopup();
++            }
++
++            ImGui::EndPopup();
++        }
++    }
+     } else {
+         if (m_RunningEngine->GetThreadException() != nullptr) {
+             std::rethrow_exception(m_RunningEngine->GetThreadException());
+@@ -113,9 +169,14 @@ void Application::RenderEnginePanel(bool* show) {
+         ImGui::Text("%s", s_SelectedEngine->first.c_str());
+ 
+         if (ImGui::Button("Stop engine")) {
+-            m_RunningEngine->Stop();  // Stop the engine
+-            m_RunningEngine.reset();  // Stop the process
++            if (m_RunningEngine) {
++                //m_RunningEngine->SetUpdateCallback(nullptr);
++                m_RunningEngine->Stop();
++                m_RunningEngine.reset();
++                m_RunningEngine = nullptr;
++            } 
+             s_SelectedEngine = m_Engines.end();
++            m_playAgainstEngine = false;
+         } else {
+             ImGui::Text("Depth: %i", m_BestContinuation.Depth);
+ 
+@@ -126,7 +187,7 @@ void Application::RenderEnginePanel(bool* show) {
+                 ImGui::Text("Score: %.2f", score);
+             } else {
+                 const char* text = (m_Board.GetPlayerTurn() == White) ? "Score: M%i" : "Score: -M%i";
+-                ImGui::Text(text, m_BestContinuation.Score);
++                if(m_botDepth <= 0) ImGui::Text(text, m_BestContinuation.Score);
+             }
+ 
+             ImGui::Text("%s", m_BestContinuationAlgebraicMoves.c_str());
+@@ -164,7 +225,7 @@ void Application::OnEngineUpdate(const Engine::BestContinuation& bestContinuatio
+ 
+     std::ostringstream continuationText;
+     for (LongAlgebraicMove m : m_BestContinuation.Continuation)
+-        continuationText << moveTranslator.Move(m) << " ";
++        if(m_botDepth <= 0)continuationText << moveTranslator.Move(m) <<  " ";  
+ 
+     m_BestContinuationAlgebraicMoves = continuationText.str();
+ }
+diff --git a/Chess/src/Application/GameControlPanel.cpp b/Chess/src/Application/GameControlPanel.cpp
+index e2ec925..033ec65 100644
+--- a/Chess/src/Application/GameControlPanel.cpp
++++ b/Chess/src/Application/GameControlPanel.cpp
+@@ -4,6 +4,16 @@
+ 
+ #include <glm/gtc/type_ptr.hpp>
+ 
++
++std::string formatTime(std::chrono::milliseconds timeLeft){
++    int minutes = std::chrono::duration_cast<std::chrono::minutes>(timeLeft).count();
++    int seconds = std::chrono::duration_cast<std::chrono::seconds>(timeLeft).count() % 60;
++    std::ostringstream timeStream;
++    timeStream << std::setfill('0') << std::setw(2) << minutes << ":"<< std::setfill('0') << std::setw(2) << seconds;
++    return timeStream.str();
++}
++
++
+ void Application::RenderGameControlPanel(bool* show) {
+     if (!*show)
+         return;
+@@ -32,9 +42,31 @@ void Application::RenderGameControlPanel(bool* show) {
+         ImGui::EndTable();
+     }
+ 
++    ImGui::Separator();
++    ImGui::Text("Chess Clock");
++
++    // Verbleibende Zeit für b eide Spieler anzeigen
+     
++    ImGui::Text("Player 1 Time Left: %s", formatTime(m_WhiteTimeLeft).c_str());
++    ImGui::Text("Player 2 Time Left: %s", formatTime(m_BlackTimeLeft).c_str());
++
++    ImGui::Separator();
++
++    if(ImGui::BeginTable("Rotation", 2, ImGuiTableFlags_SizingFixedFit)){
++        ImGui::TableNextRow();
++        ImGui::TableNextColumn();
++        if (ImGui::Button("<->")){
++            rotate = rotate ? false : true;
++        }
++        ImGui::TableNextColumn();
++        if (ImGui::Button(lockRotate ? "[x]" : "[_]")) {
++           lockRotate = lockRotate ? false : true;
++        }
++        ImGui::EndTable();
++    }
+     
+ 
+     
+     ImGui::End();
+ }
++
+diff --git a/Chess/src/Application/SettingsPanel.cpp b/Chess/src/Application/SettingsPanel.cpp
+index 5e0b91b..70f7ecf 100644
+--- a/Chess/src/Application/SettingsPanel.cpp
++++ b/Chess/src/Application/SettingsPanel.cpp
+@@ -51,6 +51,12 @@ void Application::RenderSettingsPanel(bool* show) {
+         ImGui::TableNextColumn();
+         ImGui::ColorEdit4("##Legal move colour", glm::value_ptr(m_LegalMoveColour), colourEditFlags);
+ 
++        ImGui::TableNextRow();
++        ImGui::TableNextColumn();
++        ImGui::Text("King check colour");
++        ImGui::TableNextColumn();
++        ImGui::ColorEdit4("##King check colour", glm::value_ptr(m_KingCheckColour), colourEditFlags);
++
+         ImGui::EndTable();
+     }
+ 
+diff --git a/Chess/src/Chess/Board.cpp b/Chess/src/Chess/Board.cpp
+index 34d9a99..96d3c3c 100644
+--- a/Chess/src/Chess/Board.cpp
++++ b/Chess/src/Chess/Board.cpp
+@@ -561,6 +561,50 @@ BitBoard Board::GetPieceLegalMoves(Square piece) {
+     return pseudoLegal;
+ }
+ 
++BitBoard Board::GetKingCheck(Square piece) {//most things copied from GetPieceLegalMoves()
++
++    //tritt erst im nächsten Zug auf, deshalb vertauscht
++    Colour enemyColour = GetColour(m_Board[piece]);
++    Colour playerColour = OppositeColour(enemyColour);
++
++    //if method was called even though piece color does not match with active player color, return 0
++    if (enemyColour == m_PlayerTurn)
++        return 0;
++
++    BitBoard allPieces = m_ColourBitBoards[White] | m_ColourBitBoards[Black];//all pieces on board
++    BitBoard king = m_ColourBitBoards[playerColour] & m_PieceBitBoards[King];//only king of player color
++    BitBoard enemyPieces = m_ColourBitBoards[enemyColour]; //all pieces of opponent
++
++    Square kingSquare = GetSquare(king);
++
++    BitBoard checkMask = 0;
++  
++    // Deals with checks from bishops, queens
++    BitBoard bishopView = PseudoLegal::BishopAttack(kingSquare, allPieces);
++    BitBoard bishopCheck = bishopView & enemyPieces & (m_PieceBitBoards[Bishop] | m_PieceBitBoards[Queen]);
++    checkMask |= PseudoLegal::Line(king, bishopCheck);
++
++    // Deals with checks from rooks, queens
++    BitBoard rookView = PseudoLegal::RookAttack(kingSquare, allPieces);
++    BitBoard rookCheck = rookView & enemyPieces & (m_PieceBitBoards[Rook] | m_PieceBitBoards[Queen]);
++    checkMask |= PseudoLegal::Line(king, rookCheck);
++
++    // Deals with checks from knights
++    BitBoard knightCheck = PseudoLegal::KnightAttack(kingSquare) & enemyPieces & m_PieceBitBoards[Knight];
++    checkMask |= knightCheck;
++
++    // Deals with checks from pawns
++    BitBoard pawnCheck = PseudoLegal::PawnAttack(kingSquare, playerColour) & enemyPieces & m_PieceBitBoards[Pawn];
++    checkMask |= pawnCheck;
++
++    
++    if (checkMask == 0){
++        return 0;
++    }else{
++        return king;
++    }
++}
++
+ BitBoard Board::GetPseudoLegalMoves(Square piece) const {
+     PieceType pt = GetPieceType(m_Board[piece]);
+     Colour c = GetColour(m_Board[piece]);
+@@ -605,3 +649,4 @@ BitBoard Board::ControlledSquares(Colour c) const {
+ 
+     return controlledSquares;
+ }
++
+diff --git a/Chess/src/Chess/Board.h b/Chess/src/Chess/Board.h
+index 2759cb1..c599403 100644
+--- a/Chess/src/Chess/Board.h
++++ b/Chess/src/Chess/Board.h
+@@ -29,12 +29,14 @@ public:
+     inline Piece operator[](Square s) const { return m_Board[s]; }
+ 
+     inline Colour GetPlayerTurn() const { return m_PlayerTurn; }
++    inline int32_t GetFullMoves() const { return m_FullMoves;  }
+ 
+     AlgebraicMove Move(LongAlgebraicMove m);
+     LongAlgebraicMove Move(AlgebraicMove m);
+ 
+     inline bool IsMoveLegal(LongAlgebraicMove m) { return GetPieceLegalMoves(m.SourceSquare) & (1ull << m.DestinationSquare); }
+ 
++    BitBoard GetKingCheck(Square piece); //meins
+     bool HasLegalMoves(Colour colour);
+     BitBoard GetPieceLegalMoves(Square piece);
+ 
+diff --git a/Chess/src/Engine/Engine.cpp b/Chess/src/Engine/Engine.cpp
+index 55d3a3d..05bb4cb 100644
+--- a/Chess/src/Engine/Engine.cpp
++++ b/Chess/src/Engine/Engine.cpp
+@@ -6,6 +6,7 @@
+ #include <algorithm>
+ #include <iostream>
+ #include <sstream>
++#include <mutex> //wird hoffentlich nicht gebraucht
+ 
+ Engine::~Engine() {
+     Stop();
+@@ -14,7 +15,7 @@ Engine::~Engine() {
+         delete option;
+ }
+ 
+-bool Engine::Init() {
++bool Engine::Init() { //initialisiert Verbindung mit Engine
+     Send("uci\n");
+ 
+     //loop till "uciok" is received
+@@ -28,23 +29,31 @@ bool Engine::Init() {
+     return true;
+ }
+ 
+-void Engine::Run() {
+-    if (m_State != State::Ready) {
+-        throw EngineNotReady();
++void Engine::Run(int depth) { //gibt der Engine ein command, damit es nach der besten Zuglinie sucht
++    if (m_State != State::Ready) {//motherf
++            throw EngineNotReady();
++        }
++    std::stringstream ss;
++    if (depth <= 0) {
++        ss << "go\n";  
++    }else {
++        ss << "go depth " << depth << "\n";
+     }
+-
+     m_State = State::Running;
+-
+-    Send("go\n");
+-
++    Send(ss.str()); 
+     m_Thread = std::thread(&Engine::RunLoop, this);
++    if(depth > 0) m_Thread.detach();
+ }
+ 
+-void Engine::Stop() {
++
++
++void Engine::Stop() { //stoppt die Engine bei dem was sie tut, bspw beim suchen der besten Zuglinie
+     if (m_State == State::Running) {
+         Send("stop\n");
+         m_State = State::Ready;
+-        m_Thread.join();
++        if (m_Thread.joinable()) {
++            m_Thread.join();
++        }
+     }
+ }
+ 
+@@ -156,12 +165,51 @@ bool Engine::SetCombo(const std::string& name, size_t valueIndex) {
+     return false;
+ }
+ 
+-void Engine::RunLoop() {
++std::string Engine::GetResultingFen(const std::string& currentFen, const std::string& bestMove) {
++    std::stringstream ss;
++    ss << "position fen " << currentFen << " moves " << bestMove << "\n";
++    Send(ss.str());
++
++    Send("d\n"); //anforderung der neuen Position als FEN
++
++    std::string response;
++    while (true) {
++        if (Receive(response)) {
++            if (response.find("Fen:") != std::string::npos) {
++                // extrahiere antwort
++                size_t fenStart = response.find("Fen:") + 5;
++                return response.substr(fenStart);
++            }
++        }
++    }
++    return "";
++}
++Engine::State Engine::getState() {
++    std::lock_guard<std::mutex> lock(m_StateMutex); // Zugriff synchronisieren //ganz vergessen
++    return m_State;
++}
++
++void Engine::SetState(State newState) {
++    std::lock_guard<std::mutex> lock(m_StateMutex);
++    m_State = newState;
++}
++
++void Engine::RunLoop() { //nochmal anschauen
+     try {
+         std::string data;
+-        while (m_State == State::Running) {
+-            if (Receive(data))
++        while (true) {
++            {
++                // Mutex sichern bevor m_State gelesen wird
++                std::lock_guard<std::mutex> lock(m_StateMutex);
++                if (m_State != State::Running) {
++                    break;
++                }
++            }
++
++            if (Receive(data)) {
+                 HandleCommand(data);
++            }
++            
+             std::this_thread::sleep_for(std::chrono::milliseconds(1));
+         }
+     } catch (std::exception&) {
+@@ -192,9 +240,9 @@ void Engine::HandleCommand(const std::string& text) {
+         } else if (commandType == "info") {
+             HandleInfoCommand(commandParser);
+         }
+-        //else if (commandType == "bestmove") {
+-        //    HandleBestMoveCommand(commandParser);
+-        //}
++        else if (commandType == "bestmove") { 
++            HandleBestMoveCommand(commandParser);
++        }
+ 
+         // Ignore undefined commands
+ #if _DEBUG
+@@ -261,6 +309,25 @@ void Engine::HandleIdCommand(StringParser& sp) {
+     // Ignore undefined commands
+ }
+ 
++std::string Engine::GetBestMove(){
++        if (!m_BestContinuation.Continuation.empty()) {
++        // extrahiert den ersten Zug aus der continuation
++        return m_BestContinuation.Continuation[0].ToString(); //erstes element bzw bester zug
++    }
++    return "";
++}
++
++void Engine::HandleBestMoveCommand(StringParser& sp)
++{
++    std::string bestMove;
++    sp.Next(bestMove);
++
++    m_BestMove = bestMove; // Speichert den besten Zug
++
++    std::cout << "Best Move: " << m_BestMove << "\n";
++    m_State = State::Ready;
++}
++
+ void Engine::HandleInfoCommand(StringParser& sp) {
+     std::string_view infoType;
+     sp.Next(infoType);
+@@ -349,7 +416,8 @@ void Engine::PrintInfo() const {
+     }
+ }
+ 
+-void Engine::SetPosition(const std::string& fen) {
++void Engine::SetPosition(const std::string& fen, int depth) { //kopfweh
++    
+     if (m_State == State::Running) {
+         // TODO: Can this be improved (better thread synchronization)? 
+         Stop();
+@@ -360,8 +428,12 @@ void Engine::SetPosition(const std::string& fen) {
+ 
+         Send("position fen " + fen + "\n");
+ 
+-        Run();
+-    } else {
++        Run(depth);
++    } else if(m_State == State::Ready){
++        Send("position fen " + fen + "\n");
++
++        Run(depth);
++    }else {
+         Send("position fen " + fen + "\n");
+     }
+ }
+diff --git a/Chess/src/Engine/Engine.h b/Chess/src/Engine/Engine.h
+index 363d85b..a866595 100644
+--- a/Chess/src/Engine/Engine.h
++++ b/Chess/src/Engine/Engine.h
+@@ -6,7 +6,7 @@
+ #include <string>
+ #include <thread>
+ #include <vector>
+-
++#include <mutex>
+ #include "EngineException.h"
+ #include "Option.h"
+ 
+@@ -24,14 +24,24 @@ public:
+     Engine& operator=(const Engine& other) = delete;
+     Engine& operator=(Engine&& other) noexcept = delete;
+ 
++        enum class State {
++        Uninitialized,
++        Ready,
++        Running
++    };
++    //State m_State = State::Uninitialized;
++    State getState();
++    
+     virtual ~Engine();
+ 
+     bool Init();
+-    void Run();  // Sends the "go" command
++    //void Run();  // Sends the "go" command
++    void Run(int depth);
+     void Stop();
+ 
++    void SetState(State newState);
+     bool IsRunning() const { return m_State == State::Running; }
+-
++    std::string GetBestMove();
+     const std::vector<Option*>& GetOptions() const { return m_Options; }
+     bool SetButton(const std::string& name);
+     bool SetCheck(const std::string& name, bool value);
+@@ -49,18 +59,21 @@ public:
+         int32_t Score = 0;  // Could be centipawns or mate
+         bool Mate = false;  // If the score is mate or centipawns
+     };
++    std::string GetResultingFen(const std::string& currentFen, const std::string& bestMove);
+ 
+     const BestContinuation& GetBestContinuation() const { return m_BestContinuation; }
+ 
+-    void SetPosition(const std::string& fen);
++    void SetPosition(const std::string& fen, int depth);
+ 
+     void SetUpdateCallback(const std::function<void(const BestContinuation&)>& callback) { m_UpdateCallback = callback; }
+ 
+     std::exception_ptr GetThreadException() const { return m_ThreadException; }
+ private:
+-    std::string m_Name, m_Author;
++    std::string m_Name, m_Author, m_BestMove;
+     std::vector<Option*> m_Options;
+     
++    mutable std::mutex m_StateMutex; 
++    State m_State = State::Uninitialized;
+     BestContinuation m_BestContinuation;
+     std::function<void(const BestContinuation& continuation)> m_UpdateCallback;
+ 
+@@ -68,14 +81,6 @@ private:
+     std::exception_ptr m_ThreadException;
+ protected:
+     Engine() = default;
+-
+-    enum class State {
+-        Uninitialized,
+-        Ready,
+-        Running
+-    };
+-
+-    State m_State = State::Uninitialized;
+ private:
+     virtual void Send(const std::string& message) = 0;
+     virtual bool Receive(std::string& message) = 0;  // Returns false if no data received
+@@ -86,6 +91,6 @@ private:
+     void HandleOptionCommand(StringParser& sp);
+     void HandleIdCommand(StringParser& sp);
+     void HandleInfoCommand(StringParser& sp);
+-
++    void HandleBestMoveCommand(StringParser& sp);
+     std::optional<Option*> FindOption(const std::string& name, Option::OptionType type);
+ };
+diff --git a/Chess/src/Graphics/Renderer.cpp b/Chess/src/Graphics/Renderer.cpp
+index edec1a3..a0ba878 100644
+--- a/Chess/src/Graphics/Renderer.cpp
++++ b/Chess/src/Graphics/Renderer.cpp
+@@ -233,3 +233,6 @@ void Renderer::ClearScreen(glm::vec4 colour) {
+     glClearColor(colour.r, colour.g, colour.b, colour.a);
+     glClear(GL_COLOR_BUFFER_BIT);
+ }
++
++
++
