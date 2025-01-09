@@ -16,6 +16,9 @@
 
 #include <glm/glm.hpp>
 #include <glm/gtc/type_ptr.hpp>
+#include <unistd.h>
+#include <libgen.h>
+
 #define DELAYFRAMES 10 //fixes the problem depth = maxdepth
 #define GetCentre GetCenter
 
@@ -33,6 +36,8 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
         std::cout << "Could not initialize GLFW!\n"; //Failed to init GLFW
         return;
     }
+    
+
 
 #if _DEBUG
     glfwWindowHint(GLFW_CONTEXT_DEBUG, true);
@@ -142,6 +147,17 @@ void Application::Run() {
     m_Running = true; // Set the running flag to true
 
     Init(); // Initialize the application
+    ImGuiIO &io = ImGui::GetIO();
+    //io.IniFilename = "/home/et/Dokumente/Uni/Semester 4/Sof".string().c_str();
+    
+    char cwd[1024];
+    getcwd(cwd, sizeof(cwd));
+    char *parentDir = dirname(cwd);
+    std::string parentPath = std::string(parentDir);
+    std::string iniPath = parentPath + "/default.ini";
+   
+
+    ImGui::LoadIniSettingsFromDisk(iniPath.c_str());
 
     while (m_Running) {
         // Start the Dear ImGui frame
@@ -169,6 +185,8 @@ void Application::Run() {
             }
             m_IsMovePerformed++;
         }
+        
+
     }
 }
 
