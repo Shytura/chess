@@ -150,13 +150,21 @@ void Application::Run() {
     ImGuiIO &io = ImGui::GetIO();
     //io.IniFilename = "/home/et/Dokumente/Uni/Semester 4/Sof".string().c_str();
     
-    char cwd[1024];
-    getcwd(cwd, sizeof(cwd));
-    char *parentDir = dirname(cwd);
-    std::string parentPath = std::string(parentDir);
-    std::string iniPath = parentPath + "/default.ini";
-   
+    std::string filePath = __FILE__;
+    std::string programPath = filePath.substr(0, filePath.find_last_of("/"));
+    programPath = programPath.substr(0, programPath.find_last_of("/"));
+    programPath = programPath.substr(0, programPath.find_last_of("/"));
 
+    #ifdef _WIN32
+        std::string iniPath = programPath + "\\\\default.ini";
+    #elif defined(_WIN64)
+        std::string iniPath = programPath + "\\\\default.ini";
+    #else
+        std::string iniPath = programPath + "/default.ini";
+    #endif
+    
+   
+    fprintf(stdout, "%s", iniPath.c_str());
     ImGui::LoadIniSettingsFromDisk(iniPath.c_str());
 
     while (m_Running) {
