@@ -30,7 +30,7 @@ public:
         Running
     };
     //State m_State = State::Uninitialized;
-    State getState();
+    
     
     virtual ~Engine();
 
@@ -39,7 +39,7 @@ public:
     void Run(int depth);
     void Stop();
 
-    void SetState(State newState);
+   
     bool IsRunning() const { return m_State == State::Running; }
     std::string GetBestMove();
     const std::vector<Option*>& GetOptions() const { return m_Options; }

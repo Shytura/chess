@@ -184,15 +184,7 @@ std::string Engine::GetResultingFen(const std::string& currentFen, const std::st
     }
     return "";
 }
-Engine::State Engine::getState() {
-    std::lock_guard<std::mutex> lock(m_StateMutex); // Zugriff synchronisieren //ganz vergessen
-    return m_State;
-}
 
-void Engine::SetState(State newState) {
-    std::lock_guard<std::mutex> lock(m_StateMutex);
-    m_State = newState;
-}
 
 void Engine::RunLoop() { //nochmal anschauen
     try {

@@ -5,12 +5,12 @@
   <element>
     <id>UMLClass</id>
     <coordinates>
-      <x>520</x>
-      <y>510</y>
+      <x>450</x>
+      <y>560</y>
       <w>210</w>
       <h>230</h>
     </coordinates>
-    <panel_attributes>_Board_
+    <panel_attributes>*Board*
 --
 m_board: Piece[64]
 m_castlingPossibilities: int[4]
@@ -31,8 +31,8 @@ RemovePiece()
   <element>
     <id>UMLClass</id>
     <coordinates>
-      <x>390</x>
-      <y>280</y>
+      <x>310</x>
+      <y>290</y>
       <w>100</w>
       <h>250</h>
     </coordinates>
@@ -57,8 +57,8 @@ None</panel_attributes>
   <element>
     <id>UMLClass</id>
     <coordinates>
-      <x>380</x>
-      <y>700</y>
+      <x>310</x>
+      <y>710</y>
       <w>100</w>
       <h>80</h>
     </coordinates>
@@ -73,12 +73,12 @@ White
   <element>
     <id>UMLClass</id>
     <coordinates>
-      <x>530</x>
-      <y>280</y>
+      <x>460</x>
+      <y>290</y>
       <w>210</w>
       <h>200</h>
     </coordinates>
-    <panel_attributes>_Application_
+    <panel_attributes>*Application*
 --
 m_running: Bool
 --
@@ -96,12 +96,12 @@ RenderBoard()
   <element>
     <id>UMLClass</id>
     <coordinates>
-      <x>530</x>
-      <y>160</y>
+      <x>460</x>
+      <y>170</y>
       <w>210</w>
       <h>60</h>
     </coordinates>
-    <panel_attributes>_main()_
+    <panel_attributes>*main()*
 --
 *starting point*</panel_attributes>
     <additional_attributes/>
@@ -109,8 +109,8 @@ RenderBoard()
   <element>
     <id>Relation</id>
     <coordinates>
-      <x>620</x>
-      <y>210</y>
+      <x>550</x>
+      <y>220</y>
       <w>30</w>
       <h>90</h>
     </coordinates>
@@ -120,12 +120,12 @@ RenderBoard()
   <element>
     <id>UMLClass</id>
     <coordinates>
-      <x>680</x>
-      <y>0</y>
+      <x>610</x>
+      <y>10</y>
       <w>210</w>
       <h>90</h>
     </coordinates>
-    <panel_attributes>_ImGUI_
+    <panel_attributes>*ImGUI*
 --
 NewFrame()
 Render()
@@ -136,12 +136,12 @@ GetWindowPos()</panel_attributes>
   <element>
     <id>UMLClass</id>
     <coordinates>
-      <x>380</x>
-      <y>160</y>
+      <x>310</x>
+      <y>170</y>
       <w>100</w>
       <h>80</h>
     </coordinates>
-    <panel_attributes>_Renderer_
+    <panel_attributes>*Renderer*
 --
 ClearScreen()
 DrawRect()
@@ -151,20 +151,21 @@ Flush()</panel_attributes>
   <element>
     <id>Relation</id>
     <coordinates>
-      <x>470</x>
-      <y>230</y>
-      <w>80</w>
+      <x>400</x>
+      <y>240</y>
+      <w>90</w>
       <h>70</h>
     </coordinates>
     <panel_attributes>lt=&lt;-
-m1=  1</panel_attributes>
-    <additional_attributes>10.0;10.0;60.0;50.0</additional_attributes>
+m1=  1
+m2= 1</panel_attributes>
+    <additional_attributes>10.0;10.0;60.0;10.0;60.0;50.0</additional_attributes>
   </element>
   <element>
     <id>UMLNote</id>
     <coordinates>
-      <x>640</x>
-      <y>830</y>
+      <x>570</x>
+      <y>840</y>
       <w>310</w>
       <h>100</h>
     </coordinates>
@@ -179,12 +180,12 @@ bg=orange</panel_attributes>
   <element>
     <id>UMLClass</id>
     <coordinates>
-      <x>820</x>
-      <y>420</y>
+      <x>750</x>
+      <y>430</y>
       <w>210</w>
       <h>160</h>
     </coordinates>
-    <panel_attributes>_Engine_
+    <panel_attributes>*Engine*
 --
 m_name
 m_BestContinuation
@@ -200,8 +201,8 @@ GetBestContinuation()</panel_attributes>
   <element>
     <id>UMLClass</id>
     <coordinates>
-      <x>380</x>
-      <y>540</y>
+      <x>310</x>
+      <y>550</y>
       <w>100</w>
       <h>140</h>
     </coordinates>
@@ -221,13 +222,13 @@ King
   <element>
     <id>UMLClass</id>
     <coordinates>
-      <x>820</x>
-      <y>600</y>
+      <x>750</x>
+      <y>650</y>
       <w>210</w>
       <h>90</h>
     </coordinates>
     <panel_attributes>&lt;&lt;abstract&gt;&gt;
-_Move_
+*/Move/*
 --
 GetPieceType(Piece)
 GetColor(Piece)</panel_attributes>
@@ -236,12 +237,12 @@ GetColor(Piece)</panel_attributes>
   <element>
     <id>UMLClass</id>
     <coordinates>
-      <x>910</x>
-      <y>40</y>
+      <x>840</x>
+      <y>50</y>
       <w>150</w>
       <h>50</h>
     </coordinates>
-    <panel_attributes>_ImGUITabButton_
+    <panel_attributes>*ImGUITabButton*
 --
 </panel_attributes>
     <additional_attributes/>
@@ -249,8 +250,8 @@ GetColor(Piece)</panel_attributes>
   <element>
     <id>Relation</id>
     <coordinates>
-      <x>730</x>
-      <y>80</y>
+      <x>660</x>
+      <y>90</y>
       <w>310</w>
       <h>310</h>
     </coordinates>
@@ -261,32 +262,34 @@ m1=1...4</panel_attributes>
   <element>
     <id>Relation</id>
     <coordinates>
-      <x>730</x>
-      <y>440</y>
+      <x>660</x>
+      <y>450</y>
       <w>110</w>
       <h>40</h>
     </coordinates>
     <panel_attributes>lt=&lt;-
-m1=1</panel_attributes>
+m1=1
+m2=1</panel_attributes>
     <additional_attributes>90.0;10.0;10.0;10.0</additional_attributes>
   </element>
   <element>
     <id>Relation</id>
     <coordinates>
-      <x>610</x>
-      <y>470</y>
+      <x>540</x>
+      <y>480</y>
       <w>40</w>
-      <h>60</h>
+      <h>100</h>
     </coordinates>
     <panel_attributes>lt=&lt;-
-m1=1</panel_attributes>
-    <additional_attributes>10.0;40.0;10.0;10.0</additional_attributes>
+m1=1
+m2=1</panel_attributes>
+    <additional_attributes>10.0;80.0;10.0;10.0</additional_attributes>
   </element>
   <element>
     <id>Relation</id>
     <coordinates>
-      <x>720</x>
-      <y>630</y>
+      <x>650</x>
+      <y>680</y>
       <w>120</w>
       <h>40</h>
     </coordinates>
@@ -298,8 +301,8 @@ m1=0..*</panel_attributes>
   <element>
     <id>UMLNote</id>
     <coordinates>
-      <x>370</x>
-      <y>60</y>
+      <x>300</x>
+      <y>70</y>
       <w>190</w>
       <h>30</h>
     </coordinates>
@@ -310,8 +313,8 @@ bg=orange</panel_attributes>
   <element>
     <id>Relation</id>
     <coordinates>
-      <x>450</x>
-      <y>80</y>
+      <x>380</x>
+      <y>90</y>
       <w>30</w>
       <h>100</h>
     </coordinates>
@@ -321,19 +324,19 @@ bg=orange</panel_attributes>
   <element>
     <id>Relation</id>
     <coordinates>
-      <x>710</x>
-      <y>730</y>
+      <x>640</x>
+      <y>780</y>
       <w>30</w>
-      <h>120</h>
+      <h>80</h>
     </coordinates>
     <panel_attributes>lt=.</panel_attributes>
-    <additional_attributes>10.0;10.0;10.0;100.0</additional_attributes>
+    <additional_attributes>10.0;10.0;10.0;60.0</additional_attributes>
   </element>
   <element>
     <id>UMLNote</id>
     <coordinates>
-      <x>360</x>
-      <y>860</y>
+      <x>290</x>
+      <y>870</y>
       <w>270</w>
       <h>70</h>
     </coordinates>
@@ -347,8 +350,8 @@ bg=orange</panel_attributes>
   <element>
     <id>Relation</id>
     <coordinates>
-      <x>420</x>
-      <y>770</y>
+      <x>350</x>
+      <y>780</y>
       <w>30</w>
       <h>110</h>
     </coordinates>
@@ -358,8 +361,8 @@ bg=orange</panel_attributes>
   <element>
     <id>Relation</id>
     <coordinates>
-      <x>470</x>
-      <y>670</y>
+      <x>400</x>
+      <y>680</y>
       <w>50</w>
       <h>210</h>
     </coordinates>
@@ -369,8 +372,8 @@ bg=orange</panel_attributes>
   <element>
     <id>UMLClass</id>
     <coordinates>
-      <x>350</x>
-      <y>130</y>
+      <x>280</x>
+      <y>140</y>
       <w>710</w>
       <h>660</h>
     </coordinates>
@@ -381,12 +384,14 @@ layer=-1</panel_attributes>
   <element>
     <id>Relation</id>
     <coordinates>
-      <x>730</x>
-      <y>80</y>
-      <w>70</w>
-      <h>250</h>
+      <x>660</x>
+      <y>90</y>
+      <w>80</w>
+      <h>260</h>
     </coordinates>
-    <panel_attributes>lt=&lt;-</panel_attributes>
+    <panel_attributes>lt=&lt;-
+m1= 1
+m2= 2</panel_attributes>
     <additional_attributes>50.0;10.0;50.0;230.0;10.0;230.0</additional_attributes>
   </element>
 </diagram>

@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <diagram program="umlet" version="15.1">
-  <zoom_level>12</zoom_level>
+  <zoom_level>15</zoom_level>
   <element>
     <id>UMLClass</id>
     <coordinates>
-      <x>576</x>
+      <x>495</x>
       <y>120</y>
-      <w>228</w>
-      <h>192</h>
+      <w>285</w>
+      <h>150</h>
     </coordinates>
     <panel_attributes>Game
 --
@@ -24,10 +24,10 @@ castlingSquare: int(x,y)[4]
   <element>
     <id>UMLClass</id>
     <coordinates>
-      <x>732</x>
-      <y>684</y>
-      <w>216</w>
-      <h>120</h>
+      <x>690</x>
+      <y>750</y>
+      <w>270</w>
+      <h>150</h>
     </coordinates>
     <panel_attributes>movingPiece
 --
@@ -44,10 +44,10 @@ currentPos: int(x,y)
   <element>
     <id>UMLClass</id>
     <coordinates>
-      <x>576</x>
-      <y>408</y>
-      <w>228</w>
-      <h>168</h>
+      <x>495</x>
+      <y>405</y>
+      <w>285</w>
+      <h>195</h>
     </coordinates>
     <panel_attributes>Move
 --
@@ -66,36 +66,36 @@ EnPassant: boolean
   <element>
     <id>Relation</id>
     <coordinates>
-      <x>672</x>
-      <y>300</y>
-      <w>60</w>
-      <h>132</h>
+      <x>615</x>
+      <y>255</y>
+      <w>75</w>
+      <h>180</h>
     </coordinates>
     <panel_attributes>lt=-&gt;&gt;&gt;&gt;&gt;
-m1=0..*
-m2=1</panel_attributes>
-    <additional_attributes>10.0;90.0;10.0;10.0</additional_attributes>
+m1= 0..*
+m2= 1</panel_attributes>
+    <additional_attributes>10.0;100.0;10.0;10.0</additional_attributes>
   </element>
   <element>
     <id>Relation</id>
     <coordinates>
-      <x>792</x>
-      <y>564</y>
-      <w>96</w>
-      <h>144</h>
+      <x>765</x>
+      <y>585</y>
+      <w>120</w>
+      <h>195</h>
     </coordinates>
     <panel_attributes>lt=-
 m1=1..2
-m2=0..*</panel_attributes>
-    <additional_attributes>40.0;100.0;10.0;10.0</additional_attributes>
+m2= 0..*</panel_attributes>
+    <additional_attributes>40.0;110.0;10.0;10.0</additional_attributes>
   </element>
   <element>
     <id>UMLClass</id>
     <coordinates>
-      <x>360</x>
+      <x>240</x>
       <y>120</y>
-      <w>156</w>
-      <h>312</h>
+      <w>195</w>
+      <h>390</h>
     </coordinates>
     <panel_attributes>&lt;&lt;enumeration&gt;&gt;
 PieceType
@@ -119,10 +119,10 @@ None
   <element>
     <id>UMLClass</id>
     <coordinates>
-      <x>432</x>
-      <y>684</y>
-      <w>216</w>
-      <h>120</h>
+      <x>315</x>
+      <y>750</y>
+      <w>270</w>
+      <h>150</h>
     </coordinates>
     <panel_attributes>takenPiece
 --
@@ -138,14 +138,14 @@ currentPos: int(x,y)
   <element>
     <id>Relation</id>
     <coordinates>
-      <x>528</x>
-      <y>564</y>
-      <w>96</w>
-      <h>144</h>
+      <x>435</x>
+      <y>585</y>
+      <w>120</w>
+      <h>195</h>
     </coordinates>
     <panel_attributes>lt=-
 m1=0..1
 m2=0..1</panel_attributes>
-    <additional_attributes>10.0;100.0;40.0;10.0</additional_attributes>
+    <additional_attributes>10.0;110.0;40.0;10.0</additional_attributes>
   </element>
 </diagram>

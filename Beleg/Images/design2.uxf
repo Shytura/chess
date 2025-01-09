@@ -1,0 +1,488 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<diagram program="umlet" version="15.1">
+  <zoom_level>9</zoom_level>
+  <element>
+    <id>UMLClass</id>
+    <coordinates>
+      <x>558</x>
+      <y>558</y>
+      <w>189</w>
+      <h>216</h>
+    </coordinates>
+    <panel_attributes>*Board*
+--
+m_board: Piece[64]
+m_castlingPossibilities: int[4]
+m_enPassantSquare: int
+m_ColourBitBoards: int[2]
+m_PieceTypeCount: int[6]
+m_MoveCount: int
+--
+Reset()
+GetPlayerTurn()
+Move()
+GetPieceLegalMoves()
+PlacePiece()
+RemovePiece()
+*GetKingCheck()*
+</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLClass</id>
+    <coordinates>
+      <x>324</x>
+      <y>531</y>
+      <w>90</w>
+      <h>225</h>
+    </coordinates>
+    <panel_attributes>&lt;&lt;enumeration&gt;&gt;
+*Piece*
+--
+WhitePawn
+WhiteKnight
+WhiteBishop
+WhiteRook
+WhiteQueen
+WhiteKing
+BlackPawn
+BlackKnight
+BlackBishop
+BlackRook
+BlackQueen
+BlackKing
+None</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLClass</id>
+    <coordinates>
+      <x>441</x>
+      <y>675</y>
+      <w>90</w>
+      <h>72</h>
+    </coordinates>
+    <panel_attributes>&lt;&lt;enumeration&gt;&gt;
+*Color*
+--
+Black
+White
+</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLClass</id>
+    <coordinates>
+      <x>567</x>
+      <y>297</y>
+      <w>189</w>
+      <h>189</h>
+    </coordinates>
+    <panel_attributes>*Application*
+--
+m_running: bool
+*rotate: bool*
+--
+Init()
+Run()
+GetChessSprite(Piece)
+OnMouseButton()
+RenderImGUI()
+RenderPanels()
+RenderBoard()
+*FlipBoard()*
+*performMove()*
+
+
+</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLClass</id>
+    <coordinates>
+      <x>567</x>
+      <y>189</y>
+      <w>189</w>
+      <h>54</h>
+    </coordinates>
+    <panel_attributes>*main()*
+--
+/starting point/</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>648</x>
+      <y>234</y>
+      <w>27</w>
+      <h>81</h>
+    </coordinates>
+    <panel_attributes>lt=&lt;-</panel_attributes>
+    <additional_attributes>10.0;70.0;10.0;10.0</additional_attributes>
+  </element>
+  <element>
+    <id>UMLClass</id>
+    <coordinates>
+      <x>702</x>
+      <y>45</y>
+      <w>189</w>
+      <h>81</h>
+    </coordinates>
+    <panel_attributes>*ImGUI*
+--
+NewFrame()
+Render()
+GetCurserPos()
+GetWindowPos()</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLClass</id>
+    <coordinates>
+      <x>387</x>
+      <y>225</y>
+      <w>90</w>
+      <h>72</h>
+    </coordinates>
+    <panel_attributes>*/Renderer/*
+--
+ClearScreen()
+DrawRect()
+Flush()</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>423</x>
+      <y>288</y>
+      <w>162</w>
+      <h>81</h>
+    </coordinates>
+    <panel_attributes>lt=&lt;-
+m1=  1
+m2= 1</panel_attributes>
+    <additional_attributes>10.0;10.0;10.0;60.0;160.0;60.0</additional_attributes>
+  </element>
+  <element>
+    <id>UMLNote</id>
+    <coordinates>
+      <x>765</x>
+      <y>846</y>
+      <w>279</w>
+      <h>90</h>
+    </coordinates>
+    <panel_attributes>'m_ColourBitboards' consists of two bitboards. 
+One for black and one for white pieces
+
+'m_PieceTypeCount' consists of six bitboards.
+One for each piece (pawn, rook, queen, etc.).
+bg=orange</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLClass</id>
+    <coordinates>
+      <x>828</x>
+      <y>576</y>
+      <w>189</w>
+      <h>180</h>
+    </coordinates>
+    <panel_attributes>*Engine*
+--
+m_name
+m_BestContinuation
+--
+Init()
+Run()
+Send()
+Receive()
+Stop()
+GetBestContinuation()
+*GetResultingFen()*
+</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLClass</id>
+    <coordinates>
+      <x>441</x>
+      <y>531</y>
+      <w>90</w>
+      <h>126</h>
+    </coordinates>
+    <panel_attributes>&lt;&lt;enumeration&gt;&gt;
+*PieceType*
+--
+Pawn
+Knight
+Bishop
+Rook
+Queen
+King
+
+</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLClass</id>
+    <coordinates>
+      <x>558</x>
+      <y>855</y>
+      <w>189</w>
+      <h>81</h>
+    </coordinates>
+    <panel_attributes>&lt;&lt;abstract&gt;&gt;
+*/Move/*
+--
+GetPieceType(Piece)
+GetColor(Piece)</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLClass</id>
+    <coordinates>
+      <x>927</x>
+      <y>81</y>
+      <w>135</w>
+      <h>45</h>
+    </coordinates>
+    <panel_attributes>*ImGUITabButton*
+--
+</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>747</x>
+      <y>117</y>
+      <w>297</w>
+      <h>243</h>
+    </coordinates>
+    <panel_attributes>lt=&lt;-
+m1=1...6</panel_attributes>
+    <additional_attributes>280.0;10.0;280.0;140.0;90.0;140.0;90.0;250.0;10.0;250.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>747</x>
+      <y>459</y>
+      <w>144</w>
+      <h>135</h>
+    </coordinates>
+    <panel_attributes>lt=&lt;-
+m1=1
+m2=1</panel_attributes>
+    <additional_attributes>130.0;130.0;130.0;10.0;10.0;10.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>639</x>
+      <y>477</y>
+      <w>36</w>
+      <h>99</h>
+    </coordinates>
+    <panel_attributes>lt=&lt;-
+m1=1
+m2=1</panel_attributes>
+    <additional_attributes>10.0;90.0;10.0;10.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>639</x>
+      <y>765</y>
+      <w>45</w>
+      <h>108</h>
+    </coordinates>
+    <panel_attributes>lt=&lt;-
+m2=1
+m1=0..*</panel_attributes>
+    <additional_attributes>10.0;100.0;10.0;10.0</additional_attributes>
+  </element>
+  <element>
+    <id>UMLNote</id>
+    <coordinates>
+      <x>333</x>
+      <y>99</y>
+      <w>171</w>
+      <h>27</h>
+    </coordinates>
+    <panel_attributes>Renders window information.
+bg=orange</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>405</x>
+      <y>117</y>
+      <w>27</w>
+      <h>126</h>
+    </coordinates>
+    <panel_attributes>lt=.</panel_attributes>
+    <additional_attributes>10.0;120.0;10.0;10.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>729</x>
+      <y>765</y>
+      <w>72</w>
+      <h>99</h>
+    </coordinates>
+    <panel_attributes>lt=.</panel_attributes>
+    <additional_attributes>10.0;10.0;60.0;90.0</additional_attributes>
+  </element>
+  <element>
+    <id>UMLNote</id>
+    <coordinates>
+      <x>297</x>
+      <y>873</y>
+      <w>243</w>
+      <h>63</h>
+    </coordinates>
+    <panel_attributes>Are used in combination with piece to 
+determine if the move of the piece is legal
+and to trigger piece-/color-specific
+actions like castling and EnPassant.
+bg=orange</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>477</x>
+      <y>801</y>
+      <w>27</w>
+      <h>90</h>
+    </coordinates>
+    <panel_attributes>lt=.</panel_attributes>
+    <additional_attributes>10.0;10.0;10.0;80.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>414</x>
+      <y>648</y>
+      <w>45</w>
+      <h>243</h>
+    </coordinates>
+    <panel_attributes>lt=.</panel_attributes>
+    <additional_attributes>30.0;10.0;10.0;10.0;10.0;250.0</additional_attributes>
+  </element>
+  <element>
+    <id>UMLClass</id>
+    <coordinates>
+      <x>297</x>
+      <y>162</y>
+      <w>801</w>
+      <h>648</h>
+    </coordinates>
+    <panel_attributes>bg=#c8c8c8
+layer=-1</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>747</x>
+      <y>117</y>
+      <w>63</w>
+      <h>225</h>
+    </coordinates>
+    <panel_attributes>lt=&lt;-</panel_attributes>
+    <additional_attributes>50.0;10.0;50.0;230.0;10.0;230.0</additional_attributes>
+  </element>
+  <element>
+    <id>UMLClass</id>
+    <coordinates>
+      <x>315</x>
+      <y>378</y>
+      <w>189</w>
+      <h>99</h>
+    </coordinates>
+    <panel_attributes>*&lt;&lt;abstract&gt;&gt;*
+*/Timer/*
+--
+*m_WhiteTimeLeft*
+*m_BlackTimeLeft*
+--
+*UpdateClock()*</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLClass</id>
+    <coordinates>
+      <x>864</x>
+      <y>288</y>
+      <w>189</w>
+      <h>126</h>
+    </coordinates>
+    <panel_attributes>*&lt;&lt;abstract&gt;&gt;*
+*/Bot/*
+--
+*m_playAgainstEngine: bool*
+*m_botColour: int*
+*m_botDepth: int*
+--
+*getBestMove()*
+*botMove()*</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>954</x>
+      <y>405</y>
+      <w>36</w>
+      <h>189</h>
+    </coordinates>
+    <panel_attributes>lt=&lt;-
+m1= 1
+m2= 1</panel_attributes>
+    <additional_attributes>10.0;190.0;10.0;10.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>495</x>
+      <y>423</y>
+      <w>90</w>
+      <h>36</h>
+    </coordinates>
+    <panel_attributes>lt=&lt;-
+m1= 1
+m2=       1</panel_attributes>
+    <additional_attributes>10.0;10.0;80.0;10.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>747</x>
+      <y>351</y>
+      <w>135</w>
+      <h>36</h>
+    </coordinates>
+    <panel_attributes>lt=&lt;-
+m1=1
+m2=1</panel_attributes>
+    <additional_attributes>130.0;10.0;10.0;10.0</additional_attributes>
+  </element>
+  <element>
+    <id>UMLNote</id>
+    <coordinates>
+      <x>297</x>
+      <y>45</y>
+      <w>198</w>
+      <h>27</h>
+    </coordinates>
+    <panel_attributes>New changes are marked bold.
+bg=red</panel_attributes>
+    <additional_attributes/>
+  </element>
+</diagram>
