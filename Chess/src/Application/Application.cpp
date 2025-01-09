@@ -151,15 +151,24 @@ void Application::Run() {
     //io.IniFilename = "/home/et/Dokumente/Uni/Semester 4/Sof".string().c_str();
     
     std::string filePath = __FILE__;
-    std::string programPath = filePath.substr(0, filePath.find_last_of("/"));
-    programPath = programPath.substr(0, programPath.find_last_of("/"));
-    programPath = programPath.substr(0, programPath.find_last_of("/"));
 
     #ifdef _WIN32
-        std::string iniPath = programPath + "\\\\default.ini";
+        
+        std::string programPath = filePath.substr(0, filePath.find_last_of("\\"));
+        programPath = programPath.substr(0, programPath.find_last_of("\\"));
+        programPath = programPath.substr(0, programPath.find_last_of("\\"));
+        std::string iniPath = programPath + "\\default.ini";
     #elif defined(_WIN64)
-        std::string iniPath = programPath + "\\\\default.ini";
+        
+        std::string programPath = filePath.substr(0, filePath.find_last_of("\\"));
+        programPath = programPath.substr(0, programPath.find_last_of("\\"));
+        programPath = programPath.substr(0, programPath.find_last_of("\\"));
+        std::string iniPath = programPath + "\\default.ini";
     #else
+        
+        std::string programPath = filePath.substr(0, filePath.find_last_of("/"));
+        programPath = programPath.substr(0, programPath.find_last_of("/"));
+        programPath = programPath.substr(0, programPath.find_last_of("/"));
         std::string iniPath = programPath + "/default.ini";
     #endif
     
