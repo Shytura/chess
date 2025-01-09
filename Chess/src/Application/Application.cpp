@@ -17,6 +17,7 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/type_ptr.hpp>
 #define DELAYFRAMES 10 //fixes the problem depth = maxdepth
+#define GetCentre GetCenter
 
 //using my_type_ms = std::chrono::duration<int, std::ratio<1, 1000>>;
 
@@ -102,6 +103,39 @@ Application::~Application() {
 
     // Terminate GLFW
     glfwTerminate();
+}
+
+void Application::Mate() {
+    
+    Colour playerTurn = m_Board.GetPlayerTurn();
+    ImVec2 centre = ImGui::GetMainViewport()->GetCenter();
+    if (playerTurn == White) {
+        ImGui::OpenPopup("Black Wins!");
+    } else if (playerTurn == Black) {
+        ImGui::OpenPopup("White Wins!");
+    }
+   
+    if (ImGui::IsPopupOpen("Black Wins!")) {
+        ImGui::SetNextWindowSize(ImVec2(300, 150));
+        if (ImGui::BeginPopupModal("Black Wins!", NULL, 2)) {
+            if (ImGui::Button("OK")) {
+                ImGui::CloseCurrentPopup();
+                m_mate = false;
+            }
+            ImGui::EndPopup();
+        }
+    }
+
+    if (ImGui::IsPopupOpen("White Wins!")) {
+        ImGui::SetNextWindowSize(ImVec2(100, 10));
+        if (ImGui::BeginPopupModal("White Wins!", NULL, ImGuiWindowFlags_NoResize)) {       
+            if (ImGui::Button("OK")) {
+                ImGui::CloseCurrentPopup();
+                m_mate = false;
+            }
+            ImGui::EndPopup();
+        }
+    }    
 }
 
 void Application::Run() {

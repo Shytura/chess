@@ -20,7 +20,7 @@ void Application::RenderGameControlPanel(bool* show) {
 
     
     ImGui::Begin("GameControl", show);
-
+    if(m_mate)Mate();
     if(ImGui::BeginTable("ControlsTable", 2, ImGuiTableFlags_SizingFixedFit)){
         ImGui::TableNextRow();
         ImGui::TableNextColumn();

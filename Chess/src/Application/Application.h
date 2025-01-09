@@ -166,6 +166,7 @@ private:
 
     void RenderDatabasePanel(bool* show);
 
+    void Mate();
     /**
      * @brief Retrieves the sprite associated with a given chess piece.
      * 
