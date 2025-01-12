@@ -193,6 +193,7 @@ void Application::Run() {
         glfwPollEvents(); // Poll for and process events
 
         Colour playerTurn = m_Board.GetPlayerTurn();
+        if(m_playAgainstEngine) m_KingCheck = m_Board.GetKingCheck(playerTurn);
         if (m_playAgainstEngine && 
             ((playerTurn == White && m_botColour == 0) || (playerTurn == Black && m_botColour == 1))) {
             
@@ -202,8 +203,6 @@ void Application::Run() {
             }
             m_IsMovePerformed++;
         }
-        
-
     }
 }
 
@@ -538,6 +537,7 @@ void Application::botMove() {
                 //m_RunningEngine->SetPosition(m_BoardFEN,m_botDepth); //neuer fen an engine übergeben
                 //m_RunningEngine->Run(m_botDepth);
             }
+           
     }
 }
 

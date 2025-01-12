@@ -105,6 +105,11 @@ void Application::RenderDatabasePanel(bool *show) {
             m_BoardFENprev = g_List1;
             gameStarted = true;
         }
+        if (ImGui::IsItemHovered()) {
+            ImGui::BeginTooltip();
+            ImGui::Text("Ding vs. Gukesh");
+            ImGui::EndTooltip();
+        }
     }else {
 
         ImGui::Text("Ding Liren (w) vs. Gukesh Dommaraju (b)");
@@ -123,6 +128,11 @@ void Application::RenderDatabasePanel(bool *show) {
                     m_BoardFENidx -= 1;
                 }
             }
+            if (ImGui::IsItemHovered()) {
+                    ImGui::BeginTooltip();
+                    ImGui::Text("backward");
+                    ImGui::EndTooltip();
+            }
             ImGui::TableNextColumn();
             if (ImGui::Button("->")) {
                 if (m_BoardFENidx < m_BoardFENprev.size() - 1) {
@@ -131,6 +141,11 @@ void Application::RenderDatabasePanel(bool *show) {
                         m_RunningEngine->SetPosition(m_BoardFENprev[m_BoardFENidx + 1], 0);
                     m_BoardFENidx += 1;
                 }
+            }
+            if (ImGui::IsItemHovered()) {
+                    ImGui::BeginTooltip();
+                    ImGui::Text("forward");
+                    ImGui::EndTooltip();
             }
             ImGui::EndTable();
         }

@@ -30,7 +30,12 @@ void Application::RenderGameControlPanel(bool* show) {
                 m_Board.FromFEN(m_BoardFENprev[m_BoardFENidx-1]);
                 m_BoardFENidx-=1;
             }
-            
+        }
+        
+        if (ImGui::IsItemHovered()) {
+            ImGui::BeginTooltip();
+            ImGui::Text("backward");
+            ImGui::EndTooltip();
         }
         ImGui::TableNextColumn();
         if (ImGui::Button("->")) {
@@ -38,6 +43,11 @@ void Application::RenderGameControlPanel(bool* show) {
                 m_Board.FromFEN(m_BoardFENprev[m_BoardFENidx+1]);
                 m_BoardFENidx+=1;
             }
+        }
+        if (ImGui::IsItemHovered()) {
+            ImGui::BeginTooltip();
+            ImGui::Text("forward");
+            ImGui::EndTooltip();
         }
         ImGui::EndTable();
     }
@@ -58,15 +68,22 @@ void Application::RenderGameControlPanel(bool* show) {
         if (ImGui::Button("rotate")){
             rotate = rotate ? false : true;
         }
+        if (ImGui::IsItemHovered()) {
+            ImGui::BeginTooltip();
+            ImGui::Text("rotates the chessboard");
+            ImGui::EndTooltip();
+        }
         ImGui::TableNextColumn();
         if (ImGui::Button(lockRotate ? "    locked" : "unlocked")) {
            lockRotate = lockRotate ? false : true;
         }
+        if (ImGui::IsItemHovered()) {
+            ImGui::BeginTooltip();
+            ImGui::Text("automatic rotation");
+            ImGui::EndTooltip();
+        }
         ImGui::EndTable();
     }
-    
-
-    
     ImGui::End();
 }
 
