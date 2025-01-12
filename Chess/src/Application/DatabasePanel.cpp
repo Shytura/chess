@@ -155,6 +155,5 @@ void Application::RenderDatabasePanel(bool *show) {
             gameStarted = false;
         }
     }
-
     ImGui::End();
 }

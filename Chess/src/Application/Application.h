@@ -12,10 +12,8 @@
 #include <glm/glm.hpp>
 #include <imgui.h>
 
-
 #include <chrono>
 struct GLFWwindow;
-
 
 
 class Application {
@@ -158,14 +156,17 @@ private:
      *             displayed; if false, it will be hidden.
      */
     void RenderSettingsPanel(bool* show);
-
-
-
+    /**
+     * @brief Renders the game control panel in the application.
+     */
     void RenderGameControlPanel(bool* show);
-
-
+    /**
+     * @brief Renders the database panel in the application.
+     */
     void RenderDatabasePanel(bool* show);
-
+    /**
+     * @brief Checks for checkmate and sends a popup if someone wins.
+     */
     void Mate();
     /**
      * @brief Retrieves the sprite associated with a given chess piece.
@@ -292,7 +293,6 @@ private:
 
     bool lockRotate = true;
 
-
     /**
      * @brief Represents the chess board used in the application.
      * 
@@ -327,14 +327,15 @@ private:
      * while a value of 0 indicates an illegal move.
      */
     BitBoard m_LegalMoves = 0;
+    BitBoard m_KingCheck = 0;
+
     int m_botDepth = 5;  //default 20, noch zu ändern
     int m_botColour = 1; //default black
 
-    BitBoard m_KingCheck = 0;
     bool m_wantsPromotion = false;
+
     Square m_PromotionSquare = INVALID_SQUARE;
     Square m_PromotionStartSquare = INVALID_SQUARE;
-
 
     /**
      * @brief A string representing the board position in Forsyth-Edwards Notation (FEN).
@@ -342,9 +343,7 @@ private:
     std::string m_BoardFEN;
 
     std::vector<std::string> m_BoardFENprev;
-
     int m_BoardFENidx;
-    
 
     /**
      * @brief An array of shared pointers to SubTexture objects representing chess piece sprites.

@@ -53,7 +53,6 @@ void Board::Reset() {
     m_FullMoves = 1; //full move is one time white and one time black move together (2 halfmoves). set to 1 ????????
 }
 
-
 //rearrange board constellation to correspond to FEN
 //FEN consisist of multiple data: Piece positions, player turn, castling rights, en passant square
 
@@ -596,7 +595,6 @@ BitBoard Board::GetKingCheck(Square piece) {//most things copied from GetPieceLe
     // Deals with checks from pawns
     BitBoard pawnCheck = PseudoLegal::PawnAttack(kingSquare, playerColour) & enemyPieces & m_PieceBitBoards[Pawn];
     checkMask |= pawnCheck;
-
     
     if (checkMask == 0){
         return 0;
@@ -640,7 +638,6 @@ BitBoard Board::GetKingCheck(Colour playerColour) {//most things copied from Get
     BitBoard pawnCheck = PseudoLegal::PawnAttack(kingSquare, playerColour) & enemyPieces & m_PieceBitBoards[Pawn];
     checkMask |= pawnCheck;
 
-    
     if (checkMask == 0){
         return 0;
     }else{
@@ -666,7 +663,6 @@ BitBoard Board::GetPseudoLegalMoves(Square piece) const {
     }
 }
 
-//
 BitBoard Board::ControlledSquares(Colour c) const {
     BitBoard king = m_ColourBitBoards[OppositeColour(c)] & m_PieceBitBoards[King]; //get opponents king
     BitBoard blockers = (m_ColourBitBoards[White] | m_ColourBitBoards[Black]) ^ king; //get all pieces without opponents king
@@ -689,7 +685,6 @@ BitBoard Board::ControlledSquares(Colour c) const {
             }
         }
     }
-
     return controlledSquares;
 }
 

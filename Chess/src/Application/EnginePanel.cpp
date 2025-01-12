@@ -58,7 +58,6 @@ void Application::RenderEnginePanel(bool* show) {
                 name[0] = '\0';
                 ImGui::CloseCurrentPopup();
             }
-
             ImGui::EndPopup();
         }
 
@@ -67,9 +66,7 @@ void Application::RenderEnginePanel(bool* show) {
             const std::filesystem::path& path = it->second;
 
             ImGui::Separator();
-
             ImGui::Text("%s", name.c_str());
-
             ImGui::PushID((int)std::distance(m_Engines.begin(), it));
 
             if (ImGui::Button("Start engine")) {
@@ -104,73 +101,65 @@ void Application::RenderEnginePanel(bool* show) {
                 ++it;
             }
         }
-    //play against engine menue
-    if (!m_Engines.empty()) {
-        if (ImGui::Button("Play against engine")) {
-            ImGui::OpenPopup("playBot");
+        //play against engine menue
+        if (!m_Engines.empty()) {
+            if (ImGui::Button("Play against engine")) {
+                ImGui::OpenPopup("playBot");
+            }
+            if (ImGui::BeginPopupModal("playBot", nullptr, ImGuiWindowFlags_None)) {
+
+                ImGui::Text("Select your color:");
+                if (ImGui::RadioButton("White", m_botColour == 1)) m_botColour = 1; //bot spielt dann schwarz
+                if (ImGui::RadioButton("Black", m_botColour == 0)) m_botColour = 0; 
+
+                ImGui::Separator();
+                ImGui::Text("Set bot search depth:");
+                ImGui::SliderInt("Depth", &m_botDepth, 1, 25);
+                ImGui::Separator();
+
+                if (ImGui::Button("Start Game", ImVec2(120, 0))) {
+                    if (s_SelectedEngine == m_Engines.end()) {
+                try {
+                    m_botDepth = 1;
+                    auto& selectedEngine = *m_Engines.begin(); 
+                    const std::string& path = selectedEngine.second.string();
+
+                    m_Board.Reset();  // Reset FEN string
+                    m_BoardFEN = Board::StartFen;
+                    if(m_botColour == 0) rotate = true;
+                    
+                    m_RunningEngine = Engine::Create(path);
+                    m_RunningEngine->SetUpdateCallback([this](const Engine::BestContinuation& c) { OnEngineUpdate(c); });
+                    m_RunningEngine->Init();
+                    m_RunningEngine->SetPosition(m_BoardFEN,m_botDepth);
+                    s_SelectedEngine = m_Engines.begin(); 
+                }
+                catch (EngineCreationFailure&) {
+                    ImGui::OpenPopup("Failed to create engine");
+                }
+                catch (EngineNotReady&) {
+                    ImGui::OpenPopup("Engine not ready");
+                }
+            }
+                    m_playAgainstEngine = true;
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::SameLine();
+
+                if (ImGui::Button("Cancel", ImVec2(120, 0))) {
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::EndPopup();
+            }
         }
-        if (ImGui::BeginPopupModal("playBot", nullptr, ImGuiWindowFlags_None)) {
-
-            ImGui::Text("Select your color:");
-            if (ImGui::RadioButton("White", m_botColour == 1)) m_botColour = 1; //bot spielt dann schwarz
-            if (ImGui::RadioButton("Black", m_botColour == 0)) m_botColour = 0; 
-
-            ImGui::Separator();
-
-            ImGui::Text("Set bot search depth:");
-            ImGui::SliderInt("Depth", &m_botDepth, 1, 25);
-
-            ImGui::Separator();
-
-            if (ImGui::Button("Start Game", ImVec2(120, 0))) {
-                if (s_SelectedEngine == m_Engines.end()) {
-            try {
-                m_botDepth = 1;
-                auto& selectedEngine = *m_Engines.begin(); 
-                const std::string& path = selectedEngine.second.string();
-
-                m_Board.Reset();  // Reset FEN string
-                m_BoardFEN = Board::StartFen;
-                if(m_botColour == 0) rotate = true;
-                
-                m_RunningEngine = Engine::Create(path);
-                m_RunningEngine->SetUpdateCallback([this](const Engine::BestContinuation& c) { OnEngineUpdate(c); });
-                m_RunningEngine->Init();
-                m_RunningEngine->SetPosition(m_BoardFEN,m_botDepth);
-                //m_RunningEngine->Run(m_botDepth);
-
-                s_SelectedEngine = m_Engines.begin(); 
-            }
-            catch (EngineCreationFailure&) {
-                ImGui::OpenPopup("Failed to create engine");
-            }
-            catch (EngineNotReady&) {
-                ImGui::OpenPopup("Engine not ready");
-            }
-        }
-                m_playAgainstEngine = true;
-                ImGui::CloseCurrentPopup();
-            }
-
-            ImGui::SameLine();
-
-            if (ImGui::Button("Cancel", ImVec2(120, 0))) {
-                ImGui::CloseCurrentPopup();
-            }
-
-            ImGui::EndPopup();
-        }
-    }
     } else {
         if (m_RunningEngine->GetThreadException() != nullptr) {
             std::rethrow_exception(m_RunningEngine->GetThreadException());
         }
-
         ImGui::Text("%s", s_SelectedEngine->first.c_str());
 
         if (ImGui::Button("Stop engine")) {
             if (m_RunningEngine) {
-                //m_RunningEngine->SetUpdateCallback(nullptr);
                 m_RunningEngine->Stop();
                 m_RunningEngine.reset();
                 m_RunningEngine = nullptr;
@@ -189,7 +178,6 @@ void Application::RenderEnginePanel(bool* show) {
                 const char* text = (m_Board.GetPlayerTurn() == White) ? "Score: M%i" : "Score: -M%i";
                 if(m_botDepth <= 0) ImGui::Text(text, m_BestContinuation.Score);
             }
-
             ImGui::Text("%s", m_BestContinuationAlgebraicMoves.c_str());
             if (ImGui::Button("Copy to clipboard"))
                 ImGui::SetClipboardText(m_BestContinuationAlgebraicMoves.c_str());
@@ -214,7 +202,6 @@ void Application::RenderEnginePanel(bool* show) {
             ImGui::CloseCurrentPopup();
         ImGui::EndPopup();
     }
-
     ImGui::End();
 }
 

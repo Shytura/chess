@@ -35,11 +35,9 @@ public:
     virtual ~Engine();
 
     bool Init();
-    //void Run();  // Sends the "go" command
-    void Run(int depth);
+    void Run(int depth); // Sends the "go" command
     void Stop();
 
-   
     bool IsRunning() const { return m_State == State::Running; }
     std::string GetBestMove();
     const std::vector<Option*>& GetOptions() const { return m_Options; }
@@ -49,7 +47,7 @@ public:
     bool SetString(const std::string& name, const std::string& value);
     bool SetCombo(const std::string& name, const std::string& value);
     bool SetCombo(const std::string& name, size_t valueIndex);
-
+    void SetPosition(const std::string& fen, int depth);
     void PrintInfo() const;
 
     struct BestContinuation {
@@ -62,8 +60,6 @@ public:
     std::string GetResultingFen(const std::string& currentFen, const std::string& bestMove);
 
     const BestContinuation& GetBestContinuation() const { return m_BestContinuation; }
-
-    void SetPosition(const std::string& fen, int depth);
 
     void SetUpdateCallback(const std::function<void(const BestContinuation&)>& callback) { m_UpdateCallback = callback; }
 

@@ -59,6 +59,5 @@ void Application::RenderSettingsPanel(bool* show) {
 
         ImGui::EndTable();
     }
-
     ImGui::End();
 }

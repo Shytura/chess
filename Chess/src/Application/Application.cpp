@@ -37,8 +37,6 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
         return;
     }
     
-
-
 #if _DEBUG
     glfwWindowHint(GLFW_CONTEXT_DEBUG, true);
 #endif
@@ -240,7 +238,7 @@ std::shared_ptr<SubTexture> Application::GetChessSprite(Piece p) {
     case BlackKing:   return m_ChessPieceSprites[0];
     case None:        return nullptr;
     }
-
+    
     throw std::runtime_error("Invalid Piece enum!");
 }
 
@@ -257,10 +255,6 @@ void Application::Init() {
     void* font = (void*)Resources::Fonts::Roboto::ROBOTO_REGULAR; // Get a pointer to the Roboto Regular font data
     int32_t fontSize = sizeof(Resources::Fonts::Roboto::ROBOTO_REGULAR); // Get the size of the Roboto Regular font data
     io.FontDefault = io.Fonts->AddFontFromMemoryTTF(font, fontSize, 20.0f, &fontConfig); // Add the font to ImGui and set it as the default font
-
-    //font = (void*)Resources::Fonts::Roboto::ROBOTO_BOLD;
-    //fontSize = sizeof(Resources::Fonts::Roboto::ROBOTO_BOLD);
-    //io.Fonts->AddFontFromMemoryTTF(font, fontSize, 20.0f, &fontConfig);
 
     // Check if the ImGui settings file exists
     if (!std::filesystem::exists("imgui.ini"))
@@ -302,7 +296,6 @@ void Application::Init() {
     spec.Height = m_WindowProperties.Height; // Set the height of the framebuffer to the window height
     m_ChessViewport = std::make_shared<Framebuffer>(spec); // Create a framebuffer for the chess viewport with the specified dimensions
 
-
     m_WhiteTimeLeft = std::chrono::minutes(10);
     m_BlackTimeLeft = std::chrono::minutes(10);
     m_WhiteStartTime = std::chrono::high_resolution_clock::now();
@@ -316,6 +309,7 @@ void Application::RenderImGui() {
     static bool s_ShowGameControlWindow = true; 
     static bool s_ShowDatabaseWindow = true;
     if(m_playAgainstEngine) s_ShowGameControlWindow = false;
+
     {
         // Fullscreen stuff
         const ImGuiViewport* viewport = ImGui::GetMainViewport();
@@ -342,7 +336,6 @@ void Application::RenderImGui() {
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
         ImGui::Begin("DockSpace Demo", nullptr, window_flags);
         ImGui::PopStyleVar();
-
         ImGui::PopStyleVar(2);
 
         // Submit the DockSpace
@@ -368,18 +361,14 @@ void Application::RenderImGui() {
                 if (ImGui::MenuItem("GameControl")) { s_ShowGameControlWindow = true;}
                 if (ImGui::MenuItem("Database")) { s_ShowDatabaseWindow = true;}
                 
-
                 ImGui::EndMenu();
             }
             else if (ImGui::BeginMenu("About")) {
                 ImGui::Text("OpenGL Version: %s", Renderer::GetOpenGLVersion());
-
                 ImGui::EndMenu();
             }
-
             ImGui::EndMenuBar();
         }
-
         ImGui::End();
     }
 
@@ -393,7 +382,6 @@ void Application::RenderImGui() {
         // Wenn der "Copy FEN to clipboard"-Button in der ImGui-Benutzeroberfläche gedrückt wird setz den Inhalt der Zwischenablage auf den FEN-String des Schachbretts
         if (ImGui::Button("Copy FEN to clipboard"))
             glfwSetClipboardString(m_Window, m_BoardFEN.c_str());
-
 
         // Überprüft, ob der "Reset board"-Button in der ImGui-Benutzeroberfläche gedrückt wurde.
         // Wenn der Button gedrückt wird:
@@ -445,7 +433,6 @@ void Application::OnMouseButton(int32_t button, int32_t action, int32_t mods) {
 
             if(rotate) selectedSquare = 63-selectedSquare;
             
-
             if (action == GLFW_PRESS) {
                 m_IsHoldingPiece = true;
                 if(!m_wantsPromotion){
@@ -464,7 +451,7 @@ void Application::OnMouseButton(int32_t button, int32_t action, int32_t mods) {
                 m_PromotionSquare = INVALID_SQUARE; 
                 m_PromotionStartSquare = INVALID_SQUARE; 
             } else if (action == GLFW_RELEASE) {
-            
+
                 if (m_SelectedPiece != INVALID_SQUARE && m_SelectedPiece != selectedSquare) {//peice selected
                     if ((1ull << selectedSquare) & m_LegalMoves) {//square position in bitboard is legal move
                         if(GetPieceType(m_Board[m_SelectedPiece]) == Pawn && (1ull << selectedSquare) & 0xFF000000000000FF){
@@ -485,11 +472,6 @@ void Application::OnMouseButton(int32_t button, int32_t action, int32_t mods) {
             m_SelectedPiece = INVALID_SQUARE; 
             m_LegalMoves = 0;
         }
-        
-
-        
-        
-        
     }
     else if (button == GLFW_MOUSE_BUTTON_RIGHT) { //right click/release resets variables
         m_SelectedPiece = INVALID_SQUARE;
@@ -499,8 +481,8 @@ void Application::OnMouseButton(int32_t button, int32_t action, int32_t mods) {
 }
 
 
-void Application::UpdateClock(){
-    if(!m_mate){
+void Application::UpdateClock() {
+    if(!m_mate) {
         auto now = std::chrono::high_resolution_clock::now();
         Colour playerTurn = m_Board.GetPlayerTurn();
         if (playerTurn == White && m_Board.GetFullMoves() > 1) {
@@ -514,52 +496,40 @@ void Application::UpdateClock(){
         }
         
         std::chrono::milliseconds zms  = std::chrono::milliseconds(0);
-        if(m_BlackTimeLeft <=  zms || m_WhiteTimeLeft <= zms){
+        if(m_BlackTimeLeft <=  zms || m_WhiteTimeLeft <= zms) {
             m_mate = true;
         }
-
     }
-    
 }
 
 void Application::botMove() {
-    
     Colour playerTurn = m_Board.GetPlayerTurn();
     if ((playerTurn == White && m_botColour == 0) || (playerTurn == Black && m_botColour == 1)) {
-        
-        //glfwSwapBuffers(m_Window);
         std::this_thread::sleep_for(std::chrono::milliseconds(1000)); //denkzeit
-        
-            std::string bestMove = m_RunningEngine->GetBestMove(); //bestmove
-            if (!bestMove.empty()) {
-                m_BoardFEN = m_RunningEngine->GetResultingFen(m_BoardFEN, bestMove); //bestmove on FEN
-                m_Board.FromFEN(m_BoardFEN); //on board
-                //m_RunningEngine->SetPosition(m_BoardFEN,m_botDepth); //neuer fen an engine übergeben
-                //m_RunningEngine->Run(m_botDepth);
-            }
-           
+        std::string bestMove = m_RunningEngine->GetBestMove(); //bestmove
+
+        if (!bestMove.empty()) {
+            m_BoardFEN = m_RunningEngine->GetResultingFen(m_BoardFEN, bestMove); //bestmove on FEN
+            m_Board.FromFEN(m_BoardFEN); //on board
+        }   
     }
 }
 
-void Application::performMove(Square start, Square destinaton, PieceType promotion){
-    
+void Application::performMove(Square start, Square destinaton, PieceType promotion) {
     auto now = std::chrono::high_resolution_clock::now();
     Colour playerTurn = m_Board.GetPlayerTurn();
     if(playerTurn == White) m_BlackStartTime = now;
     else m_WhiteStartTime = now;
     
-
-
-    
     AlgebraicMove moveResult =  m_Board.Move({ start, destinaton, promotion });//move piece
     m_mate = (moveResult.Flags >> 7) & 1; //extracst bit that tells if move made a check mate
     m_BoardFEN = m_Board.ToFEN();
 
-    
     if(m_BoardFENprev.size() != m_BoardFENidx) m_BoardFENprev.resize(m_BoardFENidx+1); 
 
     m_BoardFENprev.push_back(m_BoardFEN);
     m_BoardFENidx++;
+
     if (m_RunningEngine) {
         if(m_playAgainstEngine) {
             m_RunningEngine->SetPosition(m_BoardFEN, m_botDepth);
@@ -570,7 +540,4 @@ void Application::performMove(Square start, Square destinaton, PieceType promoti
         }
     }
     if(!lockRotate) rotate = rotate ? false : true;
-
-
-    
 }

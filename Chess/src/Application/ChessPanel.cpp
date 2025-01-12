@@ -84,7 +84,6 @@ void Application::RenderBoard() {
         //int file = FileOf(square);//get column (0-7)
         //Renderer::DrawRect({ -3.5f + file, -3.5f + rank, 0.0f }, { 1.0f, 1.0f }, m_LegalMoveColour);//Draw rect at position of leagl move
     
-
         int y = RankOf(square);
         int x = FileOf(square);
         
@@ -137,22 +136,6 @@ void Application::RenderBoard() {
         int y = RankOf(m_PromotionSquare);
         std::shared_ptr<SubTexture> promotionOptionsBlack[4] = {GetChessSprite(BlackQueen), GetChessSprite(BlackKnight), GetChessSprite(BlackRook), GetChessSprite(BlackBishop)};
         std::shared_ptr<SubTexture> promotionOptionsWhite[4] = {GetChessSprite(WhiteQueen), GetChessSprite(WhiteKnight), GetChessSprite(WhiteRook), GetChessSprite(WhiteBishop)};
-        /*if(y == 0){
-            for(int y=0; y<4; y++){
-                glm::vec3 optionCoord = { -3.5f + x, -3.5f + y, 0.0f };
-                if(true) optionCoord *= -1;
-                
-                Renderer::DrawRect(optionCoord, { 1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f, 1.0f });
-                Renderer::DrawRect(optionCoord, { 1.0f, 1.0f }, promotionOptionsBlack[y]);
-            }
-        }else{
-            for(int y=0; y<4; y++){
-                glm::vec3 optionCoord = { -3.5f + x, 3.5f  - y, 0.0f };
-                if(true) optionCoord *=-1;
-                Renderer::DrawRect(optionCoord, { 1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f, 1.0f });
-                Renderer::DrawRect(optionCoord, { 1.0f, 1.0f }, promotionOptionsWhite[y]);
-            }
-        }*/
 
         for(int option=0; option<4; option++){
             glm::vec3 optionCoord = { -3.5f + x, -3.5f + option, 0.0f };
@@ -240,14 +223,12 @@ void Application::RenderBoard() {
         } else {//ungerade
             color = ToImU32(m_DarkSquareColour);
         }
-
         drawList->AddText(ImGui::GetFont(), 18.0f, textPos, color , squareLabel.c_str()); //fügt Beschriftung hinzu
     }
 }
 
 //UI Stuff. Will get documented later on.
 void Application::RenderChessPanel() {
-    
     
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{ 0.0f, 0.0f }); //padding between window border and content set to 0
     ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, { 400.f, 400.f });  //Floating window minimum size is 400 x 400 TODO:Fix Not Working
@@ -281,15 +262,6 @@ void Application::RenderChessPanel() {
 
     m_BoardMousePosition = m_CoordinateTransform * glm::vec4{ relativeMousePos.x, relativeMousePos.y, 1.0f, 1.0f };
 
-    
-   
-
-
-
-
-
-
     ImGui::End();
-
     ImGui::PopStyleVar(2);
 }

@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <iostream>
 #include <sstream>
+#include <mutex>
 
 
 Engine::~Engine() {
@@ -25,12 +26,11 @@ bool Engine::Init() { //initialisiert Verbindung mit Engine
 			HandleCommand(data);
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
     }
-
     return true;
 }
 
 void Engine::Run(int depth) { //gibt der Engine ein command, damit es nach der besten Zuglinie sucht
-    if (m_State != State::Ready) {//motherf
+    if (m_State != State::Ready) {
             throw EngineNotReady();
         }
     std::stringstream ss;
@@ -66,7 +66,6 @@ bool Engine::SetButton(const std::string& name) {
 
         return true;
     }
-
     return false;
 }
 
@@ -143,7 +142,6 @@ bool Engine::SetCombo(const std::string& name, const std::string& value) {
 
         return true;
     }
-
     return false;
 }
 
@@ -161,7 +159,6 @@ bool Engine::SetCombo(const std::string& name, size_t valueIndex) {
 
         return true;
     }
-
     return false;
 }
 
@@ -186,7 +183,7 @@ std::string Engine::GetResultingFen(const std::string& currentFen, const std::st
 }
 
 
-void Engine::RunLoop() { //nochmal anschauen
+void Engine::RunLoop() { 
     try {
         std::string data;
         while (true) {
@@ -201,7 +198,6 @@ void Engine::RunLoop() { //nochmal anschauen
             if (Receive(data)) {
                 HandleCommand(data);
             }
-            
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }
     } catch (std::exception&) {
@@ -285,8 +281,6 @@ void Engine::HandleOptionCommand(StringParser& sp) {
         sp.Next(value, StringParser::Delimiter::End);
         m_Options.push_back(new String(name, value));
     }
-
-    // Ignore undefined commands
 }
 
 void Engine::HandleIdCommand(StringParser& sp) {
@@ -297,8 +291,6 @@ void Engine::HandleIdCommand(StringParser& sp) {
         sp.Next(m_Name, StringParser::Delimiter::End);
     else if (id == "author")
         sp.Next(m_Author, StringParser::Delimiter::End);
-
-    // Ignore undefined commands
 }
 
 std::string Engine::GetBestMove(){
@@ -360,8 +352,6 @@ void Engine::HandleInfoCommand(StringParser& sp) {
             return;
         }
     } while (sp.Next(infoType));
-
-    // Ignore undefined commands
 }
 
 void Engine::PrintInfo() const {
@@ -408,7 +398,7 @@ void Engine::PrintInfo() const {
     }
 }
 
-void Engine::SetPosition(const std::string& fen, int depth) { //kopfweh
+void Engine::SetPosition(const std::string& fen, int depth) { 
     
     if (m_State == State::Running) {
         // TODO: Can this be improved (better thread synchronization)? 
@@ -446,6 +436,5 @@ std::optional<Option*> Engine::FindOption(const std::string& name, Option::Optio
             return true;
         }
     );
-
     return position == m_Options.end() ? std::nullopt : std::optional<Option*>{ *position };
 }
