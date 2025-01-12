@@ -64,91 +64,150 @@
 	\subsection{Quelle des Codes}
 	Die Grundlage unseres Projekts bildet das Programm "Chess" des Github-Users cucumberbolts (https://github.com/cucumberbolts/Chess). Da sich die neuesten Commits 1dc645c (12. Juli 2024) bis d689194 (25. Februar 2024 )auf unseren Rechnern nicht bauen ließen und einige Fehler enthielten, entschieden wir uns dazu mit einem Commit vor d689194 nämlich 72e2632 (22. Februar 2024) zu arbeiten.
 	
-	\section{Darstellung des Use-Case-Modells}
-	Neben der Modellierung (Figur \ref{sec:ex1}) wird auch eine Beschreibung dargestellt:\\
-	\textbf{Primärer Aktor:} Spieler\\
-	\textbf{Vorbedingung:} Programm wurde gestartet und es wird der Anfangsbildschirm gezeigt.\\
 	
+	\section{Ursprüngliche Modelle}
+		\subsection{Use-Case-Modell}
+			Neben der Modellierung (Figur \ref{sec:ex1}) wird auch eine Beschreibung dargestellt:\\
+			\textbf{Primärer Aktor:} Spieler\\
+			\textbf{Vorbedingung:} Programm wurde gestartet und es wird der Anfangsbildschirm gezeigt.\\
+			
+			
+			\hspace*{-0.55cm}1) Spieler startet das Programm\\
+			2) Spieler bewegt eine Figur/ macht einen Zug\\
+		    3) System prüft ob Zug legitim ist inklusive Rochade, Fesselung, Schach und En Passant\\
+			4) System führt den Zug aus\\
+			5) System prüft den Spielstatus\\
+			6) UC wird in Schritt 2 fortgesetzt\\
+			
+		    
+		    
+			\hspace*{-0.55cm}\textbf{Erweiterungen:} \\
+			3a. Das System stellt fest, dass der Zug nicht möglich ist und lehnt ihn ab  \\
+			3a.1 UC wird in Schritt 2 fortgesetzt\\
+		  
+			\hspace*{-0.55cm}5a. Wenn Schachmatt oder Patt festgestellt wird, bleibt das Programm stehen, bis es zurückgesetzt wird\\
+		    
+		    \begin{figure}[hbtp]
+		        \centering
+		        \includegraphics[width=13cm]{./Images/UseCaseModel.png}
+		        \caption{Use-Case-Modell}
+		        \label{sec:ex1}
+		    
+		    \end{figure}
+			\newpage
 	
-	\hspace*{-0.55cm}1) Spieler startet das Programm\\
-	2) Spieler bewegt eine Figur/ macht einen Zug\\
-    3) System prüft ob Zug legitim ist inklusive Rochade, Fesselung, Schach und En Passant\\
-	4) System führt den Zug aus\\
-	5) System prüft den Spielstatus\\
-	6) UC wird in Schritt 2 fortgesetzt\\
-	
-    
-    
-	\hspace*{-0.55cm}\textbf{Erweiterungen:} \\
-	3a. Das System stellt fest, dass der Zug nicht möglich ist und lehnt ihn ab  \\
-	3a.1 UC wird in Schritt 2 fortgesetzt\\
-  
-	\hspace*{-0.55cm}5a. Wenn Schachmatt oder Patt festgestellt wird, bleibt das Programm stehen, bis es zurückgesetzt wird\\
-    
-    \begin{figure}[hbtp]
-        \centering
-        \includegraphics[width=13cm]{./Images/UseCaseModel.png}
-        \caption{Use-Case-Modell}
-        \label{sec:ex1}
-    
-    \end{figure}
-	\newpage
-	\section{Darstellung des Domänenmodells}
-    Das Domänenmodell (Figure \ref{sec:ex2}) beschreibt ein Schachspielsystem mit verschiedenen Entitäten. Die Klasse Game speichert Informationen wie die Anzahl der Züge, das Schachbrett als 8x8 Array, die Position der ausgewählten Figur, sowie Felder für En Passant und Rochade.
-    \newline
-    Die Klasse Piece repräsentiert die Schachfiguren und enthält eine ID, den Figurentyp, die Position auf dem Brett und einen Status, ob die Figur geschlagen wurde.
-    \newline
-    Die Move-Klasse beschreibt einen Zug mit Informationen zum Start- und Zielfeld, ob der Zug Schach setzt und ob eine Figur geschlagen wurde..
-    \newline
-    Die Enumeration PieceType definiert die verschiedenen Schachfiguren. Ein Game kann viele Move-Objekte haben, und jeder Move betrifft ein bis zwei Pieces. Das Modell unterstützt grundlegende Schachregeln wie Züge, Schach, das Schlagen von Figuren sowie Rochade und En Passant.
-    
-    \begin{figure}[hbtp]
-        \centering
-        \includegraphics[scale=0.5]{./Images/domain_chess.png}
-        \caption{Domänenmodell}
-        \label{sec:ex2}
-        
-    \end{figure}
-	\newpage
-    
-    
-    
-    \section{Zustandsmodell}
-    Das Zustandsmodell  (Figure \ref{sec:ex3}) veranschaulicht den Programmablauf mit seinen abstrahierten Zuständen sowie den Übergängen zwischen diesen. Das Spiel startet im Zustand "Idle". Hier verweilt das Programm so lange, wie der aktive Spieler keine Aktion unternimmt. Zieht er eine Figur von einem Feld auf ein Anderes löst dies das Event "tryMove" aus. Dies sorgt für einen Übergang in den Zustand "inIsLegal", wo die Gültigkeit eines versuchten Zugs überprüft wird, indem alle gängigen Schachregeln berücksichtigt werden. Dazu zählen das Bewegungsverhalten der Figuren, mögliche Fesselungen und Spezialfälle wie En Passant und Rochade. Falls der versuchte Zug nicht erlaubt ist, kehrt das System über ein Decision-Node (Rhombus) in den Zustand "IllegalMove". Von dort aus landet das Programm über einen weiteren Entscheidungsknoten, im finalen Endzustand oder wieder im "Idle"-Zustand. Dies entscheidet sich je nachdem ob der Zug eine Bauernumwandlung war oder nicht. Die Modellierung wurde so gewählt, da das Programm zum Startzeitpunkt unseres Projekts einige Fehler enthielt, die im Falle einer Bauernumwandlung zum Einfrieren des Programms führten. Sollte der Zug legal sein, wird anschließend der Zustand "checkEvent" erreicht, in dem überprüft wird, ob der Zug eine Schachsituation herbeiführt. Je nach Resultat dieser Prüfung gerät das Programm über ein Decision-Node in den Zustand "CheckForStalemate", falls keine Schachsituation entstanden ist, oder alternativ in den Zustand "CheckForMate". Von beiden Zuständen aus kann das Schachspiel seinen Endzustand erreichen. Sowohl nach bei einem Schachmatt, als auch bei Remis wird das Spiel beendet. Ebenso wird in beiden Fällen ("CheckForStalemate" und "CheckForMate") im alternativen Fall wieder der Zustand "Idle" eingenommen und der andere Spieler ist am Zug.
-
+		\subsection{Domänenmodell}
+		    OLD:\\
+		    Das Domänenmodell (Figure \ref{sec:ex2}) beschreibt ein Schachspielsystem mit verschiedenen Entitäten. Die Klasse Game speichert Informationen wie die Anzahl der Züge, das Schachbrett als 8x8 Array, die Position der ausgewählten Figur, sowie Felder für En Passant und Rochade.
+		    \newline
+		    Die Klassen takenPiece und movingPiece repräsentieren Rollen, die Schachfiguren während eines Moves einnehmen können und enthält die PieceID , den Figurentyp, sowie die aktuelle Position auf dem Brett. Ein movingPiece ist immer an einem Zug beteiligt und die Rolle gehört im Kontext eines Zuges immer nur zu genau einem Move. Gleiches gilt für das takenPiece. Sofern es im Kontext eines Moves ein taken Piece gibt, ist die Rolle immer nur einem Move Objekt zugeörig.
+		    \newline
+		    Die Move-Klasse beschreibt einen Zug mit Informationen zum Zielfeld, ob der Zug Schach setzt und ob ein Zug ein EnPassant war. 
+		    \newline
+		    Die Enumeration PieceType definiert die verschiedenen Schachfiguren. Ein Game kann über viele Move-Objekte verfügen. Ein einzelnes Move Objekt ist jedoch immer nur einer einzelnen Game Instanz zuzuordnen, da es nur eine Instanz gibt.. Das Modell unterstützt grundlegende Schachregeln wie Züge, Schach, das Schlagen von Figuren sowie Rochade und En Passant. Die Klassen takenPiece und movingPiece stellen Rollen innerhalb des Kontext eines Zugs dar. Die Rolle movingPiece existiert immer, da bei einem Schachfzug immer mindestens eine ziehende Figur beteiligt ist. Es können, im Falle einer Rochade jedoch auch zwei Instanzen der Klasse movingPiece existieren, da sowohl der König, als auch der Turm Figuren in der Rolle movingPiece darstellen. Die Rolle takenPiece ist jedoch nicht in jedem Move relevant, da nicht in jedem Zug eine Schachfigur geschlagen wird. Daher gibt es 0 bis 1 Figuren in der Rolle takenPiece. Für beide Rollen gilt, sie bestehen im Kontext genau eines Move Objects und können nicht gleichzeitig an mehreren Moves beteiligt sein.
+		    
+		    NEW:\\
+		    Das Domänenmodell (siehe Abbildung \ref{sec:ex2}) beschreibt ein Schachspielsystem mit verschiedenen Entitäten. Die Klasse Game speichert Informationen wie die Anzahl der Züge, das Schachbrett als 8x8-Array, die Position der ausgewählten Figur sowie Felder für En Passant und Rochade.\\
+		    Die Klassen takenPiece und movingPiece repräsentieren Rollen, die Schachfiguren während eines Zuges (Move) einnehmen können, und enthalten die PieceID, den Figurentyp sowie die aktuelle Position auf dem Brett. Diese Rollen existieren immer im Kontext genau eines Move-Objekts und können nicht gleichzeitig an mehreren Moves beteiligt sein. Ein movingPiece ist immer an einem Move beteiligt. Im Falle einer Rochade können auch zwei Instanzen der Klasse movingPiece existieren, da sowohl König als auch Turm diese Rolle einnehmen. Die Rolle takenPiece ist jedoch nicht in jedem Move relevant, da nicht in jedem Zug eine Schachfigur geschlagen wird (daher null bis eine Figur in dieser Rolle).\\
+		    Die Klasse Move beschreibt einen Zug mit Informationen zum Zielfeld, der Information, ob der Zug ein Schachgebot setzt, und ob es sich um einen En-Passant-Zug handelt. Die Enumeration PieceType definiert die verschiedenen Schachfiguren. Ein Game kann über viele Move-Objekte verfügen, wobei ein einzelnes Move-Objekt immer nur einer einzelnen Game-Instanz zugeordnet ist. Das Modell unterstützt grundlegende Schachregeln wie Züge, Schachgebote, das Schlagen von Figuren sowie Rochade und En Passant.
+		    
+		    \begin{figure}[hbtp]
+		        \centering
+		        \includegraphics[scale=0.5]{./Images/domain_chess.png}
+		        \caption{Domänenmodell}
+		        \label{sec:ex2}
+		        
+		    \end{figure}
+			\newpage
+	    
+	    
+	    
+	    \subsection{Zustandsmodell}
+		    Das Zustandsmodell  (Figure \ref{sec:ex3}) veranschaulicht den Programmablauf mit seinen abstrahierten Zuständen sowie den Übergängen zwischen diesen. Das Spiel startet im Zustand "Idle". Hier verweilt das Programm so lange, wie der aktive Spieler keine Aktion unternimmt. Zieht er eine Figur von einem Feld auf ein Anderes löst dies das Event "tryMove" aus. Dies sorgt für einen Übergang in den Zustand "inIsLegal", wo die Gültigkeit eines versuchten Zugs überprüft wird, indem alle gängigen Schachregeln berücksichtigt werden. Dazu zählen das Bewegungsverhalten der Figuren, mögliche Fesselungen und Spezialfälle wie En Passant und Rochade. Falls der versuchte Zug nicht erlaubt ist, kehrt das System über ein Decision-Node (Rhombus) in den Zustand "IllegalMove". Von dort aus landet das Programm über einen weiteren Entscheidungsknoten, im finalen Endzustand oder wieder im "Idle"-Zustand. Dies entscheidet sich je nachdem ob der Zug eine Bauernumwandlung war oder nicht. Die Modellierung wurde so gewählt, da das Programm zum Startzeitpunkt unseres Projekts einige Fehler enthielt, die im Falle einer Bauernumwandlung zum Einfrieren des Programms führten. Sollte der Zug legal sein, wird anschließend der Zustand "checkEvent" erreicht, in dem überprüft wird, ob der Zug eine Schachsituation herbeiführt. Je nach Resultat dieser Prüfung gerät das Programm über ein Decision-Node in den Zustand "CheckForStalemate", falls keine Schachsituation entstanden ist, oder alternativ in den Zustand "CheckForMate". Von beiden Zuständen aus kann das Schachspiel seinen Endzustand erreichen. Sowohl nach bei einem Schachmatt, als auch bei Remis wird das Spiel beendet. Ebenso wird in beiden Fällen ("CheckForStalemate" und "CheckForMate") im alternativen Fall wieder der Zustand "Idle" eingenommen und der andere Spieler ist am Zug.
+			
+			\begin{figure}[hbtp]
+				\centering
+				\includegraphics[scale=0.3]{./Images/state2.png}
+				\caption{Zustandsmodell}
+				\label{sec:ex3}
+				
+			\end{figure}
      
     
     
-    \section{Designmodell}
-    Das Designmodell (Figure \ref{sec:ex4}) illustriert die zentralen und für unser Programm relevanten Klassen, einschließlich ihrer Funktionen, Member-Variablen und Beziehungen zu anderen Klassen. Im Mittelpunkt des Modells steht die Klasse "Application", die eine wesentliche Rolle für das Programm einnimmt. Eine Instanz dieser wird in der Main-Funktion des Programms erstellt und besteht so lange, wie das Programm geöffnet ist. Die Klasse hat viele übergeordnete Aufgaben wie das Verarbeiten von Inputs, hält Instanzen von relevanten Klassen wie Board und stellt einige Interfaces bereit für das Rendern der UI und des Boards. Von ihr erstrecken sich Beziehungen zu den Klassen Board, Renderer und Engine. Diese Klassen sind zuständig für verschiedene  Aufgabenbereiche. Die Klasse Renderer sorgt für das Vorbereiten und Verarbeiten der Frames. Sie stellt grundlegende Funktionen bereit um z.B. Rechtecke und Sprites in verschiedenen Formen und Farben auf den nächsten Frame zu rendern. Dabei hilft auch die, über die Klasse Application bereitgestellte, Bibliothek ImGui. Sie bietet einen Grundbaustein um in wenigen Schritten eine gut aussehende UI aufzubauen. Die Klasse Engine enthält Logik um eine Schachengine, wie Stockfish in Betrieb zu nehmen und mit ihr zu interagieren um beispielsweise die ideale Fortführung des aktuellen Spielstands herauszufinden. In der Klasse Board sitzt der größte Teil der Schachlogik. Sie verwaltet den aktuellen Spielzustand, also wo welche Figuren stehen, ob die Könige noch rochieren dürfen, als auch wie viele Züge bereits getätigt wurden. Die Klasse Board bietet Funktionen, die das Spiel zurücksetzen, die Figuren an bestimmten Positionen platzieren und entfernen, sowie Funktionen die überprüfen ob ein getätigter Zug legal war bzw. ob dieser Zug ein Spezialfall wie Rochade oder EnPassant war. Ein Zug wird hier als Klasse "Move" modelliert die den tatsächlichen Zug durchführt. Dies sieht im Code ein wenig anders aus wurde hier jedoch der Übersicht halber als Klasse modelliert. Neben den Klassen wurden auch einige Enumerations modelliert. Diese tragen zu einer besseren Übersicht bei und sind eine bessere Alternative zur Handhabung mit Integern, die bspw. unterschiedliche Spielfiguren darstellen.
+	    \subsection{Designmodell}
+		    OLD:\\
+		    Das Designmodell (Figure \ref{sec:ex4}) illustriert die zentralen und für unser Programm relevanten Klassen, einschließlich ihrer Funktionen, Member-Variablen und Beziehungen zu anderen Klassen. Im Mittelpunkt des Modells steht die Klasse "Application", die eine wesentliche Rolle für das Programm einnimmt. Eine Instanz dieser wird in der Main-Funktion des Programms erstellt und besteht so lange, wie das Programm geöffnet ist. Die Klasse hat viele übergeordnete Aufgaben wie das Verarbeiten von Inputs, hält Instanzen von relevanten Klassen wie Board und stellt einige Interfaces bereit für das Rendern der UI und des Boards. Von ihr erstrecken sich Beziehungen zu den Klassen Board, Renderer und Engine. Diese Klassen sind zuständig für verschiedene  Aufgabenbereiche. Die Klasse Renderer sorgt für das Vorbereiten und Verarbeiten der Frames. Sie stellt grundlegende Funktionen bereit um z.B. Rechtecke und Sprites in verschiedenen Formen und Farben auf den nächsten Frame zu rendern. Dabei hilft auch die, über die Klasse Application bereitgestellte, Bibliothek ImGui. Sie bietet einen Grundbaustein um in wenigen Schritten eine gut aussehende UI aufzubauen. Beide Klassen verfügen im Zusammenhang mit Application über eine 1 zu 1 Multiplizität. Es gibt sowhol von Applciation, Rednerer, als auch ImGUI immer nur eine Instanz. ImGui wurde verwendet um einen Großteil der Oberflächen zu erstellen, darunter auch die Möglichkeit zwischen Tabs mit verschiedenen Funktionen zu wechseln. Dies wurde über die Klasse ImGUITabButton realsiert. Tabs können ausgeblendet weden, der Tab mit dem Schachbrett jedoch nicht. Daher gibt es zu einem Zeitpunkt 1 bis 4 solcher TabButtons um zwischen den Tabs zu wechseln. Die Klasse Engine enthält Logik um eine Schachengine, wie Stockfish in Betrieb zu nehmen und mit ihr zu interagieren um beispielsweise die ideale Fortführung des aktuellen Spielstands herauszufinden. Der Nutzer entscheidet ob er eine Engine einrichtet oder nicht. Falls er dies tut gibt es eine aktie Engine zu einem Zeitpunkt, daher hat die Instanz Application 0 bis 1 Engine-Instanzen. In der Klasse Board sitzt der größte Teil der Schachlogik. Sie verwaltet den aktuellen Spielzustand, also wo welche Figuren stehen, ob die Könige noch rochieren dürfen, als auch wie viele Züge bereits getätigt wurden. Die Klasse Board bietet Funktionen, die das Spiel zurücksetzen, die Figuren an bestimmten Positionen platzieren und entfernen, sowie Funktionen die überprüfen ob ein getätigter Zug legal war bzw. ob dieser Zug ein Spezialfall wie Rochade oder EnPassant war. Ein Zug wird hier als Klasse "Move" modelliert die den tatsächlichen Zug durchführt. Dies sieht im Code ein wenig anders aus wurde hier jedoch der Übersicht halber als Klasse modelliert. Neben den Klassen wurden auch einige Enumerations modelliert. Diese tragen zu einer besseren Übersicht bei und sind eine bessere Alternative zur Handhabung mit Integern, die bspw. unterschiedliche Spielfiguren darstellen. Die Klasse Board verfügt über beliebig viele Move Instanzen. Dies ist hilfreich für eine mögliche Implementierung eines Spielverlaufs, der vom urspünglichen Entwickler wahrscheinlich schon vorgesehen war.
+		    
+		    
+		    
+		    NEW:\\
+		    Das Designmodell (siehe Abbildung \ref{sec:ex4}) illustriert die zentralen und für unser Programm relevanten Klassen, einschließlich ihrer Funktionen, Member-Variablen und Beziehungen zueinander. Im Mittelpunkt des Modells steht die Klasse Application, die eine wesentliche Rolle für das Programm einnimmt. Eine Instanz dieser Klasse wird in der main-Funktion des Programms erstellt und existiert, solange das Programm ausgeführt wird. Die Klasse Application übernimmt übergeordnete Aufgaben wie die Verarbeitung von Eingaben, hält Instanzen relevanter Klassen wie Board und stellt Interfaces für das Rendern der UI und des Boards bereit. Von ihr erstrecken sich Beziehungen zu den Klassen Board, Renderer und Engine, die für verschiedene Aufgabenbereiche zuständig sind.\\
+		    Die Klasse Renderer ist für die Vorbereitung und Verarbeitung der Frames verantwortlich. Sie stellt grundlegende Funktionen bereit, um beispielsweise Rechtecke und Sprites in verschiedenen Formen und Farben auf den nächsten Frame zu rendern. Dabei unterstützt die über die Klasse Application bereitgestellte Bibliothek ImGui, die einen Grundbaustein bietet, um in wenigen Schritten eine ansprechende UI zu erstellen. Application, Renderer und ImGui weisen im Kontext zueinander eine 1-zu-1-Multiplizität auf, da es von jeder dieser Klassen nur eine Instanz gibt. ImGui wurde verwendet, um einen Großteil der Oberflächen zu gestalten, einschließlich der Möglichkeit, zwischen Tabs mit verschiedenen Funktionen zu wechseln. Dies wurde über die Klasse ImGuiTabButton realisiert. Tabs können ausgeblendet werden, der Tab mit dem Schachbrett jedoch nicht. Daher existieren zu einem Zeitpunkt ein bis vier solcher ImGuiTabButton-Objekte, um zwischen den Tabs zu navigieren.\\
+		    Die Klasse Engine enthält die Logik, um eine Schachengine wie Stockfish zu betreiben und mit ihr zu interagieren, beispielsweise um die ideale Fortführung des aktuellen Spielstands zu ermitteln. Der Nutzer entscheidet, ob er eine Engine einrichtet oder nicht. Falls ja, gibt es zu einem Zeitpunkt eine aktive Engine, daher hat die Instanz Application 0 bis 1 Engine-Instanzen.\\
+		    In der Klasse Board ist der Großteil der Schachlogik implementiert. Sie verwaltet den aktuellen Spielzustand, also die Position der Figuren, die Rochade-Berechtigungen der Könige sowie die Anzahl der bereits getätigten Züge. Die Klasse Board bietet Funktionen, die das Spiel zurücksetzen, Figuren an bestimmten Positionen platzieren und entfernen sowie die Legalität und Spezialfälle (Rochade, En Passant) eines Zuges überprüfen. Ein Zug wird hier als Klasse Move modelliert, die den tatsächlichen Zug ausführt (im Code etwas anders realisiert, hier jedoch zur besseren Übersicht als Klasse dargestellt). Neben den Klassen wurden auch einige Enumerationen modelliert, die zu einer besseren Übersicht beitragen und eine vorteilhaftere Alternative zur Handhabung mit Integer-Werten darstellen, welche beispielsweise unterschiedliche Spielfiguren repräsentieren. Die Klasse Board verfügt über eine beliebige Anzahl von Move-Instanzen, was für eine mögliche Implementierung eines Spielverlaufs hilfreich ist.
+		    
+		    
+			\begin{figure}[hbtp]
+				\centering
+				\includegraphics[scale=0.5]{./Images/design.png}
+				\caption{Designmodell}
+				\label{sec:ex4}
+			\end{figure}
+			\newpage
     
-    \begin{figure}[hbtp]
-        \centering
-        \includegraphics[scale=0.3]{./Images/state2.png}
-        \caption{Zustandsmodell}
-        \label{sec:ex3}
-        
-    \end{figure}
-   
     
-    \begin{figure}[hbtp]
-        \centering
-        \includegraphics[scale=0.5]{./Images/design.png}
-        \caption{Designmodell}
-        \label{sec:ex4}
-        
-    \end{figure}
-    \newpage
+    
+    
     
     \section{Geplante Veränderungen}
     Nach Absprache mit unserem Dozenten haben wir beschlossen die nachfolgenden Änderungen am bestehenden Programm vorzunehmen.\\
     Steht ein Spieler im Schach, soll es ihm signalisiert werden, ebenso wenn es ein Schachmatt ist. Zur besseren Übersicht und um die Spielfelder besser erkennen und identifizieren zu können sollen an den Bretträndern die Beschriftungen 'a' bis 'h' für die Spalten und die Beschriftungen '1' bis '8' für die Reihen hinzugefügt werden. Die zu Beginn nicht funktionierende Bauernumwandlung muss implementiert werden. Für ein angenehmeres Spielerlebnis, bei dem zwei Personen an einem Computer spielen, ist geplant, das Spielbrett um 180 Grad drehen zu können. Die aktuelle Funktionalität der Engine ermöglicht lediglich ein passives Vorhersagen folgender idealer Züge. Dies soll geändert werden, sodass sie ebenfalls Züge ausführen kann. Durch das Speichern aller Züge, soll es in Zukunft möglich sein, ein oder mehrere Schritte vor und zurückzugehen, was die bessere Analyse des Spiels im Nachhinein fördern wird. Eine Schachuhr wird dem Spiel den finalen Schliff geben, wodurch Spieler auf Zeit spielen können.
 	
-    \section{Durchgeführte Veränderungen}
+    \section{Durchgeführte Veränderungen (UMSCHREIBEN LASSEN)}
     Die ersten Veränderungen bei denen wir angesetzt haben, waren das Reparieren der nicht funktionsfähigen Bauernumwandlung. Hierfür wurde eine Variable "m\_wantPromotion" eingeführt. Statt beim Loslassen der Maus entsprechende "Move"-Funktionen aufzurufen wird vorher geprüft ob es sich bei der bewegten Figur um einen Bauern handelt und ob dieser auf die Basislinie des Gegners zieht. In diesem Fall wird die Variable gesetzt, was beim Rendern des Boards dafür sorgt, dass vertikal in der Spalte, in die der Bauer zieht, ein Menü geöffnet wird. In diesem kann der Spieler zwischen den vier möglichen Figuren für die Umwandlung wählen (angelehnt an Chess.com). Klickt der Spieler außerhalb des Menüs wird es geschlossen und er muss seinen Zug erneut tätigen. Wählt er eine Figur aus wird anschließend, die "Move" Funktion, mit der entsprechenden Figur als Attribut aus. Die gewählte Figur wurde bestimmt indem mit den Maus-Koordinaten berechnet wird, welche Figur der Spieler geklickt hat.\\
     Im nächsten Schritt wurde die Rotation des Spielbretts umgesetzt. Dies wurde möglichst so implementiert, dass die Änderungen Oberflächlich bzw. lediglich visuell sind. Dies hat den Vorteil, dass an der Spiellogik nichts verändert werden muss. Beispielsweise wurden wichtige Variablen, die für das Bewegen der Figuren relevant sind (bspw. Feld/Figur als Zahl von 0 bis 63 dargestellt) von 63 abgezogen um die Nummer des gewählten Felds zu spiegeln. Weiterhin mussten Brettspezifische Koordinaten ((-3.5, -3.5) bis (3.5, 3.5)) direkt negiert werden damit beim rotierten Brett die Korrekte Figur zum korrekten Feld bewegt wird. Die Rotation kann durch ein Knopf in einem zusätzlich hinzugefügten Panel namens "GameControlPanel" getriggert werden. Dort befindet sich auch ein Knopf, der die automatische Rotation bei Spielerwechsel ein- bzw. ausschaltet.
     Eine Schachuhr für jeden Spieler wurde als nächstes implementiert. Realisiert wird es über die eingabauten "chrono" Funktion. Jeder Spieler hat eine Variable die speichert, wie viel Zeit noch übrig ist und eine Variable zur Referenz, mit welche den Zeitpunkt der letzten Zeitmessung festhält. Die Funktion "UpdateClock" wird bei jedem Durchlauf des Game-Loops aufgerufen und subtrahiert je nach aktivem Spieler die Differenz zur letzten Zeitmessung von der übrigen Zeit des Spielers. Die übrige Zeit wird im neu erstellten "GameControlPanel" angezeigt.
     Ein weiterer Schritt war das Ermöglichen der Spielnavigation, also beliebig viele Züge rückgängig zu machen bzw. wiederherzustellen. Das  Programm verfügte bereits über eine Funktion eine Spielkonfiguration mit einem String in der FEN-Notation zu laden bzw. eine aktuelle Aufstellung in einen String in der FEN-Notation umzuwandeln. Dies haben wir uns zu Nutze gemacht. Nach jedem Zug wird der neue FEN-String in einen Array hinzugefügt. Im "GameControlPanel" gibt es zwei Knöpfe, mit denen vorwärts und rückwärts navigiert werden kann. Ein Klick auf den Vorwärts-Knopf ohne dass weitere Aufstellungen in der Liste vorhanden sind hat keinen Effekt. Eine Variable hält fest an welchem Index im Array des Spielverlaufs sich der Spieler gerade befindet. Wird ab einer früheren Aufstellung weitergespielt wird der Verlauf ab diesem Zug mit der neuen Aufstellung ersetzt.
+    
+    
+    \section{Abgeänderte Modelle}
+    
+    	\subsection{Domänenmodell}
+    		OLD:\\
+    		Die durchgeführten Änderungen am Programm sorgen in diesem Modell für einige weitere Membervariablen der Klasse Game. Für das festhalten der verbleibenden Zeit jedes Spielers müssen die zwei Variablen "remainingTimeWhite" und "remainingTimeBlack" hinzugefügt werden. Die Möglichkeit das Spielbrett zu rotieren erfordert die neuer Variable "boardFlipped". "playAgainstEngine" ist sehr wichtig, da unsere Änderungen es der Engine ermöglichen, ihre Züge automatische durchzuführen, und der Fakt, ob der Spieler gegen eine Engine spielt einige Aspekte des Spiels verändert. So läuft bei einem Spiel gegen die Engine weder der Timer der Spieler ab, da die Engine ihre Züge in kürzester Zeit durchführt, noch soll es möglich sein während der Spieler gegen die Engine spielt vor und zurück zu navigieren. Wir haben uns dazu entschieden die Navigation (einen Zug zurück oder vor zu gehen) ausschließlich zu Analysezwecken z.B. in einem Spiel, nicht gegen die Engine, oder zum Spielende anzubieten. Da der Spieler bei einem Spiel gegen den Computer ebenfalls seine zu spielende Farbe wählen kann, benötigt die Klasse "Game" eine weitere Variable "isPlayerWhite", die festhält, ob der Spieler die weißen oder schwarzen Figuren spielt.\\
+    		Nach Beratung mit dem Dozenten beschlossen wir, im Gegensatz zum Ursprungsmodell die Klassen "takenPiece" und "movingPiece" jeweils von einer Klasse "Piece" erben zu lassen. Diese übernimmt alle vorherigen MemberVariablen, also "pieceID", "type" und "currentPos". Dazu kommt eine weitere Rolle, die ein Piece während eines Zuges einnehmen kann und von der "Piece" erbt, die Klasse "promoingPiece". Sie verfügt neben den Standardattributen eines "Piece" über eine memberVariable "promotion". Sie hält fest, in welche Schachfigur sich der promovierende Bauer verwandeln soll. Die Multiplizitäten der verschiedenen "Piece"-Rollen sind in diesem Kontext recht eindeutig. Ein "Move" verfügt über maximal ein Piece zu dem promoviert wird. In den meisten Zügen gibt es diese Rolle jedoch nicht, daher die Multiplizität (0..1). Die Rolle "promotingPiece" gehört, falls sie im Kontext eines Zugs existiert, genau zu einem "Move". 
+    		
+    		NEW:\\
+    		Die implementierten Änderungen am Programm führen in diesem Modell zu einigen zusätzlichen Membervariablen der Klasse Game. Um die verbleibende Spielzeit jedes Spielers festzuhalten, wurden die zwei Variablen remainingTimeWhite und remainingTimeBlack hinzugefügt. Die Möglichkeit, das Spielbrett zu rotieren, erfordert die neue Variable boardFlipped. Die Variable playAgainstEngine ist von zentraler Bedeutung, da unsere Modifikationen es der Engine ermöglichen, ihre Züge automatisch auszuführen. Die Tatsache, ob der Spieler gegen eine Engine spielt, beeinflusst zudem einige Aspekte des Spiels. So wird beispielsweise bei einem Spiel gegen die Engine der Timer der Spieler nicht heruntergezählt, da die Engine ihre Züge in kürzester Zeit ausführt. Des Weiteren soll die Möglichkeit, während des Spiels gegen die Engine vor- und zurück zu navigieren, unterbunden werden. Wir haben uns dazu entschieden, die Navigation durch die Zughistorie (einen Zug zurück oder vor zu gehen) ausschließlich zu Analysezwecken anzubieten, beispielsweise in einem Spiel ohne Engine-Beteiligung oder nach dem Ende des Spiels. Da der Spieler bei einem Spiel gegen den Computer ebenfalls seine Spielfarbe wählen kann, benötigt die Klasse Game eine weitere Variable isPlayerWhite, die festhält, ob der Spieler die weißen oder schwarzen Figuren führt.\\
+    		Nach Rücksprache mit dem Dozenten haben wir uns dazu entschlossen, die Klassen takenPiece und movingPiece jeweils von einer Klasse Piece ableiten zu lassen, im Gegensatz zum ursprünglichen Modell. Diese Klasse Piece übernimmt alle bisherigen Membervariablen, also pieceID, type und currentPos. Zusätzlich wird die Klasse promotingPiece eingeführt, welche eine weitere Rolle darstellt, die ein Piece während eines Zuges einnehmen kann, und ebenfalls von Piece abgeleitet wird. Die Klasse wurde erst im nachhinein ergänzt, da die Bauernumwandlung erst von uns implementiert wrude. Neben den Standardattributen eines Piece verfügt promotingPiece über die Membervariable promotion, die festhält, in welche Figur sich der sich umwandelnde Bauer verwandeln soll. Die Multiplizitäten der verschiedenen Piece-Rollen sind in diesem Kontext eindeutig definiert. Ein Move kann maximal ein Piece referenzieren, zu dem eine Umwandlung stattfinden soll. In den meisten Zügen existiert diese Rolle jedoch nicht, daher die Multiplizität (0..1). Die Rolle promotingPiece ist, falls sie im Kontext eines Zuges existiert, genau einem Move zugeordnet.
+			\begin{figure}[hbtp]
+			   	\centering
+			   	\includegraphics[scale=0.5]{./Images/domain_chess2.png}
+			   	\caption{Designmodell}
+			   	\label{sec:ex5}
+			   	
+			\end{figure}
+		\subsection{Designmodell}
+			OLD:\\
+			In diesem Modell mussten die meisten Änderungen durchgeführt werden, da es von allen Modellen dem Code am ehesten ähnelt. In der klasse Application kommen zwei Funktionen hinzu. FlipBoard ist verantwortlich für die Rotation des Spielbretts. performMove wurde hinzugefügt um ständig wiederauftretende Aufrufe von Funktionen beim Ziehen einer Figur zusammenzufassen. Darunter fallen Funktionen wie bspw. das Wechseln des ablaufenden Timers, das Speichern der Aufstellung im Verlauf, sowie das Aktualisieren der Engine und des Rotationszustands im Falle automatischer Rotation. Die Schachuhr wurde in diesem Modell als abstrakte Klasse modelliert mit zwei membervariablen, die jeweils die verbleibende Zeit für Schwarz und weiß speichern, sowie einer Funktion, die je nach dem welcher Spieler am Zug ist den entsprechenden Timer aktualiseirt. Die Klasse wurde hier abstrakt gemacht, da keine tatsächliche Instanz von ihr erstellt werden kann. Sie ist im Grunde bestandteil der Klasse Application wurde jedoch zu übersichtszwecken als separate Klasse modelliert. Gleiches gilt für die Klasse Bot. Weiterhin vefügt die Klasse über die Variablen m\_playAgaintsEngine, m\_botColour und m\_botDepth. Erstere hält fest ob der Spieler generell überhaupt gegen den Computer spielt. m\_botColour informiert darüber, ob der Bot als Spieler der schwarzen Figuren oder als Spieler der weißen Figuren agiert. Letzterer legt die Stärke des Bots bzw. seine Tiefe, also wie viele Züge er im Voraus bedenkt, fest. Eine weitere memberFunktion ist getBestMove. Sie berechnet den Bestmöglichen Zug. Durch die gerichtete Assoziation zu Engine kann diese Funktion die Ergebnisse der Engine Auswerten und daraus den besten Zug bestimmen. Die Multiplizitäten zwischne Bot und Application bzw zwischen Timer und Application gestalten sich recht einfach, da es lediglich eine Instanz einer Application gibt. Es gibt zu keinem Zeitpunkt zwei Bots, die Spielen. Ebenso gibt es nicht mehrere Timer. Die Engine-Klasse erhält eine weitere memberFunktionen: getResultingFen. Sie gibt den Spielbrettaufbau, nach durchführung des besten Moves, kodiert in der FEN-Notation zurück. Hier gelten die Multiplizitäten 1 zu 0..1, sowohl zwischen Bot und Application als auch zwischen Engine und Application. Es gibt in jeden Fall genau eine Instanz der Klasse Application. Der Nutzer kann entscheiden ob er gegen eine Engine spielt oder ob er sie nur nebenher laufen lässt. Der Nutzer kann auch gar keine Engine laden. Es gibt immer nur maximal eine Aktive Engine (daher 0..1) und maximal einen Bot der im Spiel aktiv ist (daher 0..1). 
+			
+			NEW:\\
+			In diesem Modell wurden die umfangreichsten Anpassungen vorgenommen, da es von allen Modellen die größte Ähnlichkeit zum Code aufweist. In der Klasse Application wurden zwei Funktionen ergänzt: FlipBoard ist für die Rotation des Spielbretts verantwortlich, während performMove wiederkehrende Funktionsaufrufe beim Ziehen einer Figur zusammenfasst. Dazu gehören beispielsweise das Wechseln des aktiven Timers, das Speichern der Spielhistorie sowie das Aktualisieren des Rotationszustands und der Engine, falls die automatische Rotation aktiviert ist. Die Schachuhr wurde als abstrakte Klasse mit zwei Membervariablen modelliert, die die verbleibende Zeit für Schwarz und Weiß speichern. Zusätzlich wurde eine Funktion implementiert, die den Timer des aktiven Spielers aktualisiert. Die Abstraktion der Klasse Timer wurde gewählt, da keine direkten Instanzen von ihr erzeugt werden können. Sie ist im Grunde Bestandteil der Klasse Application, wurde jedoch zur Verbesserung der Übersichtlichkeit separat modelliert. Gleiches gilt für die Klasse Bot.\\
+			Die Klasse Bot verfügt über die Variablen m\_playAgainstEngine, m\_botColour und m\_botDepth. Erstere gibt an, ob der Spieler gegen den Computer spielt. m\_botColour legt fest, ob der Bot die schwarzen oder weißen Figuren steuert, während m\_botDepth die Spielstärke des Bots, also die Anzahl der im Voraus berechneten Züge, definiert. Weiterhin wurde die Memberfunktion getBestMove hinzugefügt, die den bestmöglichen Zug unter Zuhilfenahme der Engine berechnet, zu welcher eine gerichtete Assoziation besteht.\\
+			Die Multiplizitäten zwischen Bot und Application sowie zwischen Timer und Application gestalten sich einfach, da es nur eine Instanz von Application gibt. Es existiert zu keinem Zeitpunkt mehr als ein Bot oder mehr als eine Timer-Instanz. Die Engine-Klasse erhält die zusätzliche Memberfunktion getResultingFen, die den Spielbrettaufbau nach Ausführung des besten Zuges in der FEN-Notation zurückgibt. Hier gelten die Multiplizitäten 1 zu 0..1, sowohl zwischen Bot und Application als auch zwischen Engine und Application. Es gibt in jedem Fall genau eine Instanz der Klasse Application. Der Nutzer kann entscheiden, ob er gegen eine Engine spielt, sie nur nebenher laufen lässt oder gar keine Engine lädt. Es gibt immer nur maximal eine aktive Engine (daher 0..1) und maximal einen Bot, der im Spiel aktiv ist (daher 0..1).
+			
+			\begin{figure}[hbtp]
+				\centering
+				\includegraphics[scale=0.5]{./Images/design2.png}
+				\caption{Designmodell}
+				\label{sec:ex56}
+				
+			\end{figure}
+		
+		
+
+    
     
 	\newpage
 	\section{Quellen}

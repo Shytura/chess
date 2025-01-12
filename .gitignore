@@ -13,3 +13,4 @@ compile_commands.json
 dependencies/glad/cmake_install.cmake
 tests/cmake_install.cmake
 *.pdf
+Chess/engines

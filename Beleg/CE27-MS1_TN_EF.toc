@@ -3,10 +3,14 @@
 \contentsline {subsection}{\numberline {2.1}Nutzerrollen}{3}{subsection.2.1}%
 \contentsline {subsection}{\numberline {2.2}Zweck und Funktionalität}{3}{subsection.2.2}%
 \contentsline {subsection}{\numberline {2.3}Quelle des Codes}{4}{subsection.2.3}%
-\contentsline {section}{\numberline {3}Darstellung des Use-Case-Modells}{4}{section.3}%
-\contentsline {section}{\numberline {4}Darstellung des Domänenmodells}{5}{section.4}%
-\contentsline {section}{\numberline {5}Zustandsmodell}{7}{section.5}%
-\contentsline {section}{\numberline {6}Designmodell}{7}{section.6}%
-\contentsline {section}{\numberline {7}Geplante Veränderungen}{10}{section.7}%
-\contentsline {section}{\numberline {8}Durchgeführte Veränderungen}{10}{section.8}%
-\contentsline {section}{\numberline {9}Quellen}{12}{section.9}%
+\contentsline {section}{\numberline {3}Ursprüngliche Modelle}{4}{section.3}%
+\contentsline {subsection}{\numberline {3.1}Use-Case-Modell}{4}{subsection.3.1}%
+\contentsline {subsection}{\numberline {3.2}Domänenmodell}{5}{subsection.3.2}%
+\contentsline {subsection}{\numberline {3.3}Zustandsmodell}{8}{subsection.3.3}%
+\contentsline {subsection}{\numberline {3.4}Designmodell}{8}{subsection.3.4}%
+\contentsline {section}{\numberline {4}Geplante Veränderungen}{13}{section.4}%
+\contentsline {section}{\numberline {5}Durchgeführte Veränderungen (UMSCHREIBEN LASSEN)}{13}{section.5}%
+\contentsline {section}{\numberline {6}Abgeänderte Modelle}{14}{section.6}%
+\contentsline {subsection}{\numberline {6.1}Domänenmodell}{14}{subsection.6.1}%
+\contentsline {subsection}{\numberline {6.2}Designmodell}{17}{subsection.6.2}%
+\contentsline {section}{\numberline {7}Quellen}{20}{section.7}%
