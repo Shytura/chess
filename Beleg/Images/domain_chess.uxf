@@ -47,14 +47,12 @@ currentPos: int(x,y)
       <x>495</x>
       <y>405</y>
       <w>285</w>
-      <h>195</h>
+      <h>150</h>
     </coordinates>
     <panel_attributes>Move
 --
-startSquare: int(x,y)
 targetSquare: int(x,y)
 isCheck: boolean
-capture: boolean
 EnPassant: boolean
 
 
@@ -80,14 +78,14 @@ m2= 1</panel_attributes>
     <id>Relation</id>
     <coordinates>
       <x>765</x>
-      <y>585</y>
+      <y>540</y>
       <w>120</w>
-      <h>195</h>
+      <h>240</h>
     </coordinates>
     <panel_attributes>lt=-
 m1=1..2
-m2= 0..*</panel_attributes>
-    <additional_attributes>40.0;110.0;10.0;10.0</additional_attributes>
+m2= 1</panel_attributes>
+    <additional_attributes>40.0;140.0;10.0;10.0</additional_attributes>
   </element>
   <element>
     <id>UMLClass</id>
@@ -139,13 +137,13 @@ currentPos: int(x,y)
     <id>Relation</id>
     <coordinates>
       <x>435</x>
-      <y>585</y>
-      <w>120</w>
-      <h>195</h>
+      <y>540</y>
+      <w>90</w>
+      <h>240</h>
     </coordinates>
     <panel_attributes>lt=-
 m1=0..1
-m2=0..1</panel_attributes>
-    <additional_attributes>10.0;110.0;40.0;10.0</additional_attributes>
+m2=1</panel_attributes>
+    <additional_attributes>10.0;140.0;40.0;10.0</additional_attributes>
   </element>
 </diagram>

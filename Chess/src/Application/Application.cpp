@@ -192,8 +192,7 @@ void Application::Run() {
 
         Colour playerTurn = m_Board.GetPlayerTurn();
         if(m_playAgainstEngine) m_KingCheck = m_Board.GetKingCheck(playerTurn);
-        if (m_playAgainstEngine && 
-            ((playerTurn == White && m_botColour == 0) || (playerTurn == Black && m_botColour == 1))) {
+        if (m_playAgainstEngine && ( playerTurn == m_botColour )) {
             
             if (m_IsMovePerformed >= DELAYFRAMES) { //read define
                 botMove();
@@ -504,7 +503,7 @@ void Application::UpdateClock() {
 
 void Application::botMove() {
     Colour playerTurn = m_Board.GetPlayerTurn();
-    if ((playerTurn == White && m_botColour == 0) || (playerTurn == Black && m_botColour == 1)) {
+    if (playerTurn == m_botColour ) {
         std::this_thread::sleep_for(std::chrono::milliseconds(1000)); //denkzeit
         std::string bestMove = m_RunningEngine->GetBestMove(); //bestmove
 

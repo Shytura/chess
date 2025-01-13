@@ -105,6 +105,7 @@ void Application::RenderEnginePanel(bool* show) {
         if (!m_Engines.empty()) {
             if (ImGui::Button("Play against engine")) {
                 ImGui::OpenPopup("playBot");
+                m_botDepth = 1;
             }
             if (ImGui::BeginPopupModal("playBot", nullptr, ImGuiWindowFlags_None)) {
 

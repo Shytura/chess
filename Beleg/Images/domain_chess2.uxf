@@ -51,14 +51,12 @@ castlingSquare: int(x,y)[4]
       <x>528</x>
       <y>348</y>
       <w>240</w>
-      <h>168</h>
+      <h>120</h>
     </coordinates>
     <panel_attributes>Move
 --
-startSquare: int(x,y)
 targetSquare: int(x,y)
 isCheck: boolean
-capture: boolean
 EnPassant: boolean
 
 
@@ -84,14 +82,14 @@ m2=1</panel_attributes>
     <id>Relation</id>
     <coordinates>
       <x>756</x>
-      <y>504</y>
+      <y>456</y>
       <w>168</w>
-      <h>192</h>
+      <h>240</h>
     </coordinates>
     <panel_attributes>lt=-
 m1=1..2
-m2=   0..*</panel_attributes>
-    <additional_attributes>110.0;140.0;10.0;10.0</additional_attributes>
+m2=   1</panel_attributes>
+    <additional_attributes>110.0;180.0;10.0;10.0</additional_attributes>
   </element>
   <element>
     <id>UMLClass</id>
@@ -140,14 +138,14 @@ None
     <id>Relation</id>
     <coordinates>
       <x>396</x>
-      <y>504</y>
-      <w>168</w>
-      <h>192</h>
+      <y>456</y>
+      <w>156</w>
+      <h>240</h>
     </coordinates>
     <panel_attributes>lt=-
 m1=  0..1
-m2=0..1</panel_attributes>
-    <additional_attributes>10.0;140.0;110.0;10.0</additional_attributes>
+m2=1</panel_attributes>
+    <additional_attributes>10.0;180.0;110.0;10.0</additional_attributes>
   </element>
   <element>
     <id>UMLClass</id>
@@ -220,64 +218,14 @@ m2=0..1</panel_attributes>
     <id>Relation</id>
     <coordinates>
       <x>636</x>
-      <y>504</y>
+      <y>456</y>
       <w>60</w>
-      <h>180</h>
+      <h>228</h>
     </coordinates>
     <panel_attributes>lt=-
 m1=0..1
 m2=1</panel_attributes>
-    <additional_attributes>10.0;130.0;10.0;10.0</additional_attributes>
-  </element>
-  <element>
-    <id>UMLNote</id>
-    <coordinates>
-      <x>228</x>
-      <y>432</y>
-      <w>216</w>
-      <h>84</h>
-    </coordinates>
-    <panel_attributes>Once a piece is taken it 
-can't be a part of a move 
-anymore
-bg=green</panel_attributes>
-    <additional_attributes/>
-  </element>
-  <element>
-    <id>Relation</id>
-    <coordinates>
-      <x>828</x>
-      <y>480</y>
-      <w>72</w>
-      <h>156</h>
-    </coordinates>
-    <panel_attributes>lt=.</panel_attributes>
-    <additional_attributes>10.0;110.0;40.0;10.0</additional_attributes>
-  </element>
-  <element>
-    <id>UMLNote</id>
-    <coordinates>
-      <x>876</x>
-      <y>432</y>
-      <w>228</w>
-      <h>84</h>
-    </coordinates>
-    <panel_attributes>'movingPiece' can be part 
-of many moves over the
-course of the game
-bg=green</panel_attributes>
-    <additional_attributes/>
-  </element>
-  <element>
-    <id>Relation</id>
-    <coordinates>
-      <x>324</x>
-      <y>504</y>
-      <w>168</w>
-      <h>108</h>
-    </coordinates>
-    <panel_attributes>lt=.</panel_attributes>
-    <additional_attributes>120.0;70.0;10.0;10.0</additional_attributes>
+    <additional_attributes>10.0;170.0;10.0;10.0</additional_attributes>
   </element>
   <element>
     <id>UMLNote</id>

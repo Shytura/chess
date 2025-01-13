@@ -227,7 +227,7 @@ board hidden</panel_attributes>
     </coordinates>
     <panel_attributes>default variables:
 --
-in event tryMove
+in event TryMove
 in event PressedPlayAgainstEngine
 in event PressedResetButton
 
