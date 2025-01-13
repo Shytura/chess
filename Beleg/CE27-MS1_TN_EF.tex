@@ -161,18 +161,96 @@
     
     
     \section{Geplante Veränderungen}
-    Nach Absprache mit unserem Dozenten haben wir beschlossen die nachfolgenden Änderungen am bestehenden Programm vorzunehmen.\\
-    Steht ein Spieler im Schach, soll es ihm signalisiert werden, ebenso wenn es ein Schachmatt ist. Zur besseren Übersicht und um die Spielfelder besser erkennen und identifizieren zu können sollen an den Bretträndern die Beschriftungen 'a' bis 'h' für die Spalten und die Beschriftungen '1' bis '8' für die Reihen hinzugefügt werden. Die zu Beginn nicht funktionierende Bauernumwandlung muss implementiert werden. Für ein angenehmeres Spielerlebnis, bei dem zwei Personen an einem Computer spielen, ist geplant, das Spielbrett um 180 Grad drehen zu können. Die aktuelle Funktionalität der Engine ermöglicht lediglich ein passives Vorhersagen folgender idealer Züge. Dies soll geändert werden, sodass sie ebenfalls Züge ausführen kann. Durch das Speichern aller Züge, soll es in Zukunft möglich sein, ein oder mehrere Schritte vor und zurückzugehen, was die bessere Analyse des Spiels im Nachhinein fördern wird. Eine Schachuhr wird dem Spiel den finalen Schliff geben, wodurch Spieler auf Zeit spielen können.
+    Nach Absprache mit unserem Dozenten haben wir beschlossen die nachfolgenden Änderungen am bestehenden Programm vorzunehmen:\\
+    \begin{itemize}
+    	\item Fertigstellung der nicht funktionierenden Bauernumwandlung
+    	\item Anzeige, wenn man im Schach steht
+    	\item Beschriftung der Brettränder
+    	\item Drehbares Spielbrett
+    	\item Erweiterung der Engine, damit sie selbstständig Züge ausführt
+    	\item Das Vor- und Zurückspulen von Zügen 
+    	\item Integration einer Schachuhr
+    	\item Partiedatenbank
+    \end{itemize}
+    Steht ein Spieler im Schach, soll es ihm signalisiert werden, ebenso wenn es ein Schachmatt ist. Zur besseren Übersicht und um die Spielfelder besser erkennen und identifizieren zu können sollen an den Bretträndern die Beschriftungen 'a' bis 'h' für die Spalten und die Beschriftungen '1' bis '8' für die Reihen hinzugefügt werden. Die zu Beginn nicht funktionierende Bauernumwandlung muss implementiert werden. Für ein angenehmeres Spielerlebnis, bei dem zwei Personen an einem Computer spielen, ist geplant, das Spielbrett um 180 Grad drehen zu können. Die aktuelle Funktionalität der Engine ermöglicht lediglich ein passives Vorhersagen folgender idealer Züge. Dies soll geändert werden, sodass sie ebenfalls Züge ausführen kann. Durch das Speichern aller Züge, soll es in Zukunft möglich sein, ein oder mehrere Schritte vor und zurückzugehen, was die bessere Analyse des Spiels im Nachhinein fördern wird. Auch soll es möglich sein, sich eine Partie anzuschauen über einer Partiedatenbank. Eine Schachuhr wird dem Spiel den finalen Schliff geben, wodurch Spieler auf Zeit spielen können.
 	
     \section{Durchgeführte Veränderungen (UMSCHREIBEN LASSEN)}
     Die ersten Veränderungen bei denen wir angesetzt haben, waren das Reparieren der nicht funktionsfähigen Bauernumwandlung. Hierfür wurde eine Variable "m\_wantPromotion" eingeführt. Statt beim Loslassen der Maus entsprechende "Move"-Funktionen aufzurufen wird vorher geprüft ob es sich bei der bewegten Figur um einen Bauern handelt und ob dieser auf die Basislinie des Gegners zieht. In diesem Fall wird die Variable gesetzt, was beim Rendern des Boards dafür sorgt, dass vertikal in der Spalte, in die der Bauer zieht, ein Menü geöffnet wird. In diesem kann der Spieler zwischen den vier möglichen Figuren für die Umwandlung wählen (angelehnt an Chess.com). Klickt der Spieler außerhalb des Menüs wird es geschlossen und er muss seinen Zug erneut tätigen. Wählt er eine Figur aus wird anschließend, die "Move" Funktion, mit der entsprechenden Figur als Attribut aus. Die gewählte Figur wurde bestimmt indem mit den Maus-Koordinaten berechnet wird, welche Figur der Spieler geklickt hat.\\
-    Im nächsten Schritt wurde die Rotation des Spielbretts umgesetzt. Dies wurde möglichst so implementiert, dass die Änderungen Oberflächlich bzw. lediglich visuell sind. Dies hat den Vorteil, dass an der Spiellogik nichts verändert werden muss. Beispielsweise wurden wichtige Variablen, die für das Bewegen der Figuren relevant sind (bspw. Feld/Figur als Zahl von 0 bis 63 dargestellt) von 63 abgezogen um die Nummer des gewählten Felds zu spiegeln. Weiterhin mussten Brettspezifische Koordinaten ((-3.5, -3.5) bis (3.5, 3.5)) direkt negiert werden damit beim rotierten Brett die Korrekte Figur zum korrekten Feld bewegt wird. Die Rotation kann durch ein Knopf in einem zusätzlich hinzugefügten Panel namens "GameControlPanel" getriggert werden. Dort befindet sich auch ein Knopf, der die automatische Rotation bei Spielerwechsel ein- bzw. ausschaltet.
-    Eine Schachuhr für jeden Spieler wurde als nächstes implementiert. Realisiert wird es über die eingabauten "chrono" Funktion. Jeder Spieler hat eine Variable die speichert, wie viel Zeit noch übrig ist und eine Variable zur Referenz, mit welche den Zeitpunkt der letzten Zeitmessung festhält. Die Funktion "UpdateClock" wird bei jedem Durchlauf des Game-Loops aufgerufen und subtrahiert je nach aktivem Spieler die Differenz zur letzten Zeitmessung von der übrigen Zeit des Spielers. Die übrige Zeit wird im neu erstellten "GameControlPanel" angezeigt.
-    Ein weiterer Schritt war das Ermöglichen der Spielnavigation, also beliebig viele Züge rückgängig zu machen bzw. wiederherzustellen. Das  Programm verfügte bereits über eine Funktion eine Spielkonfiguration mit einem String in der FEN-Notation zu laden bzw. eine aktuelle Aufstellung in einen String in der FEN-Notation umzuwandeln. Dies haben wir uns zu Nutze gemacht. Nach jedem Zug wird der neue FEN-String in einen Array hinzugefügt. Im "GameControlPanel" gibt es zwei Knöpfe, mit denen vorwärts und rückwärts navigiert werden kann. Ein Klick auf den Vorwärts-Knopf ohne dass weitere Aufstellungen in der Liste vorhanden sind hat keinen Effekt. Eine Variable hält fest an welchem Index im Array des Spielverlaufs sich der Spieler gerade befindet. Wird ab einer früheren Aufstellung weitergespielt wird der Verlauf ab diesem Zug mit der neuen Aufstellung ersetzt.
+    Für die Implementierung der Anzeige, ob jemand im Schach steht, wurde die Funktion "GetKingCheck()" in der Datei "board.cpp" implementiert. Innerhalb der Funktion wird zuerst geschaut ob der Spieler mit weißen oder schwarzen Figuren spielt. Danach überprüft das Programm die Angriffe von allen Figuren den König bedrohen. Wenn eines der Angriffsflächen mit der Position des Königs übereinstimmen, dann wird diese Position gespeichert und zurückgegeben. Anschließend wird in der Datei "ChessPanel.cpp" dieses Feld farbig markiert/ gerendert, falls der König im Schach steht. Zusätzlich kann man die Farbe der Markierung in den Setings-Panel unter "King check colour" ändern.\\ 
     
+    Im nächsten Schritt wurde die Rotation des Spielbretts umgesetzt. Dies wurde möglichst so implementiert, dass die Änderungen Oberflächlich bzw. lediglich visuell sind. Dies hat den Vorteil, dass an der Spiellogik nichts verändert werden muss. Beispielsweise wurden wichtige Variablen, die für das Bewegen der Figuren relevant sind (bspw. Feld/Figur als Zahl von 0 bis 63 dargestellt) von 63 abgezogen um die Nummer des gewählten Felds zu spiegeln. Weiterhin mussten Brettspezifische Koordinaten ((-3.5, -3.5) bis (3.5, 3.5)) direkt negiert werden damit beim rotierten Brett die Korrekte Figur zum korrekten Feld bewegt wird. Die Rotation kann durch ein Knopf in einem zusätzlich hinzugefügten Panel namens "GameControlPanel" getriggert werden. Dort befindet sich auch ein Knopf, der die automatische Rotation bei Spielerwechsel ein- bzw. ausschaltet.
+    Eine Schachuhr für jeden Spieler wurde als nächstes implementiert. Realisiert wird es über die eingabauten "chrono" Funktion. Jeder Spieler hat eine Variable die speichert, wie viel Zeit noch übrig ist und eine Variable zur Referenz, mit welche den Zeitpunkt der letzten Zeitmessung festhält. Die Funktion "UpdateClock" wird bei jedem Durchlauf des Game-Loops aufgerufen und subtrahiert je nach aktivem Spieler die Differenz zur letzten Zeitmessung von der übrigen Zeit des Spielers. Die übrige Zeit wird im neu erstellten "GameControlPanel" angezeigt.\\
+    Auch wurde eine sehr kleine Partiedatenbank erstellt, welche genau eine Partie gespeichert hat. Es wurde eine Datei "DatabasePanel.cpp" erstellt welche eine Liste beinhaltet, die aus FEN-Spielzügen besteht. Diese Schachzüge können mit Knöpfen vor- und zurückgespult werden. Die Implementierung wurde aus zeitlichen Gründen sehr einfach gehalten und hat deshalb nur eine Partie gespeichert. Dennoch kann man die Partie auch gleichzeitig mit einer Engine laufen lassen, um die Partie besser analysieren zu können.\\
+    Ein weiterer Schritt war das Ermöglichen der Spielnavigation, also beliebig viele Züge rückgängig zu machen bzw. wiederherzustellen. Das  Programm verfügte bereits über eine Funktion eine Spielkonfiguration mit einem String in der FEN-Notation zu laden bzw. eine aktuelle Aufstellung in einen String in der FEN-Notation umzuwandeln. Dies haben wir uns zu Nutze gemacht. Nach jedem Zug wird der neue FEN-String in einen Array hinzugefügt. Im "GameControlPanel" gibt es zwei Knöpfe, mit denen vorwärts und rückwärts navigiert werden kann. Ein Klick auf den Vorwärts-Knopf ohne dass weitere Aufstellungen in der Liste vorhanden sind hat keinen Effekt. Eine Variable hält fest an welchem Index im Array des Spielverlaufs sich der Spieler gerade befindet. Wird ab einer früheren Aufstellung weitergespielt wird der Verlauf ab diesem Zug mit der neuen Aufstellung ersetzt.
+    Des Weiteren wurde eine Brettbeschriftung hinzugefügt zur besseren Orientierung bei Analysen. Die x-Achse des Bretts wurde von 'a' bis 'h' und die y-Achse von '1' bis '8' beschriftet. Die Implementierung ist in der Datei "ChessPanel.cpp" in der Funktion "RenderBoard()" zu finden. Für die Beschriftung wurde die Funktion "drawList$\rightarrow$ AddText(...)" aus der ImGui-Bibliothek genutzt. Es gibt nicht viel zu der Implementierung zu sagen, da man nur die Position auf dem Board bestimmen musste und mit einer Schleife die Zeichen erstellte. Das Problem lag eher an der Nutzung der ImGui-Bibliothek, da man nicht genau einstellen konnte, auf welcher z-Achse die Beschriftung stehen soll. Durch die Funktion "GetForegroundDrawList()", welche nötig war, um das Board beschriften zu können, wurde die Beschriftung immer im Vordergrund angezeigt. Dies führt auch dazu, dass die Beschriftung vor den Schachfiguren ist, wodurch das Spiel etwas unsauber wirkt. Da wir auch keine Lösung gefunden haben, um dies besser darzustellen, haben wir uns dafür entschieden, es zu akzeptieren, da die anderen Implementierungsmöglichkeiten viel zu umständlich und zeitintensiv wären. Worauf auch geachtet wurde ist, dass bei der Rotation des Spielbretts, die Beschriftung auch korrekt geändert wird.\\
+    Bei der Implementierung für das selbständige Ausführen eines Zuges von der Engine gab es folgende Punkte zum Erfolg: Das korrekte Ansteuern der Engine, die Einstellung der Tiefe der Engine, das Herausfiltern des besten Zuges der Engine, sowie die Timing-Regeln der Engine einhalten. Das Ansteuern der Engine ist zu vergleichen mit der Ansteuerung eines Temperatursensors auf einem Mikrocontroller. Man gibt der Engine bestimmte Kommandos und dieser antwortet entsprechend zurück. Da die Kommunikation mit der Engine vom vorherigen Entwickler schon implementiert wurde, musste nicht so viel neues implementiert werden, sondern nur erweitert werden. Um den besten Zug der Engine zu bekommen, muss man der Engine zuerst die aktuelle Feldstellung. Die aktuelle Feldstellung wird in der FEN-Notation übergeben, welche eine kompakte, textbasierte Darstellung des Schachbretts ist. FEN (Forsyth-Edwards-Notation) beschreibt die Position der Figuren, welche Seite am Zug ist, die Rochade-Möglichkeiten, das Feld für en passant, die Anzahl der Halbzüge seit dem letzten Bauernzug oder Schlagen sowie die Gesamtzahl der Züge seit Beginn der Partie. Nach der Übergabe des FENs sendet man das Kommando "go" und die Engine schickt eine Anzahl an Zugfolgen zurück, wobei nun nur das erste Element extrahiert wird, da dies der Beste Zug der aktuellen Stellung ist. Um die Tiefe der Engine einstellen zu können, muss man "go depth x" der Engine senden. Allgemein wurden folgende Funktionen implementiert: "GetResultingFen()", welche der Engine einen FEN und einen Zug übergibt. Die Engine gibt dann den resultierenden FEN wieder zurück. Dadurch muss man nicht selbst den FEN ändern, sondern lässt es die Engine machen. "GetBestMove()" extrahiert den besten Zug aus der best continuation der Engine. "HandleBestMoveCommand()" speichert den besten Zug in die Membervariable "m\_bestMove". Diese drei Funktionen befinden sich in der Datei "Engine.cpp". Die nächste Funktion "botMove()" befindet sich in der Datei "Application.cpp". Diese Funktion nutzt die eben ausgeführten Funktionen, um den besten Zug der Engine ausführen zu können. Da diese Funktion ein Highlight für die Implementierung ist, kann man diese in Abbildung \ref{sec:konf} sehen. Der Ablauf der Funktion sieht so aus, dass wenn die Engine am Zug ist, sie den besten Zug berechnet und die Funktion filtert von der Berechnung den besten Zug raus. Dieser Zug wird wird mit der aktuellen Spielposition durch die Funktion "GetResultingFen" neu berechnet und das Ergebnis gespeichert. In der Funktion "Run()" in "Application.cpp" wird das neue Spielbrett dann gerendert.
+    
+    \begin{figure}
+    \begin{lstlisting}[language=C]
+void Application::botMove() 
+{
+ Colour playerTurn = m_Board.GetPlayerTurn();
+ if(playerTurn == m_BotColour) 
+ {
+  std::this_thread::sleep_for(std::chrono::milliseconds(1000)); //Denkzeit
+  std::string bestMove = m_RunningEngine->GetBestMove(); //bestmove filtern
+		
+  if (!bestMove.empty()) 
+  {
+   //neue Spielposition wird erstellt
+   m_BoardFEN = m_RunningEngine->GetResultingFen(m_BoardFEN, bestMove); 
+   m_Board.FromFEN(m_BoardFEN); //auf Board speichern
+  }   
+ }
+}
+    		
+    		
+   
+    \end{lstlisting}
+    	\label{sec:konf}
+    	\caption{Darstellung der Funktion "botMove()" in der Datei "Application.cpp"}
+    \end{figure}
     
     \section{Abgeänderte Modelle}
     
+    	\subsection{Use-Case-Modell}
+    	
+    	Im veränderten Modell (siehe \ref{sec:ex0}) wurden weitere Use-Cases hinzugefügt. Für das Subjekt "Chess" wurde ein neuer Use-Case "PlayAgainstEngine" hinzugefügt, da man nun auch gegen die Engine spielen kann. Für Das Subjekt "Chess GUI" wurden drei Use-Cases hinzugefügt. Mit "History Navigation" ist das Vor- und Zurückspulen gemeint. "LoadGame" bedeutet das Laden des Spiels aus der neu implementierten Partiedatenbank. "FlipBoard" bedeutet, dass der Spieler das Spielfeld drehen kann.\\
+    	
+    	\hspace*{-0.55cm}\textbf{Primärer Aktor:} Spieler\\
+    	\textbf{Vorbedingung:} Programm wurde gestartet und es wird der Anfangsbildschirm gezeigt.\\
+    	
+    	
+    	\hspace*{-0.55cm}1) Spieler startet das Programm\\
+    	2) Spieler entscheidet, ob er gegen eine Engine spielen will oder nicht\\
+    	3) Spieler bewegt eine Figur/ macht einen Zug\\
+    	4) System prüft ob Zug legitim ist inklusive Rochade, Fesselung, Schach und En Passant\\
+    	5) System führt den Zug aus\\
+    	6) System prüft den Spielstatus\\
+    	7) Falls der Spieler gegen die Engine spielt, berechnet die Engine ihren Zug basierend auf der eingestellten Tiefe und führt ihn aus\\
+    	8) UC wird in Schritt 3 fortgesetzt\\
+    	
+    	
+    	
+    	\hspace*{-0.55cm}\textbf{Erweiterungen:} \\
+    	2a. Spieler entscheidet sich dafür, gegen eine Engine zu spielen\\
+    	2b. Spieler fügt eine Engine hinzu\\
+    	2c. Spieler wählt die gewünschte Farbe und Tiefe\\
+    	2d. Spieler startet das Spiel gegen die Engine\\
+    	2e. UC wird in Schritt 3 fortgesetzt\\
+    	
+    	\hspace*{-0.55cm}3a. Das System stellt fest, dass der Zug nicht möglich ist und lehnt ihn ab  \\
+    	3a.1 UC wird in Schritt 3 fortgesetzt\\
+    	
+    	\hspace*{-0.55cm}5a. Wenn Schachmatt oder Patt festgestellt wird, bleibt das Programm stehen, bis es zurückgesetzt wird\\
+    	
+    \begin{figure}[hbtp]
+    	\centering
+    	\includegraphics[scale=0.4]{./Images/UseCaseModel2.png}
+    	\caption{verändertes Use-Case-Modell}
+    	\label{sec:ex0}
+    	
+    \end{figure}
     	\subsection{Domänenmodell}
     		OLD:\\
     		Die durchgeführten Änderungen am Programm sorgen in diesem Modell für einige weitere Membervariablen der Klasse Game. Für das festhalten der verbleibenden Zeit jedes Spielers müssen die zwei Variablen "remainingTimeWhite" und "remainingTimeBlack" hinzugefügt werden. Die Möglichkeit das Spielbrett zu rotieren erfordert die neuer Variable "boardFlipped". "playAgainstEngine" ist sehr wichtig, da unsere Änderungen es der Engine ermöglichen, ihre Züge automatische durchzuführen, und der Fakt, ob der Spieler gegen eine Engine spielt einige Aspekte des Spiels verändert. So läuft bei einem Spiel gegen die Engine weder der Timer der Spieler ab, da die Engine ihre Züge in kürzester Zeit durchführt, noch soll es möglich sein während der Spieler gegen die Engine spielt vor und zurück zu navigieren. Wir haben uns dazu entschieden die Navigation (einen Zug zurück oder vor zu gehen) ausschließlich zu Analysezwecken z.B. in einem Spiel, nicht gegen die Engine, oder zum Spielende anzubieten. Da der Spieler bei einem Spiel gegen den Computer ebenfalls seine zu spielende Farbe wählen kann, benötigt die Klasse "Game" eine weitere Variable "isPlayerWhite", die festhält, ob der Spieler die weißen oder schwarzen Figuren spielt.\\
@@ -184,10 +262,23 @@
 			\begin{figure}[hbtp]
 			   	\centering
 			   	\includegraphics[scale=0.5]{./Images/domain_chess2.png}
-			   	\caption{Designmodell}
+			   	\caption{verändertes Designmodell}
 			   	\label{sec:ex5}
 			   	
 			\end{figure}
+		
+		\subsection{Zustandsmodell}
+		
+		Im Zustandsmodell (siehe \ref{sec:ex57})  sind die veränderten bzw. neu hinzugefügten Zustände und Variablen fett gedruckt gekennzeichnet. Allgemein gab es nur zwei Hauptveränderungen, und zwar die Promotion bzw. Bauernumwandlung und das Spielen gegen die Engine. Der neue Zustand "LegalMove" prüft, ob es eine Bauernumwandlung gab oder nicht. Wenn nicht, dann verläuft der Zustand wie vorher gewohnt zum Zustand  "CheckEvent". Wenn eine Bauernumwandlung stattfindet, dann geht es in den Zustand "SelectPiece", wo geschaut wird, ob eine Figur zur Umwandlung ausgewählt wurde. Wenn keine Figur ausgewählt wurde, indem man auf keine Figur klickt, dann geht es direkt zum Idle2-Zustand zurück und der Zug wird nicht ausgeführt. Wenn eine Figur jedoch ausgewählt wurde, dann wird in der Variable "promotionPiece" die ausgewählte Figur gespeichert und es geht in den Zustand "ExchangePawn", wo der Bauer umgewandelt wird. Danach geht es wie gewohnt in den Zustand "CheckEvent". Wenn als Event "PressedPlayAgainstEngine" ausgelöst wird, dann setzt sich die Variable "playAgainstEngine" auf "true". Wenn nun der Spieler seinen Zug gemacht hat, geht es von Idle2 in den Zustand EngineMove, wo der Zug der Engine ausgeführt wird. 
+		
+		\begin{figure}[hbtp]
+			\centering
+			\includegraphics[scale=0.3]{./Images/state3.png}
+			\caption{verändertes Zustandsmodell}
+			\label{sec:ex57}
+			
+		\end{figure}
+		
 		\subsection{Designmodell}
 			OLD:\\
 			In diesem Modell mussten die meisten Änderungen durchgeführt werden, da es von allen Modellen dem Code am ehesten ähnelt. In der klasse Application kommen zwei Funktionen hinzu. FlipBoard ist verantwortlich für die Rotation des Spielbretts. performMove wurde hinzugefügt um ständig wiederauftretende Aufrufe von Funktionen beim Ziehen einer Figur zusammenzufassen. Darunter fallen Funktionen wie bspw. das Wechseln des ablaufenden Timers, das Speichern der Aufstellung im Verlauf, sowie das Aktualisieren der Engine und des Rotationszustands im Falle automatischer Rotation. Die Schachuhr wurde in diesem Modell als abstrakte Klasse modelliert mit zwei membervariablen, die jeweils die verbleibende Zeit für Schwarz und weiß speichern, sowie einer Funktion, die je nach dem welcher Spieler am Zug ist den entsprechenden Timer aktualiseirt. Die Klasse wurde hier abstrakt gemacht, da keine tatsächliche Instanz von ihr erstellt werden kann. Sie ist im Grunde bestandteil der Klasse Application wurde jedoch zu übersichtszwecken als separate Klasse modelliert. Gleiches gilt für die Klasse Bot. Weiterhin vefügt die Klasse über die Variablen m\_playAgaintsEngine, m\_botColour und m\_botDepth. Erstere hält fest ob der Spieler generell überhaupt gegen den Computer spielt. m\_botColour informiert darüber, ob der Bot als Spieler der schwarzen Figuren oder als Spieler der weißen Figuren agiert. Letzterer legt die Stärke des Bots bzw. seine Tiefe, also wie viele Züge er im Voraus bedenkt, fest. Eine weitere memberFunktion ist getBestMove. Sie berechnet den Bestmöglichen Zug. Durch die gerichtete Assoziation zu Engine kann diese Funktion die Ergebnisse der Engine Auswerten und daraus den besten Zug bestimmen. Die Multiplizitäten zwischne Bot und Application bzw zwischen Timer und Application gestalten sich recht einfach, da es lediglich eine Instanz einer Application gibt. Es gibt zu keinem Zeitpunkt zwei Bots, die Spielen. Ebenso gibt es nicht mehrere Timer. Die Engine-Klasse erhält eine weitere memberFunktionen: getResultingFen. Sie gibt den Spielbrettaufbau, nach durchführung des besten Moves, kodiert in der FEN-Notation zurück. Hier gelten die Multiplizitäten 1 zu 0..1, sowohl zwischen Bot und Application als auch zwischen Engine und Application. Es gibt in jeden Fall genau eine Instanz der Klasse Application. Der Nutzer kann entscheiden ob er gegen eine Engine spielt oder ob er sie nur nebenher laufen lässt. Der Nutzer kann auch gar keine Engine laden. Es gibt immer nur maximal eine Aktive Engine (daher 0..1) und maximal einen Bot der im Spiel aktiv ist (daher 0..1). 
@@ -200,12 +291,13 @@
 			\begin{figure}[hbtp]
 				\centering
 				\includegraphics[scale=0.5]{./Images/design2.png}
-				\caption{Designmodell}
+				\caption{verändertes Designmodell}
 				\label{sec:ex56}
 				
 			\end{figure}
 		
-		
+	
+	\section{Fazit}
 
     
     

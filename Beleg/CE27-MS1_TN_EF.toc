@@ -10,7 +10,10 @@
 \contentsline {subsection}{\numberline {3.4}Designmodell}{8}{subsection.3.4}%
 \contentsline {section}{\numberline {4}Geplante Veränderungen}{13}{section.4}%
 \contentsline {section}{\numberline {5}Durchgeführte Veränderungen (UMSCHREIBEN LASSEN)}{13}{section.5}%
-\contentsline {section}{\numberline {6}Abgeänderte Modelle}{14}{section.6}%
-\contentsline {subsection}{\numberline {6.1}Domänenmodell}{14}{subsection.6.1}%
-\contentsline {subsection}{\numberline {6.2}Designmodell}{17}{subsection.6.2}%
-\contentsline {section}{\numberline {7}Quellen}{20}{section.7}%
+\contentsline {section}{\numberline {6}Abgeänderte Modelle}{16}{section.6}%
+\contentsline {subsection}{\numberline {6.1}Use-Case-Modell}{16}{subsection.6.1}%
+\contentsline {subsection}{\numberline {6.2}Domänenmodell}{17}{subsection.6.2}%
+\contentsline {subsection}{\numberline {6.3}Zustandsmodell}{19}{subsection.6.3}%
+\contentsline {subsection}{\numberline {6.4}Designmodell}{22}{subsection.6.4}%
+\contentsline {section}{\numberline {7}Fazit}{23}{section.7}%
+\contentsline {section}{\numberline {8}Quellen}{25}{section.8}%
