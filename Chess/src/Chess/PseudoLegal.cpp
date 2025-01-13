@@ -70,6 +70,26 @@ namespace {
                 result[s] |= 1ull << (s - 16);
         }
 
+        for(Square s = 56; s < 64; s++){
+            if (s != 63) // valid for all pawns except the ones on the right side (from whites pespective)
+                result[s] |= 1ull << (s - 7);
+            if (s != 56)
+                result[s] |= 1ull << (s - 9);
+
+            result[s] |= 1ull << (s - 8);
+        }
+
+        for(Square s = 0; s < 8; s++){
+            if (s != 7) // valid for all pawns except the ones on the right side (from whites pespective)
+                result[s] |= 1ull << (s + 9);
+            if (s != 0)
+                result[s] |= 1ull << (s + 7);
+
+            result[s] |= 1ull << (s + 8);
+        }
+
+
+
         return result;
     }();
 
