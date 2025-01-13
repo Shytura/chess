@@ -180,7 +180,7 @@ bg=orange</panel_attributes>
   <element>
     <id>UMLClass</id>
     <coordinates>
-      <x>750</x>
+      <x>760</x>
       <y>430</y>
       <w>210</w>
       <h>160</h>
@@ -222,7 +222,7 @@ King
   <element>
     <id>UMLClass</id>
     <coordinates>
-      <x>750</x>
+      <x>760</x>
       <y>650</y>
       <w>210</w>
       <h>90</h>
@@ -264,13 +264,13 @@ m1=1...4</panel_attributes>
     <coordinates>
       <x>660</x>
       <y>450</y>
-      <w>110</w>
+      <w>120</w>
       <h>40</h>
     </coordinates>
     <panel_attributes>lt=&lt;-
-m1=1
+m1=0..1
 m2=1</panel_attributes>
-    <additional_attributes>90.0;10.0;10.0;10.0</additional_attributes>
+    <additional_attributes>100.0;10.0;10.0;10.0</additional_attributes>
   </element>
   <element>
     <id>Relation</id>
@@ -290,13 +290,13 @@ m2=1</panel_attributes>
     <coordinates>
       <x>650</x>
       <y>680</y>
-      <w>120</w>
+      <w>130</w>
       <h>40</h>
     </coordinates>
     <panel_attributes>lt=&lt;-
 m2=1
 m1=0..*</panel_attributes>
-    <additional_attributes>100.0;10.0;10.0;10.0</additional_attributes>
+    <additional_attributes>110.0;10.0;10.0;10.0</additional_attributes>
   </element>
   <element>
     <id>UMLNote</id>

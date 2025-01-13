@@ -201,6 +201,7 @@ Receive()
 Stop()
 GetBestContinuation()
 *GetResultingFen()*
+*getBestMove()*
 </panel_attributes>
     <additional_attributes/>
   </element>
@@ -429,8 +430,8 @@ layer=-1</panel_attributes>
 *m_playAgainstEngine: bool*
 *m_botColour: int*
 *m_botDepth: int*
+*m_bestMove: string*
 --
-*getBestMove()*
 *botMove()*</panel_attributes>
     <additional_attributes/>
   </element>
