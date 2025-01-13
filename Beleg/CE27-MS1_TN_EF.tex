@@ -266,7 +266,7 @@ void Application::botMove()
 			   	\label{sec:ex5}
 			   	
 			\end{figure}
-		
+		\newpage
 		\subsection{Zustandsmodell}
 		
 		Im Zustandsmodell (siehe \ref{sec:ex57})  sind die veränderten bzw. neu hinzugefügten Zustände und Variablen fett gedruckt gekennzeichnet. Allgemein gab es nur zwei Hauptveränderungen, und zwar die Promotion bzw. Bauernumwandlung und das Spielen gegen die Engine. Der neue Zustand \texttt{LegalMove} prüft, ob es eine Bauernumwandlung gab oder nicht. Wenn nicht, dann verläuft der Zustand wie vorher gewohnt zum Zustand  \texttt{CheckEvent}. Wenn eine Bauernumwandlung stattfindet, dann geht es in den Zustand \texttt{SelectPiece}, wo geschaut wird, ob eine Figur zur Umwandlung ausgewählt wurde. Wenn keine Figur ausgewählt wurde, indem man auf keine Figur klickt, dann geht es direkt zum \texttt{Idle2}-Zustand zurück und der Zug wird nicht ausgeführt. Wenn eine Figur jedoch ausgewählt wurde, dann wird in der Variable \texttt{promotionPiece} die ausgewählte Figur gespeichert und es geht in den Zustand \texttt{ExchangePawn}, wo der Bauer umgewandelt wird. Danach geht es wie gewohnt in den Zustand \texttt{CheckEvent}. Wenn als Event \texttt{PressedPlayAgainstEngine} ausgelöst wird, dann setzt sich die Variable \texttt{playAgainstEngine} auf \texttt{true}. Wenn nun der Spieler seinen Zug gemacht hat, geht es von \texttt{Idle2} in den Zustand \texttt{EngineMove}, wo der Zug der Engine ausgeführt wird. 
@@ -278,7 +278,7 @@ void Application::botMove()
 			\label{sec:ex57}
 			
 		\end{figure}
-		
+		\newpage
 		\subsection{Designmodell}
 			OLD:\\
 			In diesem Modell mussten die meisten Änderungen durchgeführt werden, da es von allen Modellen dem Code am ehesten ähnelt. In der klasse Application kommen zwei Funktionen hinzu. FlipBoard ist verantwortlich für die Rotation des Spielbretts. performMove wurde hinzugefügt um ständig wiederauftretende Aufrufe von Funktionen beim Ziehen einer Figur zusammenzufassen. Darunter fallen Funktionen wie bspw. das Wechseln des ablaufenden Timers, das Speichern der Aufstellung im Verlauf, sowie das Aktualisieren der Engine und des Rotationszustands im Falle automatischer Rotation. Die Schachuhr wurde in diesem Modell als abstrakte Klasse modelliert mit zwei membervariablen, die jeweils die verbleibende Zeit für Schwarz und weiß speichern, sowie einer Funktion, die je nach dem welcher Spieler am Zug ist den entsprechenden Timer aktualiseirt. Die Klasse wurde hier abstrakt gemacht, da keine tatsächliche Instanz von ihr erstellt werden kann. Sie ist im Grunde bestandteil der Klasse Application wurde jedoch zu übersichtszwecken als separate Klasse modelliert. Gleiches gilt für die Klasse Bot. Weiterhin vefügt die Klasse über die Variablen m\_playAgaintsEngine, m\_botColour und m\_botDepth. Erstere hält fest ob der Spieler generell überhaupt gegen den Computer spielt. m\_botColour informiert darüber, ob der Bot als Spieler der schwarzen Figuren oder als Spieler der weißen Figuren agiert. Letzterer legt die Stärke des Bots bzw. seine Tiefe, also wie viele Züge er im Voraus bedenkt, fest. Eine weitere memberFunktion ist getBestMove. Sie berechnet den Bestmöglichen Zug. Durch die gerichtete Assoziation zu Engine kann diese Funktion die Ergebnisse der Engine Auswerten und daraus den besten Zug bestimmen. Die Multiplizitäten zwischne Bot und Application bzw zwischen Timer und Application gestalten sich recht einfach, da es lediglich eine Instanz einer Application gibt. Es gibt zu keinem Zeitpunkt zwei Bots, die Spielen. Ebenso gibt es nicht mehrere Timer. Die Engine-Klasse erhält eine weitere memberFunktionen: getResultingFen. Sie gibt den Spielbrettaufbau, nach durchführung des besten Moves, kodiert in der FEN-Notation zurück. Hier gelten die Multiplizitäten 1 zu 0..1, sowohl zwischen Bot und Application als auch zwischen Engine und Application. Es gibt in jeden Fall genau eine Instanz der Klasse Application. Der Nutzer kann entscheiden ob er gegen eine Engine spielt oder ob er sie nur nebenher laufen lässt. Der Nutzer kann auch gar keine Engine laden. Es gibt immer nur maximal eine Aktive Engine (daher 0..1) und maximal einen Bot der im Spiel aktiv ist (daher 0..1). 
@@ -296,10 +296,13 @@ void Application::botMove()
 				
 			\end{figure}
 		
-	
+	\newpage
 	\section{Fazit}
-
+	
+    Das Fazit befasst sich mit den Herausforderungen und den gesammelten Erfahrungen im Verlauf der Bearbeitung des Projekts. \\
+    Die erste Herausforderung fing schon beim Builden des Programms an, da es lauter Fehlermeldungen gab oder immer abstürzte. Da wir uns in der Zeit noch nicht wirklich mit dem Code auseinandergesetzt haben, haben wir uns dafür entschieden, eine ältere Version des Codes zu nehmen. Diese Version hatte zwar auch Fehlermeldungen, jedoch deutlich weniger, weshalb alle Fehler noch behoben werden konnten und das Spiel dadurch gestartet werden konnte. Nachdem alles funktionierte, haben wir angefangen uns mit dem Code zu auseinanderzusetzen. Es war anfangs schwer, den Überblick über den ganzen Quellcode zu haben, da der Entwickler keinen großen Wert auf die Lesbarkeit bzw. die Dokumentation des Quellcodes setzte. Es war zwar etwas aufwendig, den Quellcode selbst zu kommentieren und zu verstehen, aber dadurch hatte man eigentlich auch einen guten Überblick über den Code bekommen. Der Grund wieso wir uns trotzdem für diese Software entschieden haben war, dass das Programm sehr viele Verbesserungsmöglichkeiten hatte. Dadurch hatten wir weniger Probleme gehabt, nach Ideen 
     
+    Im weiteren Verlauf haben wir uns auch mit der Modellierung des Quellcodes schwer getan, da es schwer zu schauen war, nur das relevante herauszufiltern und darzustellen. Es war jedoch ziemlich hilfreich, Meilensteine zu haben, um die Modelle nochmal verändern zu können. 
     
 	\newpage
 	\section{Quellen}

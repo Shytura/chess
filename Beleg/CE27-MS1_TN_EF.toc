@@ -13,7 +13,7 @@
 \contentsline {section}{\numberline {6}Abgeänderte Modelle}{16}{section.6}%
 \contentsline {subsection}{\numberline {6.1}Use-Case-Modell}{16}{subsection.6.1}%
 \contentsline {subsection}{\numberline {6.2}Domänenmodell}{18}{subsection.6.2}%
-\contentsline {subsection}{\numberline {6.3}Zustandsmodell}{19}{subsection.6.3}%
-\contentsline {subsection}{\numberline {6.4}Designmodell}{19}{subsection.6.4}%
-\contentsline {section}{\numberline {7}Fazit}{23}{section.7}%
-\contentsline {section}{\numberline {8}Quellen}{25}{section.8}%
+\contentsline {subsection}{\numberline {6.3}Zustandsmodell}{21}{subsection.6.3}%
+\contentsline {subsection}{\numberline {6.4}Designmodell}{23}{subsection.6.4}%
+\contentsline {section}{\numberline {7}Fazit}{26}{section.7}%
+\contentsline {section}{\numberline {8}Quellen}{27}{section.8}%
