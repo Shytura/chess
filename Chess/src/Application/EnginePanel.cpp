@@ -179,9 +179,14 @@ void Application::RenderEnginePanel(bool* show) {
                 const char* text = (m_Board.GetPlayerTurn() == White) ? "Score: M%i" : "Score: -M%i";
                 if(m_botDepth <= 0) ImGui::Text(text, m_BestContinuation.Score);
             }
-            ImGui::Text("%s", m_BestContinuationAlgebraicMoves.c_str());
-            if (ImGui::Button("Copy to clipboard"))
-                ImGui::SetClipboardText(m_BestContinuationAlgebraicMoves.c_str());
+            
+            if(m_botDepth <= 0){
+                ImGui::Text("%s", m_BestContinuationAlgebraicMoves.c_str());
+                if (ImGui::Button("Copy to clipboard"))
+                    ImGui::SetClipboardText(m_BestContinuationAlgebraicMoves.c_str());
+
+            }
+            
         }
     }
 
@@ -213,7 +218,7 @@ void Application::OnEngineUpdate(const Engine::BestContinuation& bestContinuatio
 
     std::ostringstream continuationText;
     for (LongAlgebraicMove m : m_BestContinuation.Continuation)
-        if(m_botDepth <= 0)continuationText << m.ToString() <<  " ";  
+        continuationText << m.ToString() <<  " ";  
 
     m_BestContinuationAlgebraicMoves = continuationText.str();
 }

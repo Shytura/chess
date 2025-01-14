@@ -168,6 +168,8 @@ private:
      * @brief Checks for checkmate and sends a popup if someone wins.
      */
     void Mate();
+
+    void Stalemate();
     /**
      * @brief Retrieves the sprite associated with a given chess piece.
      * 
@@ -288,6 +290,8 @@ private:
     bool m_playAgainstEngine = false;
 
     bool m_mate = false;
+
+    bool m_staleMate = false;
 
     bool rotate = false;
 

@@ -124,6 +124,8 @@ void Application::Mate() {
             if (ImGui::Button("OK")) {
                 ImGui::CloseCurrentPopup();
                 m_mate = false;
+                m_WhiteTimeLeft = std::chrono::minutes(10);
+                m_BlackTimeLeft = std::chrono::minutes(10);
             }
             ImGui::EndPopup();
         }
@@ -135,10 +137,26 @@ void Application::Mate() {
             if (ImGui::Button("OK")) {
                 ImGui::CloseCurrentPopup();
                 m_mate = false;
+                m_WhiteTimeLeft = std::chrono::minutes(10);
+                m_BlackTimeLeft = std::chrono::minutes(10);
             }
             ImGui::EndPopup();
         }
     }    
+}
+
+void Application::Stalemate() {
+    ImGui::OpenPopup("Stalemate!");
+    if (ImGui::IsPopupOpen("Stalemate!")) {
+        ImGui::SetNextWindowSize(ImVec2(300, 150));
+        if (ImGui::BeginPopupModal("Stalemate!", NULL, 2)) {
+            if (ImGui::Button("OK")) {
+                ImGui::CloseCurrentPopup();
+                m_staleMate = false;
+            }
+            ImGui::EndPopup();
+        }
+    }
 }
 
 void Application::Run() {
@@ -395,6 +413,9 @@ void Application::RenderImGui() {
             m_BlackTimeLeft = std::chrono::minutes(10);
             if (m_RunningEngine)
                 m_RunningEngine->SetPosition(m_BoardFEN,0);
+            m_BoardFENprev.clear();
+            m_BoardFENprev.push_back(m_BoardFEN);
+            m_BoardFENidx = 0;
         }
 
         ImGui::End(); //Pops window from stack
@@ -522,6 +543,7 @@ void Application::performMove(Square start, Square destinaton, PieceType promoti
     
     AlgebraicMove moveResult =  m_Board.Move({ start, destinaton, promotion });//move piece
     m_mate = (moveResult.Flags >> 7) & 1; //extracst bit that tells if move made a check mate
+    m_staleMate = (moveResult.Flags >> 8) & 1;
     m_BoardFEN = m_Board.ToFEN();
 
     if(m_BoardFENprev.size() != m_BoardFENidx) m_BoardFENprev.resize(m_BoardFENidx+1); 

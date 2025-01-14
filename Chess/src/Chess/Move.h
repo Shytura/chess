@@ -161,10 +161,10 @@ inline std::ostream& operator<<(std::ostream& os, LongAlgebraicMove m) {
     return os;
 }
 
-using MoveFlags = uint8_t;
+using MoveFlags = uint16_t;
 
 namespace MoveFlag {
-    enum : uint8_t {
+    enum : uint16_t {
         // To check for promotion, & with 0b111
         IsPromoting   = 0b111,
         // These numbers match the PieceType enum
@@ -179,6 +179,7 @@ namespace MoveFlag {
         Capture = 1 << 5,
         Check = 1 << 6,
         Checkmate = 1 << 7,
+        Stalemate = 1 << 8, 
     };
 }
 

@@ -121,7 +121,9 @@ void Board::FromFEN(const std::string& fen) {
     fenParser.Next(enPassantSquare);//next part of the string stores the en passant square 
     if (enPassantSquare != "-")
         m_EnPassantSquare = ToSquare(enPassantSquare[0], enPassantSquare[1]);
-
+    else {
+        m_EnPassantSquare = 0;
+    }
     fenParser.Next(m_HalfMoves);//next part of the string stores the half moves
     fenParser.Next(m_FullMoves);//next part of the string stores the full moves
 }
@@ -204,7 +206,7 @@ AlgebraicMove Board::Move(LongAlgebraicMove m) {
     bool pawnMove = false;
     bool capture = m_Board[m.DestinationSquare] != Piece::None; //find out if destination field is occupied and therefore a capture takes place
     Square newEnPassantSquare = 0;
-    uint8_t moveFlags = 0; 
+    uint16_t moveFlags = 0; 
 
     if (pieceType == King) {
         int direction = m.DestinationSquare - m.SourceSquare;  // Kingside or queenside: positive is kingside, negative queen side
@@ -315,10 +317,12 @@ AlgebraicMove Board::Move(LongAlgebraicMove m) {
     // If the current move places the opponent in check
     bool isCheck = m_PieceBitBoards[King] & m_ColourBitBoards[m_PlayerTurn] & ControlledSquares(colour);
     bool isMate = !HasLegalMoves(m_PlayerTurn) && isCheck;
+    bool isStaleMate = !HasLegalMoves(m_PlayerTurn) && !isCheck;
     
     moveFlags |= MoveFlag::Check * isCheck;
     moveFlags |= MoveFlag::Checkmate * isMate;
     moveFlags |= MoveFlag::Capture * capture;
+    moveFlags |= MoveFlag::Stalemate * isStaleMate;
 
     return { pieceType, m.DestinationSquare, specifier, moveFlags };
 }
