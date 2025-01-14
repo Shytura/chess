@@ -143,22 +143,6 @@ void Application::RenderBoard() {
         int y = RankOf(m_PromotionSquare);
         std::shared_ptr<SubTexture> promotionOptionsBlack[4] = {GetChessSprite(BlackQueen), GetChessSprite(BlackKnight), GetChessSprite(BlackRook), GetChessSprite(BlackBishop)};
         std::shared_ptr<SubTexture> promotionOptionsWhite[4] = {GetChessSprite(WhiteQueen), GetChessSprite(WhiteKnight), GetChessSprite(WhiteRook), GetChessSprite(WhiteBishop)};
-        if(y == 0){
-            for(int y=0; y<4; y++){
-                glm::vec3 optionCoord = { -3.5f + x, -3.5f + y, 0.0f };
-                if(true) optionCoord *= -1;
-                
-                Renderer::DrawRect(optionCoord, { 1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f, 1.0f });
-                Renderer::DrawRect(optionCoord, { 1.0f, 1.0f }, promotionOptionsBlack[y]);
-            }
-        }else{
-            for(int y=0; y<4; y++){
-                glm::vec3 optionCoord = { -3.5f + x, 3.5f  - y, 0.0f };
-                if(true) optionCoord *=-1;
-                Renderer::DrawRect(optionCoord, { 1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f, 1.0f });
-                Renderer::DrawRect(optionCoord, { 1.0f, 1.0f }, promotionOptionsWhite[y]);
-            }
-        }
 
         for(int option=0; option<4; option++){
             glm::vec3 optionCoord = { -3.5f + x, -3.5f + option, 0.0f };
