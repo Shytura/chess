@@ -64,8 +64,10 @@ public:
     void SetUpdateCallback(const std::function<void(const BestContinuation&)>& callback) { m_UpdateCallback = callback; }
 
     std::exception_ptr GetThreadException() const { return m_ThreadException; }
+
+    std::string m_BestMove = "";
 private:
-    std::string m_Name, m_Author, m_BestMove;
+    std::string m_Name, m_Author;
     std::vector<Option*> m_Options;
     
     mutable std::mutex m_StateMutex; 

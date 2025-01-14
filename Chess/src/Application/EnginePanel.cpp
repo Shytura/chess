@@ -15,10 +15,15 @@ void Application::RenderEnginePanel(bool* show) {
 
     static auto s_SelectedEngine = m_Engines.end();
 
+    if(!m_RunningEngine) s_SelectedEngine = m_Engines.end();
+
     if (s_SelectedEngine == m_Engines.end()) {
         if (ImGui::Button("Create engine")) {
             ImGui::OpenPopup("Create engine");
         }
+        ImGui::SameLine();
+        if (m_gameStarted && !m_Engines.empty()) ImGui::Text("To play against engine cancel database game.\n");
+        
 
         // Always centre this window when appearing
         ImVec2 centre = ImGui::GetMainViewport()->GetCentre();
@@ -93,6 +98,17 @@ void Application::RenderEnginePanel(bool* show) {
                 ImGui::PopID();
             }
 
+            
+            if(!m_gameStarted){
+                ImGui::SameLine();
+                if (ImGui::Button("Play against engine")) {
+                    ImGui::OpenPopup("playBot");
+                    m_botDepth = 1;
+                    
+                }
+            }
+           
+            ImGui::SameLine();
             if (ImGui::Button("Delete engine")) {
                 it = m_Engines.erase(it);
                 s_SelectedEngine = m_Engines.end();
@@ -100,13 +116,11 @@ void Application::RenderEnginePanel(bool* show) {
             else {
                 ++it;
             }
+            
         }
         //play against engine menue
-        if (!m_Engines.empty()) {
-            if (ImGui::Button("Play against engine")) {
-                ImGui::OpenPopup("playBot");
-                m_botDepth = 1;
-            }
+        if (true) {
+            
             if (ImGui::BeginPopupModal("playBot", nullptr, ImGuiWindowFlags_None)) {
 
                 ImGui::Text("Select your color:");
@@ -120,28 +134,27 @@ void Application::RenderEnginePanel(bool* show) {
 
                 if (ImGui::Button("Start Game", ImVec2(120, 0))) {
                     if (s_SelectedEngine == m_Engines.end()) {
-                try {
-                    m_botDepth = 1;
-                    auto& selectedEngine = *m_Engines.begin(); 
-                    const std::string& path = selectedEngine.second.string();
+                        try {
+                            auto& selectedEngine = *m_Engines.begin(); 
+                            const std::string& path = selectedEngine.second.string();
 
-                    m_Board.Reset();  // Reset FEN string
-                    m_BoardFEN = Board::StartFen;
-                    if(m_botColour == 0) rotate = true;
-                    
-                    m_RunningEngine = Engine::Create(path);
-                    m_RunningEngine->SetUpdateCallback([this](const Engine::BestContinuation& c) { OnEngineUpdate(c); });
-                    m_RunningEngine->Init();
-                    m_RunningEngine->SetPosition(m_BoardFEN,m_botDepth);
-                    s_SelectedEngine = m_Engines.begin(); 
-                }
-                catch (EngineCreationFailure&) {
-                    ImGui::OpenPopup("Failed to create engine");
-                }
-                catch (EngineNotReady&) {
-                    ImGui::OpenPopup("Engine not ready");
-                }
-            }
+                            m_Board.Reset();  // Reset FEN string
+                            m_BoardFEN = Board::StartFen;
+                            if(m_botColour == 0) rotate = true;
+                            
+                            m_RunningEngine = Engine::Create(path);
+                            m_RunningEngine->SetUpdateCallback([this](const Engine::BestContinuation& c) { OnEngineUpdate(c); });
+                            m_RunningEngine->Init();
+                            if(m_botColour == 0) m_RunningEngine->SetPosition(m_BoardFEN,m_botDepth);
+                            s_SelectedEngine = m_Engines.begin(); 
+                        }
+                        catch (EngineCreationFailure&) {
+                            ImGui::OpenPopup("Failed to create engine");
+                        }
+                        catch (EngineNotReady&) {
+                            ImGui::OpenPopup("Engine not ready");
+                        }
+                    }
                     m_playAgainstEngine = true;
                     ImGui::CloseCurrentPopup();
                 }

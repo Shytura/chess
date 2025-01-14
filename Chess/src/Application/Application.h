@@ -297,6 +297,8 @@ private:
 
     bool lockRotate = true;
 
+    bool m_gameStarted = false;
+
     /**
      * @brief Represents the chess board used in the application.
      * 

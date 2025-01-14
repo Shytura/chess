@@ -325,7 +325,8 @@ void Application::RenderImGui() {
     static bool s_ShowEngineWindow = true;   // Boolean flag to show/hide the engine window
     static bool s_ShowGameControlWindow = true; 
     static bool s_ShowDatabaseWindow = true;
-    if(m_playAgainstEngine) s_ShowGameControlWindow = false;
+    if(m_playAgainstEngine || m_gameStarted) s_ShowGameControlWindow = false;
+    
 
     {
         // Fullscreen stuff
@@ -416,6 +417,17 @@ void Application::RenderImGui() {
             m_BoardFENprev.clear();
             m_BoardFENprev.push_back(m_BoardFEN);
             m_BoardFENidx = 0;
+            m_gameStarted = false;
+
+
+
+            if (m_RunningEngine) {
+                m_RunningEngine->Stop();
+                m_RunningEngine.reset();
+                m_RunningEngine = nullptr;
+            } 
+            //s_SelectedEngine = m_Engines.end();
+            m_playAgainstEngine = false;
         }
 
         ImGui::End(); //Pops window from stack
@@ -444,7 +456,7 @@ void Application::OnKeyPressed(int32_t key, int32_t scancode, int32_t action, in
 }
 
 void Application::OnMouseButton(int32_t button, int32_t action, int32_t mods) {
-    if (button == GLFW_MOUSE_BUTTON_LEFT) {//left mouse button event
+    if (button == GLFW_MOUSE_BUTTON_LEFT && !(m_Board.GetPlayerTurn() == m_botColour && m_playAgainstEngine)) {//left mouse button event
         glm::vec2& point = m_BoardMousePosition;
         if (point.x > -4 && point.x < 4 && point.y > -4 && point.y < 4) {
             Square file = (Square)(point.x + 4.0f); 
@@ -525,13 +537,16 @@ void Application::UpdateClock() {
 void Application::botMove() {
     Colour playerTurn = m_Board.GetPlayerTurn();
     if (playerTurn == m_botColour ) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(1000)); //denkzeit
-        std::string bestMove = m_RunningEngine->GetBestMove(); //bestmove
-
-        if (!bestMove.empty()) {
-            m_BoardFEN = m_RunningEngine->GetResultingFen(m_BoardFEN, bestMove); //bestmove on FEN
+        //; //denkzeit
+        //std::string bestMove = m_RunningEngine->GetBestMove(); //bestmove
+        if(m_RunningEngine->m_BestMove != ""){
+            //std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            m_BoardFEN = m_RunningEngine->GetResultingFen(m_BoardFEN, m_RunningEngine->m_BestMove); //bestmove on FEN
             m_Board.FromFEN(m_BoardFEN); //on board
-        }   
+            m_RunningEngine->m_BestMove = "";
+        }
+        
+        
     }
 }
 

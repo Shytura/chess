@@ -88,14 +88,14 @@ std::vector<std::string> g_List1 = { //not very stylish but simple
     "5rk1/1p1P2R1/n2B1pbp/1q1P4/p7/P3Q1PP/1Pr2PBK/3R4 b - - 0 39"};
 
 void Application::RenderDatabasePanel(bool *show) {
-    static bool gameStarted = false;
+    //static bool gameStarted = false;
 
     if (!*show)
         return;
 
     ImGui::Begin("Database", show); //big database
 
-    if (!gameStarted) {
+    if (!m_gameStarted) {
 
         if (ImGui::Button("List 1")) {
             m_BoardFENprev.clear();
@@ -103,7 +103,17 @@ void Application::RenderDatabasePanel(bool *show) {
             m_Board.Reset();
             m_BoardFEN = Board::StartFen;
             m_BoardFENprev = g_List1;
-            gameStarted = true;
+            m_gameStarted = true;
+
+
+            if (m_RunningEngine) {
+                m_RunningEngine->Stop();
+                m_RunningEngine.reset();
+                m_RunningEngine = nullptr;
+            } 
+            //s_SelectedEngine = m_Engines.end();
+            m_playAgainstEngine = false;
+
         }
         if (ImGui::IsItemHovered()) {
             ImGui::BeginTooltip();
@@ -122,9 +132,11 @@ void Application::RenderDatabasePanel(bool *show) {
             ImGui::TableNextColumn();
             if (ImGui::Button("<-")) {
                 if (m_BoardFENidx > 0) {
-                    m_Board.FromFEN(m_BoardFENprev[m_BoardFENidx - 1]);
+                    std::string prevFEN = m_BoardFENprev[m_BoardFENidx-1];
+                    m_Board.FromFEN(prevFEN);
+                    m_BoardFEN = prevFEN;
                     if (m_RunningEngine)
-                        m_RunningEngine->SetPosition(m_BoardFENprev[m_BoardFENidx - 1], 0);
+                        m_RunningEngine->SetPosition(prevFEN, 0);
                     m_BoardFENidx -= 1;
                 }
             }
@@ -152,7 +164,7 @@ void Application::RenderDatabasePanel(bool *show) {
         ImGui::Separator();
         ImGui::TableNextColumn();
         if (ImGui::Button("Cancel")) {
-            gameStarted = false;
+            m_gameStarted = false;
         }
     }
     ImGui::End();
