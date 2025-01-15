@@ -140,7 +140,8 @@ void Application::RenderEnginePanel(bool* show) {
 
                             m_Board.Reset();  // Reset FEN string
                             m_BoardFEN = Board::StartFen;
-                            if(m_botColour == 0) rotate = true;
+                            rotate = (m_botColour == 0) ? true : false;
+                    
                             
                             m_RunningEngine = Engine::Create(path);
                             m_RunningEngine->SetUpdateCallback([this](const Engine::BestContinuation& c) { OnEngineUpdate(c); });

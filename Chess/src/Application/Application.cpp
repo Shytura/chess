@@ -540,7 +540,8 @@ void Application::botMove() {
         //; //denkzeit
         //std::string bestMove = m_RunningEngine->GetBestMove(); //bestmove
         if(m_RunningEngine->m_BestMove != ""){
-            //std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+            
             m_BoardFEN = m_RunningEngine->GetResultingFen(m_BoardFEN, m_RunningEngine->m_BestMove); //bestmove on FEN
             m_Board.FromFEN(m_BoardFEN); //on board
             m_RunningEngine->m_BestMove = "";

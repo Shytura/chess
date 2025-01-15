@@ -104,6 +104,7 @@ void Application::RenderDatabasePanel(bool *show) {
             m_BoardFEN = Board::StartFen;
             m_BoardFENprev = g_List1;
             m_gameStarted = true;
+            m_KingCheck = 0;
 
 
             if (m_RunningEngine) {

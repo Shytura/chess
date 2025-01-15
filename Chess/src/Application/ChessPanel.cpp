@@ -188,10 +188,13 @@ void Application::RenderChessPanel() {
     ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, { 400.f, 400.f });  //Floating window minimum size is 400 x 400 TODO:Fix Not Working
 
     ImGui::Begin("Chessboard"); //Push window to stack with name Chessboard
-  
+    
+    
+
     RenderBoard();
     
-    
+    if(m_mate) Mate();
+    if(m_staleMate) Stalemate();
 
     // Get the position of the viewport relative to the panel position
     // (The tab bar pushes it down)
