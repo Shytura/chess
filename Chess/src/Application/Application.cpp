@@ -166,6 +166,7 @@ void Application::Run() {
     ImGuiIO &io = ImGui::GetIO();
     //io.IniFilename = "/home/et/Dokumente/Uni/Semester 4/Sof".string().c_str();
     
+    //////////////// WINDOW CONFIGURATION //////////////////
     std::string filePath = __FILE__;
 
     #ifdef _WIN32
@@ -191,6 +192,7 @@ void Application::Run() {
    
     fprintf(stdout, "%s", iniPath.c_str());
     ImGui::LoadIniSettingsFromDisk(iniPath.c_str());
+    ///////////////////////////////////////////////////////
 
     while (m_Running) {
         // Start the Dear ImGui frame
