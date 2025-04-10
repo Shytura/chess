@@ -1,0 +1,87 @@
+#include "WindowManager.h"
+#include <GLFW/glfw3.h>
+#include <iostream>
+#include <glad/glad.h>
+
+
+
+WindowManager::WindowManager(uint32_t width, uint32_t height, const std::string& title) 
+    : m_Properties{width, height, title} {
+ 
+
+    // GLFW initialisieren
+    if (!glfwInit()) {
+        std::cerr << "Failed to initialize GLFW" << std::endl;
+        return;
+    }
+    
+    /*glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 5);
+    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);*/
+    
+    m_Window = glfwCreateWindow(width, height, title.c_str(), nullptr, nullptr);
+    if (!m_Window) {
+        std::cerr << "Failed to create GLFW window" << std::endl;
+        glfwTerminate();
+        return;
+    }
+    
+    glfwMakeContextCurrent(m_Window);
+    glfwSwapInterval(1); // V-Sync aktivieren
+    
+    // GLAD laden
+    if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
+        std::cerr << "Failed to initialize GLAD" << std::endl;
+        return;
+    }
+    
+    // GLFW Callbacks einrichten
+    glfwSetWindowUserPointer(m_Window, this); 
+    
+    glfwSetWindowSizeCallback(m_Window, [](GLFWwindow* window, int width, int height) {
+        WindowManager* manager = static_cast<WindowManager*>(glfwGetWindowUserPointer(window));
+        manager->m_Properties.Width = width;
+        manager->m_Properties.Height = height;
+        //glViewport(0, 0, width, height);
+        
+        // Callback aufrufen, falls gesetzt
+        /*if (manager->m_ResizeCallback) {
+            manager->m_ResizeCallback(width, height);
+        }*/
+    });
+
+    glfwSetKeyCallback(m_Window, [](GLFWwindow* window, int key, int scancode, int action, int mods)
+    {
+        if (key == GLFW_KEY_ESCAPE) {
+            WindowManager* manager = static_cast<WindowManager*>(glfwGetWindowUserPointer(window));
+            manager->ShouldClose();
+        }
+    });
+
+    glfwSetMouseButtonCallback(m_Window, [](GLFWwindow* window, int button, int action, int mods)
+    {
+        
+    });
+
+
+}
+
+WindowManager::~WindowManager() {
+    if (m_Window) {
+        glfwDestroyWindow(m_Window);
+    }
+    glfwTerminate();
+}
+
+bool WindowManager::ShouldClose() const {
+    return glfwWindowShouldClose(m_Window);
+}
+
+void WindowManager::SwapBuffers() {
+    glfwSwapBuffers(m_Window);
+}
+
+void WindowManager::PollEvents() {
+    glfwPollEvents();
+}
+

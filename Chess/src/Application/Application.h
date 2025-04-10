@@ -13,6 +13,11 @@
 #include <imgui.h>
 
 #include <chrono>
+
+#include "WindowManager.h"
+#include "GameStateManager.h"
+#include "UIManager.h"
+#include "ClockManager.h"
 struct GLFWwindow;
 
 
@@ -299,6 +304,8 @@ private:
 
     bool m_gameStarted = false;
 
+    std::chrono::_V2::system_clock::time_point lastFrame;
+
     /**
      * @brief Represents the chess board used in the application.
      * 
@@ -441,4 +448,10 @@ private:
     std::chrono::time_point<std::chrono::high_resolution_clock> m_BlackStartTime;
     std::chrono::milliseconds m_WhiteTimeLeft;
     std::chrono::milliseconds m_BlackTimeLeft;
+
+
+    WindowManager m_WindowManager;
+    GameStateManager m_GameState;
+    UIManager m_UI;
+    ClockManager m_Clock;
 };

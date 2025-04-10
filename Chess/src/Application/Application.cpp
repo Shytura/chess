@@ -19,6 +19,11 @@
 #include <unistd.h>
 #include <libgen.h>
 
+#include "WindowManager.h"
+#include "UIManager.h"
+#include "GameStateManager.h"
+#include "ClockManager.h"
+
 #define DELAYFRAMES 10 //fixes the problem depth = maxdepth
 #define GetCentre GetCenter
 
@@ -27,12 +32,19 @@
 
 Application* Application::s_Instance = nullptr; 
 
-Application::Application(uint32_t width, uint32_t height, const std::string& name)
-    : m_WindowProperties{ width, height, name }, m_ChessViewportSize(width, height) {
+Application::Application(uint32_t width, uint32_t height, const std::string& name){
+    m_WindowManager = WindowManager(width,height,name);
+    m_GameState = GameStateManager();
+    m_UI = UIManager(&m_WindowManager);
+    m_Clock = ClockManager();
+    //m_ChessViewportSize = m_ChessViewportSize(width, height)
+
     if (!s_Instance)
         s_Instance = this;//apply this instance as singelton instance if there is no other instance present
 
-    if (!glfwInit()) {
+    
+
+    /*if (!glfwInit()) {
         std::cout << "Could not initialize GLFW!\n"; //Failed to init GLFW
         return;
     }
@@ -49,63 +61,50 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
         return;
     }
 
-    // Make the window's context current
+    
     glfwMakeContextCurrent(m_Window);
-
-    // Enable vsync
     glfwSwapInterval(1);
     
-    // Set the window close callback
     glfwSetWindowCloseCallback(m_Window, [](GLFWwindow* window)
     {
-        Get().OnWindowClose(); // Call OnWindowClose when the window is closed
+        Get().OnWindowClose();
     });
 
-    // Set the window resize callback
     glfwSetWindowSizeCallback(m_Window, [](GLFWwindow* window, int width, int height)
     {
         Get().OnWindowResize(width, height); // Call OnWindowResize when the window is resized
     });
 
-    // Set the key press callback
     glfwSetKeyCallback(m_Window, [](GLFWwindow* window, int key, int scancode, int action, int mods)
     {
         Get().OnKeyPressed(key, scancode, action, mods); // Call OnKeyPressed when a key is pressed
     });
 
-    // Set the mouse button callback
     glfwSetMouseButtonCallback(m_Window, [](GLFWwindow* window, int button, int action, int mods)
     {
         Get().OnMouseButton(button, action, mods); // Call OnMouseButton when a mouse button is pressed
     });
-
-    // Load OpenGL functions using the GLFW loader
-    gladLoadGLLoader((GLADloadproc)glfwGetProcAddress);
-
+    
+    gladLoadGLLoader((GLADloadproc)glfwGetProcAddress); // Load OpenGL functions using the GLFW loader
+    
 #if _DEBUG
     // Initialize the debug context if in debug mode
     DebugContext::Init();
 #endif
-
-    // Setup ImGui context
+    
     IMGUI_CHECKVERSION();
-    ImGui::CreateContext();
-
-    // Setup Platform/Renderer backends
-    ImGui_ImplGlfw_InitForOpenGL(m_Window, true); // Initialize ImGui for GLFW
-    ImGui_ImplOpenGL3_Init("#version 450"); // Initialize ImGui for OpenGL 3
+    ImGui::CreateContext(); // Setup ImGui context
+    ImGui_ImplGlfw_InitForOpenGL(m_Window, true); // Initialize ImGui for GLFW backend (window management, evnets)
+    ImGui_ImplOpenGL3_Init("#version 450"); // Initialize ImGui for OpenGL 3 backend (raw rendering layer)
+    */
 }
 
 Application::~Application() {
-    // Shutdown ImGui OpenGL3 backend
-    ImGui_ImplOpenGL3_Shutdown();
-    // Shutdown ImGui GLFW backend
-    ImGui_ImplGlfw_Shutdown();
-    // Destroy ImGui context
-    ImGui::DestroyContext();
-
-    // Terminate GLFW
-    glfwTerminate();
+    s_Instance = nullptr;
+    /*ImGui_ImplOpenGL3_Shutdown(); // Shutdown ImGui OpenGL3 backend
+    ImGui_ImplGlfw_Shutdown(); // Shutdown ImGui GLFW backend
+    ImGui::DestroyContext(); // Destroy ImGui context
+    glfwTerminate(); // Terminate GLFW*/
 }
 
 void Application::Mate() {
@@ -160,15 +159,19 @@ void Application::Stalemate() {
 }
 
 void Application::Run() {
-    m_Running = true; // Set the running flag to true
-
-    Init(); // Initialize the application
+    //m_Running = true;
+    Init();
     ImGuiIO &io = ImGui::GetIO();
+<<<<<<< Updated upstream
     //io.IniFilename = "/home/et/Dokumente/Uni/Semester 4/Sof".string().c_str();
     
     //////////////// WINDOW CONFIGURATION //////////////////
     std::string filePath = __FILE__;
+=======
+>>>>>>> Stashed changes
 
+    /////////////////////////////////////// Configuration load ///////////////////////////////////////
+    /*std::string filePath = __FILE__;
     #ifdef _WIN32
         
         std::string programPath = filePath.substr(0, filePath.find_last_of("\\"));
@@ -176,40 +179,57 @@ void Application::Run() {
         programPath = programPath.substr(0, programPath.find_last_of("\\"));
         std::string iniPath = programPath + "\\default.ini";
     #elif defined(_WIN64)
-        
         std::string programPath = filePath.substr(0, filePath.find_last_of("\\"));
         programPath = programPath.substr(0, programPath.find_last_of("\\"));
         programPath = programPath.substr(0, programPath.find_last_of("\\"));
         std::string iniPath = programPath + "\\default.ini";
     #else
-        
         std::string programPath = filePath.substr(0, filePath.find_last_of("/"));
         programPath = programPath.substr(0, programPath.find_last_of("/"));
         programPath = programPath.substr(0, programPath.find_last_of("/"));
         std::string iniPath = programPath + "/default.ini";
     #endif
-    
-   
     fprintf(stdout, "%s", iniPath.c_str());
+<<<<<<< Updated upstream
     ImGui::LoadIniSettingsFromDisk(iniPath.c_str());
     ///////////////////////////////////////////////////////
+=======
+    ImGui::LoadIniSettingsFromDisk(iniPath.c_str());*/
+    /////////////////////////////////////////////////////////////////////////////////////////////
+>>>>>>> Stashed changes
 
-    while (m_Running) {
-        // Start the Dear ImGui frame
-        ImGui_ImplOpenGL3_NewFrame(); // Start a new frame for ImGui with OpenGL3 backend
-        ImGui_ImplGlfw_NewFrame(); // Start a new frame for ImGui with GLFW backend
-        ImGui::NewFrame(); // Start a new ImGui frame
+
+    while (m_Running && !m_WindowManager.ShouldClose()) {
         
-        if(!m_RunningEngine)UpdateClock();
-        RenderImGui(); // Render ImGui components
+        auto now = std::chrono::high_resolution_clock::now();
+        float deltaTime = std::chrono::duration<float>(now - lastFrame).count();
+        lastFrame = now;
 
-        ImGui::Render(); // Render ImGui draw data
-        ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData()); // Render ImGui draw data using OpenGL3
+        m_GameState.Update(deltaTime);
+        m_Clock.Update();
 
-        glfwSwapBuffers(m_Window); // Swap front and back buffers
+        m_UI.RenderFrame(m_GameState,rotate,lockRotate);
 
-        glfwPollEvents(); // Poll for and process events
+        ////////////////////Rendering////////////////////////////////////////////////////
+        //ImGui_ImplOpenGL3_NewFrame(); // prepare OpenGL3 backend for new ImGui Frame
+        //ImGui_ImplGlfw_NewFrame(); //prepare Glfw backend for new ImGui Frame
+        //ImGui::NewFrame(); // Start a new ImGui frame
+        //RenderImGui(); //Create ImGui UI Structure
+        //ImGui::Render(); //Internal "prerendering" of new Frame
+        //ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData()); // Render ImGui draw data using OpenGL3 to backbbuffer
+        
+        m_WindowManager.SwapBuffers();
+        m_WindowManager.PollEvents();
+        
+        //glfwSwapBuffers(m_Window); // Swap front and back buffers
+        //////////////////////////////////////////////////////////////////////////////////////
+        
+        //glfwPollEvents(); // Poll for and process events
 
+        ///////////////////////////////////ENGINE STUFF//////////////////////////////////////
+        
+        
+        /*if(!m_RunningEngine)UpdateClock();
         Colour playerTurn = m_Board.GetPlayerTurn();
         if(m_playAgainstEngine) m_KingCheck = m_Board.GetKingCheck(playerTurn);
         if (m_playAgainstEngine && ( playerTurn == m_botColour )) {
@@ -219,7 +239,8 @@ void Application::Run() {
                 m_IsMovePerformed = 0;  //reset
             }
             m_IsMovePerformed++;
-        }
+        }*/
+        /////////////////////////////////////////////////////////////////////////////////////
     }
 }
 
@@ -232,14 +253,14 @@ void Application::Run() {
  * @param colour The hexadecimal color value (0xRRGGBBAA).
  * @return A glm::vec4 containing the normalized RGBA color components.
  */
-static glm::vec4 HexToColour(uint32_t colour) {
+/*static glm::vec4 HexToColour(uint32_t colour) {
     static constexpr float normalise = 1.0f / 255.0f;
     uint8_t r = (colour & 0xff000000) >> 24;
     uint8_t g = (colour & 0x00ff0000) >> 16;
     uint8_t b = (colour & 0x0000ff00) >> 8;
     uint8_t a = (colour & 0x000000ff);
     return glm::vec4{ r, g, b, a } * normalise;
-}
+}*/
 
 std::shared_ptr<SubTexture> Application::GetChessSprite(Piece p) {
     switch (p) {
@@ -262,26 +283,41 @@ std::shared_ptr<SubTexture> Application::GetChessSprite(Piece p) {
 }
 
 void Application::Init() {
-    Renderer::Init(glm::ortho(-8.0f, 8.0f, -4.5f, 4.5f), Resources::Shaders::VERTEX_SHADER, Resources::Shaders::FRAGMENT_SHADER); // Initialize the renderer with an orthographic projection and shaders
+    //Renderer::Init(glm::ortho(-8.0f, 8.0f, -4.5f, 4.5f), Resources::Shaders::VERTEX_SHADER, Resources::Shaders::FRAGMENT_SHADER); // Initialize the renderer with an orthographic projection and shaders
+    Renderer::Init(
+        glm::ortho(0.0f, (float)m_WindowManager.GetProperties().Width, 0.0f, (float)m_WindowManager.GetProperties().Height),
+        Resources::Shaders::VERTEX_SHADER,
+        Resources::Shaders::FRAGMENT_SHADER
+    );
 
-    ImGuiIO& io = ImGui::GetIO(); (void)io; // Get the ImGui IO object and cast to void to avoid unused variable warning
-    io.ConfigFlags |= ImGuiConfigFlags_DockingEnable; // Enable docking in ImGui
-    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard; // Enable keyboard navigation in ImGui
+    m_WindowManager.SetResizeCallback([](int width, int height) {
+        Renderer::UpdateProjectionMatrix(
+            glm::ortho(0.0f, (float)width, 0.0f, (float)height)
+        );
+    });
 
+    m_UI.Init();
+
+    m_GameState.Init();
+
+    //ImGuiIO& io = ImGui::GetIO(); (void)io; // Get the ImGui IO object and cast to void to avoid unused variable warning
+    //io.ConfigFlags |= ImGuiConfigFlags_DockingEnable; // Enable docking in ImGui
+    //io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard; // Enable keyboard navigation in ImGui
+    /*
     ImFontConfig fontConfig; // Create a font configuration object
     fontConfig.FontDataOwnedByAtlas = false; // Specify that the font data is not owned by the ImGui font atlas
 
     void* font = (void*)Resources::Fonts::Roboto::ROBOTO_REGULAR; // Get a pointer to the Roboto Regular font data
     int32_t fontSize = sizeof(Resources::Fonts::Roboto::ROBOTO_REGULAR); // Get the size of the Roboto Regular font data
     io.FontDefault = io.Fonts->AddFontFromMemoryTTF(font, fontSize, 20.0f, &fontConfig); // Add the font to ImGui and set it as the default font
-
+    */
     // Check if the ImGui settings file exists
-    if (!std::filesystem::exists("imgui.ini"))
+    /*f (!std::filesystem::exists("imgui.ini"))
         // If the settings file does not exist, load default settings from memory
         ImGui::LoadIniSettingsFromMemory(Resources::DEFAULT_IMGUI_INI);
-
-    ImGui::StyleColorsDark(); // Set the ImGui style to a dark theme
-
+    */
+    //ImGui::StyleColorsDark(); // Set the ImGui style to a dark theme
+    /*
     ImGuiStyle& style = ImGui::GetStyle();
     style.WindowMenuButtonPosition = ImGuiDir_None; // Remove the menu button from the window title bar
     style.GrabRounding = 4.0f; // Set the rounding radius for grab corners
@@ -291,75 +327,77 @@ void Application::Init() {
     style.PopupBorderSize = 0.0f; // Set the border size for popups to 0 (no border)
     style.ChildBorderSize = 0.0f; // Set the border size for child windows to 0 (no border)
     style.WindowMinSize = { 200.0f, 200.0f }; // Set the minimum size for windows
+*/
+    //std::shared_ptr<Texture> chessPieces = std::make_shared<Texture>(Resources::Textures::CHESS_PIECES, sizeof(Resources::Textures::CHESS_PIECES)); // Load the chess pieces texture from resources
 
-    std::shared_ptr<Texture> chessPieces = std::make_shared<Texture>(Resources::Textures::CHESS_PIECES, sizeof(Resources::Textures::CHESS_PIECES)); // Load the chess pieces texture from resources
-
-    const float tileSize = (float)chessPieces->GetWidth() / 6.0f; // Calculate the size of each tile in the chess pieces texture
+    /*const float tileSize = (float)chessPieces->GetWidth() / 6.0f; // Calculate the size of each tile in the chess pieces texture
     for (int y = 0; y < 2; y++) // Loop through the rows of the chess pieces texture
         for (int x = 0; x < 6; x++) // Loop through the columns of the chess pieces texture
             m_ChessPieceSprites[y * 6 + x] = std::make_shared<SubTexture>(chessPieces, glm::vec2(x, y), glm::vec2(tileSize)); // Create a subtexture for each chess piece and store it in the array
-
-    m_DarkSquareColour = HexToColour(0x532A00FF); // Set the color for dark squares on the chessboard
+    */
+    /*m_DarkSquareColour = HexToColour(0x532A00FF); // Set the color for dark squares on the chessboard
     m_LightSquareColour = HexToColour(0xFFB160FF); // Set the color for light squares on the chessboard
     m_LegalMoveColour = { 1.0f, 0.0f, 1.0f, 0.5f }; // Set the color for legal move indicators
     m_BackgroundColour = { 0.2f, 0.2f, 0.2f, 1.0f }; // Set the background color for the application
     m_KingCheckColour = { 1.0f, 0.0f, 0.0f, 0.5f }; // Set the check color to red
-
-    m_BoardFEN = Board::StartFen; // Initialize the board FEN string with the starting position
+    */
+    /*m_BoardFEN = Board::StartFen; // Initialize the board FEN string with the starting position
     m_BoardFEN.resize(100); // Resize the FEN string to accommodate up to 100 characters 
     m_BoardFENprev.push_back(m_BoardFEN);
-    m_BoardFENidx = 0;
+    m_BoardFENidx = 0;*/
     
     FramebufferSpecification spec; // Create a framebuffer specification object
-    spec.Width = m_WindowProperties.Width; // Set the width of the framebuffer to the window width
-    spec.Height = m_WindowProperties.Height; // Set the height of the framebuffer to the window height
+    spec.Width = m_WindowManager.GetProperties().Width; // Set the width of the framebuffer to the window width
+    spec.Height = m_WindowManager.GetProperties().Height; // Set the height of the framebuffer to the window height
     m_ChessViewport = std::make_shared<Framebuffer>(spec); // Create a framebuffer for the chess viewport with the specified dimensions
+    
 
-    m_WhiteTimeLeft = std::chrono::minutes(10);
+    //////////////////////CHESS CLOCK STUF///////////////////////////////////
+    /*m_WhiteTimeLeft = std::chrono::minutes(10);
     m_BlackTimeLeft = std::chrono::minutes(10);
     m_WhiteStartTime = std::chrono::high_resolution_clock::now();
-    m_BlackStartTime = std::chrono::high_resolution_clock::now();
+    m_BlackStartTime = std::chrono::high_resolution_clock::now();*/
 }
 
 void Application::RenderImGui() {
-    static bool s_ShowSettingsWindow = true; // Boolean flag to show/hide the settings window
-    static bool s_ShowFENWindow = true;      // Boolean flag to show/hide the FEN window
-    static bool s_ShowEngineWindow = true;   // Boolean flag to show/hide the engine window
-    static bool s_ShowGameControlWindow = true; 
-    static bool s_ShowDatabaseWindow = true;
-    if(m_playAgainstEngine || m_gameStarted) s_ShowGameControlWindow = false;
+    //static bool s_ShowSettingsWindow = true; // Boolean flag to show/hide the settings window
+    //static bool s_ShowFENWindow = true;      // Boolean flag to show/hide the FEN window
+    //static bool s_ShowEngineWindow = true;   // Boolean flag to show/hide the engine window
+    //static bool s_ShowGameControlWindow = true; 
+    //static bool s_ShowDatabaseWindow = true;
+    //if(m_playAgainstEngine || m_gameStarted) s_ShowGameControlWindow = false;
     
 
     {
         // Fullscreen stuff
-        const ImGuiViewport* viewport = ImGui::GetMainViewport();
+        /*const ImGuiViewport* viewport = ImGui::GetMainViewport();
         ImGui::SetNextWindowPos(viewport->WorkPos);
         ImGui::SetNextWindowSize(viewport->WorkSize);
         ImGui::SetNextWindowViewport(viewport->ID);
         ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);*/
 
         // We are using the ImGuiWindowFlags_NoDocking flag to make the parent window not dockable into,
         // because it would be confusing to have two docking targets within each others.
-        ImGuiWindowFlags window_flags = ImGuiWindowFlags_MenuBar | ImGuiWindowFlags_NoDocking;
-        window_flags |= ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize;
-        window_flags |= ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNavFocus;
+        //ImGuiWindowFlags window_flags = ImGuiWindowFlags_MenuBar | ImGuiWindowFlags_NoDocking;
+        //window_flags |= ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize;
+        //window_flags |= ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNavFocus;
         // When using ImGuiDockNodeFlags_PassthruCentralNode, DockSpace() will render our background
         // and handle the pass-thru hole, so we ask Begin() to not render a background.
-        window_flags |= ImGuiWindowFlags_NoBackground;
+        //window_flags |= ImGuiWindowFlags_NoBackground;
 
         // Important: note that we proceed even if Begin() returns false (aka window is collapsed).
         // This is because we want to keep our DockSpace() active. If a DockSpace() is inactive,
         // all active windows docked into it will lose their parent and become undocked.
         // We cannot preserve the docking relationship between an active window and an inactive docking, otherwise
         // any change of dockspace/settings would lead to windows being stuck in limbo and never being visible.
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
-        ImGui::Begin("DockSpace Demo", nullptr, window_flags);
-        ImGui::PopStyleVar();
-        ImGui::PopStyleVar(2);
+        //ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+        //ImGui::Begin("DockSpace Demo", nullptr, window_flags);
+        //ImGui::PopStyleVar();
+        //ImGui::PopStyleVar(2);
 
         // Submit the DockSpace
-        static ImGuiDockNodeFlags dockspaceFlags = ImGuiDockNodeFlags_PassthruCentralNode;
+        /*static ImGuiDockNodeFlags dockspaceFlags = ImGuiDockNodeFlags_PassthruCentralNode;
         ImGuiID dockspaceID = ImGui::GetID("MyDockSpace");
         ImGui::DockSpace(dockspaceID, ImVec2(0.0f, 0.0f), dockspaceFlags);
 
@@ -390,8 +428,8 @@ void Application::RenderImGui() {
             ImGui::EndMenuBar();
         }
         ImGui::End();
-    }
-
+    }*/
+    /*
     if (s_ShowFENWindow) {
         ImGui::Begin("FEN", &s_ShowFENWindow); // Pushes window to stack 
 
@@ -432,32 +470,56 @@ void Application::RenderImGui() {
             m_playAgainstEngine = false;
         }
 
-        ImGui::End(); //Pops window from stack
+        ImGui::End(); //Pops window from stack*/
     }
 
-    RenderChessPanel();
-    RenderSettingsPanel(&s_ShowSettingsWindow);
-    RenderEnginePanel(&s_ShowEngineWindow);
-    RenderGameControlPanel(&s_ShowGameControlWindow);
-    RenderDatabasePanel(&s_ShowDatabaseWindow);
+    //RenderChessPanel();
+    //RenderSettingsPanel(&s_ShowSettingsWindow);
+    //RenderEnginePanel(&s_ShowEngineWindow);
+    //RenderGameControlPanel(&s_ShowGameControlWindow);
+    //RenderDatabasePanel(&s_ShowDatabaseWindow);
 }
-
+/*
 void Application::OnWindowClose() {
     m_Running = false;
-}
-
+}*/
+/*
 void Application::OnWindowResize(int32_t width, int32_t height) {
     m_WindowProperties.Width = width;
     m_WindowProperties.Height = height;
-}
+}*/
 
+/*
 void Application::OnKeyPressed(int32_t key, int32_t scancode, int32_t action, int32_t mods) {
     if (key == GLFW_KEY_ESCAPE) {
         m_Running = false;
     }
-}
+}*/
 
 void Application::OnMouseButton(int32_t button, int32_t action, int32_t mods) {
+    if (button == GLFW_MOUSE_BUTTON_LEFT) {//left mouse button event
+        Square boardSquare = m_GameState.GetBoardSquareFromMousePosition(m_BoardMousePosition);
+            
+        if (action == GLFW_PRESS) {
+            if (m_GameState.IsInPromotionMode()) {
+                //PieceType promotion = GetPromotionTypeFromPosition(boardSquare);
+                //m_GameState.CompletePromotion(promotion);
+            } else {
+                m_GameState.SelectPiece(boardSquare);
+            }
+        } else if (action == GLFW_RELEASE) {
+            Square selectedPiece = m_GameState.GetSelectedPiece();
+            if (selectedPiece != INVALID_SQUARE && selectedPiece != boardSquare) {
+                m_GameState.PerformMove(selectedPiece, boardSquare, Queen);
+            }
+        }
+    }
+    else if (button == GLFW_MOUSE_BUTTON_RIGHT) { //right click/release resets variables
+        m_GameState.CancelSelection();
+    }
+}
+
+/*void Application::OnMouseButton(int32_t button, int32_t action, int32_t mods) {
     if (button == GLFW_MOUSE_BUTTON_LEFT && !(m_Board.GetPlayerTurn() == m_botColour && m_playAgainstEngine)) {//left mouse button event
         glm::vec2& point = m_BoardMousePosition;
         if (point.x > -4 && point.x < 4 && point.y > -4 && point.y < 4) {
@@ -512,9 +574,10 @@ void Application::OnMouseButton(int32_t button, int32_t action, int32_t mods) {
         m_IsHoldingPiece = false; 
         m_LegalMoves = 0;
     }
-}
+}*/
 
-
+//////////////////////////////MOVE//////////////////////////////////////////////////////////
+/*
 void Application::UpdateClock() {
     if(!m_mate) {
         auto now = std::chrono::high_resolution_clock::now();
@@ -534,8 +597,8 @@ void Application::UpdateClock() {
             m_mate = true;
         }
     }
-}
-
+}*/
+/*
 void Application::botMove() {
     Colour playerTurn = m_Board.GetPlayerTurn();
     if (playerTurn == m_botColour ) {
@@ -552,7 +615,9 @@ void Application::botMove() {
         
     }
 }
+*/
 
+/*
 void Application::performMove(Square start, Square destinaton, PieceType promotion) {
     auto now = std::chrono::high_resolution_clock::now();
     Colour playerTurn = m_Board.GetPlayerTurn();
@@ -579,4 +644,4 @@ void Application::performMove(Square start, Square destinaton, PieceType promoti
         }
     }
     if(!lockRotate) rotate = rotate ? false : true;
-}
+}*/
