@@ -162,13 +162,13 @@ void Application::Run() {
     //m_Running = true;
     Init();
     ImGuiIO &io = ImGui::GetIO();
-<<<<<<< Updated upstream
+
     //io.IniFilename = "/home/et/Dokumente/Uni/Semester 4/Sof".string().c_str();
     
     //////////////// WINDOW CONFIGURATION //////////////////
     std::string filePath = __FILE__;
-=======
->>>>>>> Stashed changes
+
+
 
     /////////////////////////////////////// Configuration load ///////////////////////////////////////
     /*std::string filePath = __FILE__;
@@ -190,14 +190,8 @@ void Application::Run() {
         std::string iniPath = programPath + "/default.ini";
     #endif
     fprintf(stdout, "%s", iniPath.c_str());
-<<<<<<< Updated upstream
-    ImGui::LoadIniSettingsFromDisk(iniPath.c_str());
-    ///////////////////////////////////////////////////////
-=======
-    ImGui::LoadIniSettingsFromDisk(iniPath.c_str());*/
-    /////////////////////////////////////////////////////////////////////////////////////////////
->>>>>>> Stashed changes
 
+    ImGui::LoadIniSettingsFromDisk(iniPath.c_str());
 
     while (m_Running && !m_WindowManager.ShouldClose()) {
         
