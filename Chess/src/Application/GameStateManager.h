@@ -18,6 +18,7 @@ public:
     
     const Board& GetBoard() const { return m_Board; }
     
+
     
     bool IsGameOver() const;
     bool IsMate() const;
@@ -46,9 +47,13 @@ public:
     bool m_promotionMode = false;
     Square m_promotionSquare = INVALID_SQUARE;
 
-    
-private:
     Board m_Board;
+
+    std::string m_BoardFEN;
+    std::vector<std::string> m_BoardFENprev;
+    int m_BoardFENidx;
+private:
+    
     Engine *m_Engine;
     
     
@@ -63,8 +68,6 @@ private:
     BitBoard m_KingCheck = 0;
     Square m_selectedPiece = INVALID_SQUARE;
 
-    std::string m_BoardFEN;
-    std::vector<std::string> m_BoardFENprev;
-    int m_BoardFENidx;
+    
 
 };

@@ -35,6 +35,9 @@ private:
     bool s_ShowEngineWindow; // Boolean flag to show/hide the engine window
     bool s_ShowGameControlWindow;
     bool s_ShowDatabaseWindow;
+
+    bool m_rotate = false;
+    bool m_lockRotate = true;
     
     std::shared_ptr<SubTexture> GetChessSprite(Piece p);
 
