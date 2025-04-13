@@ -564,7 +564,7 @@ BitBoard Board::GetPieceLegalMoves(Square piece) {
     return pseudoLegal;
 }
 
-BitBoard Board::GetKingCheck(Square piece) {//most things copied from GetPieceLegalMoves()
+BitBoard Board::GetKingCheck(Square piece) const {//most things copied from GetPieceLegalMoves()
 
     //tritt erst im nächsten Zug auf, deshalb vertauscht
     Colour enemyColour = GetColour(m_Board[piece]);
@@ -607,7 +607,7 @@ BitBoard Board::GetKingCheck(Square piece) {//most things copied from GetPieceLe
     }
 }
 
-BitBoard Board::GetKingCheck(Colour playerColour) {//most things copied from GetPieceLegalMoves()
+BitBoard Board::GetKingCheck(Colour playerColour) const {//most things copied from GetPieceLegalMoves()
 
     //tritt erst im nächsten Zug auf, deshalb vertauscht
     Colour enemyColour = OppositeColour(playerColour);

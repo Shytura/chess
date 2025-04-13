@@ -32,23 +32,22 @@
 
 Application* Application::s_Instance = nullptr; 
 
-Application::Application(uint32_t width, uint32_t height, const std::string& name){
-    m_WindowManager = WindowManager(width,height,name);
-    m_GameState = GameStateManager();
-    m_UI = UIManager(&m_WindowManager);
-    m_Clock = ClockManager();
-    //m_ChessViewportSize = m_ChessViewportSize(width, height)
+Application::Application(uint32_t width, uint32_t height, const std::string& name):
+    m_WindowManager(new WindowManager(width, height, name)){
+    
+  
+    m_ChessViewportSize = glm::vec2(width, height);
 
     if (!s_Instance)
         s_Instance = this;//apply this instance as singelton instance if there is no other instance present
 
+     // Initialize the window manager with the specified width, height, and name
     
-
-    /*if (!glfwInit()) {
+    if (!m_WindowManager) {
         std::cout << "Could not initialize GLFW!\n"; //Failed to init GLFW
         return;
     }
-    
+    /*
 #if _DEBUG
     glfwWindowHint(GLFW_CONTEXT_DEBUG, true);
 #endif
@@ -101,6 +100,10 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
 
 Application::~Application() {
     s_Instance = nullptr;
+    delete m_WindowManager; // Delete the window manager to free resources
+    delete m_GameState; // Delete the game state manager to free resources
+    delete m_UI; // Delete the UI manager to free resources
+    delete m_Clock; // Delete the clock manager to free resources
     /*ImGui_ImplOpenGL3_Shutdown(); // Shutdown ImGui OpenGL3 backend
     ImGui_ImplGlfw_Shutdown(); // Shutdown ImGui GLFW backend
     ImGui::DestroyContext(); // Destroy ImGui context
@@ -159,7 +162,7 @@ void Application::Stalemate() {
 }
 
 void Application::Run() {
-    //m_Running = true;
+    m_Running = true;
     Init();
     ImGuiIO &io = ImGui::GetIO();
 
@@ -191,18 +194,19 @@ void Application::Run() {
     #endif
     fprintf(stdout, "%s", iniPath.c_str());
 
-    ImGui::LoadIniSettingsFromDisk(iniPath.c_str());
-
-    while (m_Running && !m_WindowManager.ShouldClose()) {
+    ImGui::LoadIniSettingsFromDisk(iniPath.c_str());*/
+    //&& !m_WindowManager->ShouldClose()
+    while (m_Running ) {
         
         auto now = std::chrono::high_resolution_clock::now();
         float deltaTime = std::chrono::duration<float>(now - lastFrame).count();
         lastFrame = now;
 
-        m_GameState.Update(deltaTime);
-        m_Clock.Update();
+        m_GameState->Update(deltaTime);
+        
+        m_Clock->Update();
 
-        m_UI.RenderFrame(m_GameState,rotate,lockRotate);
+        m_UI->RenderFrame(*m_GameState,rotate,lockRotate);
 
         ////////////////////Rendering////////////////////////////////////////////////////
         //ImGui_ImplOpenGL3_NewFrame(); // prepare OpenGL3 backend for new ImGui Frame
@@ -212,8 +216,8 @@ void Application::Run() {
         //ImGui::Render(); //Internal "prerendering" of new Frame
         //ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData()); // Render ImGui draw data using OpenGL3 to backbbuffer
         
-        m_WindowManager.SwapBuffers();
-        m_WindowManager.PollEvents();
+        m_WindowManager->SwapBuffers();
+        m_WindowManager->PollEvents();
         
         //glfwSwapBuffers(m_Window); // Swap front and back buffers
         //////////////////////////////////////////////////////////////////////////////////////
@@ -279,21 +283,21 @@ std::shared_ptr<SubTexture> Application::GetChessSprite(Piece p) {
 void Application::Init() {
     //Renderer::Init(glm::ortho(-8.0f, 8.0f, -4.5f, 4.5f), Resources::Shaders::VERTEX_SHADER, Resources::Shaders::FRAGMENT_SHADER); // Initialize the renderer with an orthographic projection and shaders
     Renderer::Init(
-        glm::ortho(0.0f, (float)m_WindowManager.GetProperties().Width, 0.0f, (float)m_WindowManager.GetProperties().Height),
+        glm::ortho(0.0f, (float)m_WindowManager->GetProperties().Width, 0.0f, (float)m_WindowManager->GetProperties().Height),
         Resources::Shaders::VERTEX_SHADER,
         Resources::Shaders::FRAGMENT_SHADER
     );
 
-    m_WindowManager.SetResizeCallback([](int width, int height) {
-        Renderer::UpdateProjectionMatrix(
-            glm::ortho(0.0f, (float)width, 0.0f, (float)height)
-        );
-    });
+    m_GameState = new GameStateManager(); // Create a new game state manager
+    m_GameState->Init();
 
-    m_UI.Init();
 
-    m_GameState.Init();
+    m_UI = new UIManager(m_WindowManager, m_GameState); // Create a new UI manager
+    m_UI->Init();
 
+    
+    m_Clock = new ClockManager(); // Create a new clock manager
+    
     //ImGuiIO& io = ImGui::GetIO(); (void)io; // Get the ImGui IO object and cast to void to avoid unused variable warning
     //io.ConfigFlags |= ImGuiConfigFlags_DockingEnable; // Enable docking in ImGui
     //io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard; // Enable keyboard navigation in ImGui
@@ -341,8 +345,8 @@ void Application::Init() {
     m_BoardFENidx = 0;*/
     
     FramebufferSpecification spec; // Create a framebuffer specification object
-    spec.Width = m_WindowManager.GetProperties().Width; // Set the width of the framebuffer to the window width
-    spec.Height = m_WindowManager.GetProperties().Height; // Set the height of the framebuffer to the window height
+    spec.Width = m_WindowManager->GetProperties().Width; // Set the width of the framebuffer to the window width
+    spec.Height = m_WindowManager->GetProperties().Height; // Set the height of the framebuffer to the window height
     m_ChessViewport = std::make_shared<Framebuffer>(spec); // Create a framebuffer for the chess viewport with the specified dimensions
     
 
@@ -490,26 +494,28 @@ void Application::OnKeyPressed(int32_t key, int32_t scancode, int32_t action, in
     }
 }*/
 
+
 void Application::OnMouseButton(int32_t button, int32_t action, int32_t mods) {
     if (button == GLFW_MOUSE_BUTTON_LEFT) {//left mouse button event
-        Square boardSquare = m_GameState.GetBoardSquareFromMousePosition(m_BoardMousePosition);
+        Square boardSquare = m_GameState->GetBoardSquareFromMousePosition(m_BoardMousePosition);
             
         if (action == GLFW_PRESS) {
-            if (m_GameState.IsInPromotionMode()) {
+            if (m_GameState->IsInPromotionMode()) {
                 //PieceType promotion = GetPromotionTypeFromPosition(boardSquare);
                 //m_GameState.CompletePromotion(promotion);
             } else {
-                m_GameState.SelectPiece(boardSquare);
+                m_GameState->SelectPiece(boardSquare);
             }
+            
         } else if (action == GLFW_RELEASE) {
-            Square selectedPiece = m_GameState.GetSelectedPiece();
+            Square selectedPiece = m_GameState->GetSelectedPiece();
             if (selectedPiece != INVALID_SQUARE && selectedPiece != boardSquare) {
-                m_GameState.PerformMove(selectedPiece, boardSquare, Queen);
+                m_GameState->PerformMove(boardSquare, Queen, selectedPiece);
             }
         }
     }
     else if (button == GLFW_MOUSE_BUTTON_RIGHT) { //right click/release resets variables
-        m_GameState.CancelSelection();
+        m_GameState->CancelSelection();
     }
 }
 

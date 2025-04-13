@@ -2,49 +2,57 @@
 #include "Chess/Board.h"
 #include "Engine/Engine.h"
 #include "Chess/Move.h"
+#include <glm/glm.hpp>
+#include <glm/gtc/type_ptr.hpp>
 
 class GameStateManager {
 public:
     GameStateManager();
     
+    
     void Init();
     void Update(float deltaTime);
     
-    void PerformMove(Square start, Square destination, PieceType promotion);
+    void PerformMove(Square destination = INVALID_SQUARE, PieceType promotion = Queen, Square start = INVALID_SQUARE);
     void BotMove();
     
     const Board& GetBoard() const { return m_Board; }
-    Board& GetBoard() { return m_Board; }
+    
     
     bool IsGameOver() const;
-    bool IsMate() const { return m_mate; }
-    bool IsStaleMate() const { return m_staleMate; }
+    bool IsMate() const;
+    bool IsStaleMate() const;
     bool IsPlayingAgainstEngine() const { return m_playAgainstEngine; }
     void SetPlayAgainstEngine(bool play) { m_playAgainstEngine = play; }
     
     bool IsGameStarted() const { return m_gameStarted; }
     void SetGameStarted(bool started) { m_gameStarted = started; }
 
-    bool IsInPromotionMode();
+    bool IsInPromotionMode() const;
     void CompletePromotion();
-    bool HasSelectedPiece();
+    bool HasSelectedPiece() const;
 
 
     void SelectPiece(Square boardSquare);
     void CancelSelection();
-    Square GetBoardSquareFromMousePosition(glm::vec2 point);
-    Square GetSelectedPiece();
+    Square GetBoardSquareFromMousePosition(glm::vec2 point) const;
+    Square GetSelectedPiece() const;
 
-    bool IsMate();
-    bool IsStaleMate();
 
-    BitBoard GetLegalMoves();
+
+    BitBoard GetLegalMoves() const;
+    BitBoard GetKingCheck() const;
+
+    bool m_promotionMode = false;
+    Square m_promotionSquare = INVALID_SQUARE;
 
     
 private:
     Board m_Board;
     Engine *m_Engine;
     
+    
+
     bool m_playAgainstEngine = false;
     bool m_mate = false;
     bool m_staleMate = false;
@@ -52,6 +60,7 @@ private:
     Colour m_botColour = Colour::Black;
 
     BitBoard m_legalMoves = 0;
+    BitBoard m_KingCheck = 0;
     Square m_selectedPiece = INVALID_SQUARE;
 
     std::string m_BoardFEN;

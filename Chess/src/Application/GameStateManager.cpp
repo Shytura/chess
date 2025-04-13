@@ -1,12 +1,13 @@
 #include "GameStateManager.h"
 #include <chrono>
 #include <thread>
-#include <Move.h>
+#include <Chess/Move.h>
 
 #include <glm/glm.hpp>
 #include <glm/gtc/type_ptr.hpp>
 #include <unistd.h>
 #include <libgen.h>
+#include "Chess/ChessException.h"
 
 GameStateManager::GameStateManager() : m_Board() {
     // Initialisierung mit Default-Werten
@@ -37,19 +38,34 @@ void GameStateManager::Update(float deltaTime) {
         if (m_playAgainstEngine && m_botColour == m_Board.GetPlayerTurn()){
             BotMove();
         }
+
+        
     }
 }
 
-void GameStateManager::PerformMove(Square start, Square destination, PieceType promotion) {
-    if (!m_gameStarted) return;
+void GameStateManager::PerformMove(Square destination, PieceType promotion, Square start ) {
+    //if (!m_gameStarted) return;
     
-    AlgebraicMove moveResult =  m_Board.Move({ start, destination, promotion });//move piece
-    m_mate = (moveResult.Flags >> 7) & 1; //extracst bit that tells if move made a check mate
-    m_staleMate = (moveResult.Flags >> 8) & 1;
+    if(m_promotionMode )destination = m_promotionSquare;
+
+
+    if ((1ull << destination) & m_legalMoves){
+        
+        if(GetPieceType(m_Board[m_selectedPiece]) == Pawn && (1ull << destination) & 0xFF000000000000FF && m_promotionMode == false) {
+            m_promotionMode = true;
+            m_promotionSquare = destination;
+        } else {
+            if (start == INVALID_SQUARE) start = m_selectedPiece; // Use the selected piece as the default start square
+            AlgebraicMove moveResult = m_Board.Move({ start, destination, promotion }); // move piece
+            m_mate = (moveResult.Flags >> 7) & 1; //extracts bit that tells if move made a checkmate
+            m_staleMate = (moveResult.Flags >> 8) & 1;
+        }
+    }
+
     
 }
 
-BitBoard GameStateManager::GetLegalMoves(){
+BitBoard GameStateManager::GetLegalMoves() const {
     return m_legalMoves;
 }
 
@@ -69,21 +85,23 @@ void GameStateManager::BotMove() {
     
 }
 
-bool GameStateManager::IsInPromotionMode(){}
+bool GameStateManager::IsInPromotionMode()const {return m_promotionMode;}
 void GameStateManager::CompletePromotion(){}
-bool GameStateManager::HasSelectedPiece(){
-    return m_selectedPiece != INVALID_SQUARE
+bool GameStateManager::HasSelectedPiece() const{
+    return m_selectedPiece != INVALID_SQUARE;
 }
 void GameStateManager::SelectPiece(Square boardSquare){
-    BitBoard m_legalMoves = m_Board.GetPieceLegalMoves(boardSquare);//calculate legal moves for clicked piece
-    Square m_selectedPiece = m_legalMoves == 0 ? INVALID_SQUARE : boardSquare; //in case of no possible legal move of seleceted piece unselect piece else apply selected piece to m_SelectedPiece
+    m_legalMoves = m_Board.GetPieceLegalMoves(boardSquare);//calculate legal moves for clicked piece
+    m_selectedPiece = m_legalMoves == 0 ? INVALID_SQUARE : boardSquare; //in case of no possible legal move of seleceted piece unselect piece else apply selected piece to m_SelectedPiece
 }
 void GameStateManager::CancelSelection(){
     m_legalMoves = 0;
     m_selectedPiece = INVALID_SQUARE;
+    m_promotionMode = false;
+    m_promotionSquare = INVALID_SQUARE;
     
 }
-Square GameStateManager::GetBoardSquareFromMousePosition(glm::vec2 point){
+Square GameStateManager::GetBoardSquareFromMousePosition(glm::vec2 point) const {
     Square selectedSquare = -1;
     if (point.x > -4 && point.x < 4 && point.y > -4 && point.y < 4) {
         Square file = (Square)(point.x + 4.0f); 
@@ -92,17 +110,21 @@ Square GameStateManager::GetBoardSquareFromMousePosition(glm::vec2 point){
     }
     return selectedSquare;
 }
-Square GameStateManager::GetSelectedPiece(){
+Square GameStateManager::GetSelectedPiece() const {
     return m_selectedPiece;
 }
-bool GameStateManager::IsMate(){
+bool GameStateManager::IsMate() const{
     return m_mate;
 }
-bool GameStateManager::IsStaleMate(){
+bool GameStateManager::IsStaleMate() const{
     return m_staleMate;
 }
 
 
 bool GameStateManager::IsGameOver() const {
     return m_mate || m_staleMate;
+}
+
+BitBoard GameStateManager::GetKingCheck() const {
+    return m_KingCheck;
 }

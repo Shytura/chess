@@ -1,7 +1,11 @@
+#include <glad/glad.h>
 #include "WindowManager.h"
 #include <GLFW/glfw3.h>
 #include <iostream>
-#include <glad/glad.h>
+#include "Graphics/Renderer.h"
+#include <glm/glm.hpp>
+#include <glm/gtc/type_ptr.hpp>
+#include "Application.h"
 
 
 
@@ -43,7 +47,9 @@ WindowManager::WindowManager(uint32_t width, uint32_t height, const std::string&
         manager->m_Properties.Width = width;
         manager->m_Properties.Height = height;
         //glViewport(0, 0, width, height);
-        
+        Renderer::UpdateProjectionMatrix(
+            glm::ortho(0.0f, (float)width, 0.0f, (float)height)
+        );
         // Callback aufrufen, falls gesetzt
         /*if (manager->m_ResizeCallback) {
             manager->m_ResizeCallback(width, height);
@@ -61,7 +67,13 @@ WindowManager::WindowManager(uint32_t width, uint32_t height, const std::string&
     glfwSetMouseButtonCallback(m_Window, [](GLFWwindow* window, int button, int action, int mods)
     {
         
+        WindowManager* manager = static_cast<WindowManager*>(glfwGetWindowUserPointer(window));
+        if (manager->m_MouseButtonCallback) {
+            // Call the callback, passing the button and action
+            manager->m_MouseButtonCallback(button, action);
+        }
     });
+ 
 
 
 }
@@ -71,6 +83,10 @@ WindowManager::~WindowManager() {
         glfwDestroyWindow(m_Window);
     }
     glfwTerminate();
+}
+
+void WindowManager::SetMouseButtonCallback(WindowManager::MouseButtonCallback callback) {
+    m_MouseButtonCallback = callback;
 }
 
 bool WindowManager::ShouldClose() const {

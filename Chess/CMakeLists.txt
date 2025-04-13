@@ -14,6 +14,15 @@ set(SOURCES
     "src/Application/Resources.h"
     "src/Application/GameControlPanel.cpp"
     "src/Application/DatabasePanel.cpp"
+    
+    "src/Application/ClockManager.cpp"
+    "src/Application/ClockManager.h"
+    "src/Application/GameStateManager.cpp"
+    "src/Application/GameStateManager.h"
+    "src/Application/UIManager.cpp"
+    "src/Application/UIManager.h"
+    "src/Application/WindowManager.cpp"
+    "src/Application/WindowManager.h"
 
     "src/Chess/AlgebraicMove.cpp"
     "src/Chess/BitBoard.h"

@@ -103,6 +103,49 @@ public:
      * handling all necessary processes to keep the application running.
      */
     void Run();
+
+    /**
+     * @brief A shared pointer to the Framebuffer object used for the chess viewport.
+     * 
+     * This member variable holds a shared pointer to a Framebuffer instance, which
+     * is utilized to render the chessboard and pieces within the application's viewport.
+     * The use of std::shared_ptr ensures that the Framebuffer resource is managed
+     * with reference counting, allowing for automatic deallocation when no longer in use.
+     */
+    std::shared_ptr<Framebuffer> m_ChessViewport;
+
+    /**
+     * @brief Stores the size of the chess viewport.
+     * 
+     * This member variable holds the dimensions of the chess viewport as a 2D vector.
+     * It is used to manage and update the size of the viewport where the chessboard
+     * and pieces are rendered.
+     */
+    glm::vec2 m_ChessViewportSize;
+
+     /**
+     * @brief Stores the mouse position relative to the chessboard.
+     * 
+     * This member variable holds the coordinates of the mouse position within the
+     * chessboard area. It is used to track and respond to mouse interactions with
+     * the chessboard, such as selecting and moving pieces.
+     */
+
+    glm::vec2 m_BoardMousePosition;
+    /**
+     * @brief A 4x4 matrix representing a coordinate transformation.
+     * 
+     * This matrix is used to transform coordinates from one space to another,
+     * typically in graphics applications for operations such as translation,
+     * rotation, scaling, and perspective transformations.
+     */
+    glm::mat4 m_CoordinateTransform;
+
+
+    
+    bool m_LeftMouseButtonPressed = false;
+    bool m_RightMouseButtonPressed = false;
+
 private:
     /**
      * @brief Initializes the application.
@@ -254,6 +297,9 @@ private:
     void handleClock();
 
     void UpdateClock();
+
+    
+
 private:
     /**
      * @brief A static pointer to the singleton instance of the Application class.
@@ -303,6 +349,8 @@ private:
     bool lockRotate = true;
 
     bool m_gameStarted = false;
+
+
 
     std::chrono::_V2::system_clock::time_point lastFrame;
 
@@ -367,41 +415,11 @@ private:
      */
     std::array<std::shared_ptr<SubTexture>, 12> m_ChessPieceSprites;
 
-    /**
-     * @brief A shared pointer to the Framebuffer object used for the chess viewport.
-     * 
-     * This member variable holds a shared pointer to a Framebuffer instance, which
-     * is utilized to render the chessboard and pieces within the application's viewport.
-     * The use of std::shared_ptr ensures that the Framebuffer resource is managed
-     * with reference counting, allowing for automatic deallocation when no longer in use.
-     */
-    std::shared_ptr<Framebuffer> m_ChessViewport;
 
-    /**
-     * @brief Stores the size of the chess viewport.
-     * 
-     * This member variable holds the dimensions of the chess viewport as a 2D vector.
-     * It is used to manage and update the size of the viewport where the chessboard
-     * and pieces are rendered.
-     */
-    glm::vec2 m_ChessViewportSize;
 
-    /**
-     * @brief Stores the mouse position relative to the chessboard.
-     * 
-     * This member variable holds the coordinates of the mouse position within the
-     * chessboard area. It is used to track and respond to mouse interactions with
-     * the chessboard, such as selecting and moving pieces.
-     */
-    glm::vec2 m_BoardMousePosition;
-    /**
-     * @brief A 4x4 matrix representing a coordinate transformation.
-     * 
-     * This matrix is used to transform coordinates from one space to another,
-     * typically in graphics applications for operations such as translation,
-     * rotation, scaling, and perspective transformations.
-     */
-    glm::mat4 m_CoordinateTransform;
+    
+
+   
 
     // TODO: Make a 'Settings' struct and UI
     glm::vec4 m_LightSquareColour;
@@ -450,8 +468,8 @@ private:
     std::chrono::milliseconds m_BlackTimeLeft;
 
 
-    WindowManager m_WindowManager;
-    GameStateManager m_GameState;
-    UIManager m_UI;
-    ClockManager m_Clock;
+    WindowManager* m_WindowManager = nullptr;
+    GameStateManager* m_GameState = nullptr;
+    UIManager* m_UI = nullptr;
+    ClockManager* m_Clock = nullptr;
 };
