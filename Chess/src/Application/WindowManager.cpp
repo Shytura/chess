@@ -73,6 +73,11 @@ WindowManager::WindowManager(uint32_t width, uint32_t height, const std::string&
             manager->m_MouseButtonCallback(button, action);
         }
     });
+    glfwSetWindowCloseCallback(m_Window, [](GLFWwindow* window)
+    {
+        Application::Get().m_Running = false;
+    });
+
  
 
 
@@ -101,3 +106,6 @@ void WindowManager::PollEvents() {
     glfwPollEvents();
 }
 
+void WindowManager::CopyToClipboard(const std::string& text) {
+    glfwSetClipboardString(m_Window, text.c_str());
+}

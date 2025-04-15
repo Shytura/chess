@@ -14,7 +14,7 @@ public:
     
     void Init();
     
-    void RenderFrame(const GameStateManager& gameState, bool& rotate, bool& lockRotate);
+    void RenderFrame();
 
     void MouseAction(int button, int action);
     
@@ -22,6 +22,7 @@ public:
 private:
     WindowManager *m_WindowManager;
     GameStateManager *m_GameStateManager;
+    ClockManager *m_ClockManager;
     std::shared_ptr<SubTexture> m_PieceTextures[12]; // Für alle Schachfiguren
 
     glm::vec4 m_DarkSquareColour;
@@ -46,12 +47,24 @@ private:
 
     ImU32 ToImU32(const glm::vec4& colour);
     
-    void RenderChessPanel( GameStateManager gameState, bool& rotate, bool& lockRotate);
+    void RenderChessPanel();
     void RenderMainMenu();
-    void RenderGameOverDialog(const GameStateManager& gameState);
+    void RenderGameOverDialog();
 
     void RenderSettingsPanel(bool* show);
-    void RenderGameControlPanel(bool* show);
+   
     void RenderDatabasePanel(bool* show);
     PieceType GetPromotionTypeFromPosition(Square square);
+
+    void RenderEnginePanel(bool* show);
+
+    void RenderGameControlPanel(bool* show);
+    void RenderNavigationRow();
+    void RenderClockRow();
+    void RenderRotationRow();
+
+    void RenderFENPanel(bool* show);
+
+
+    void EngineUpdate(const Engine::BestContinuation& c);
 };

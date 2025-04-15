@@ -33,8 +33,11 @@
 Application* Application::s_Instance = nullptr; 
 
 Application::Application(uint32_t width, uint32_t height, const std::string& name):
-    m_WindowManager(new WindowManager(width, height, name)){
-    
+    m_WindowManager(std::make_unique<WindowManager>(width, height, name)),
+   
+    m_GameState(std::make_unique<GameStateManager>()),
+    m_UI(std::make_unique<UIManager>(m_WindowManager.get(), m_GameState.get())){
+   
   
     m_ChessViewportSize = glm::vec2(width, height);
 
@@ -100,10 +103,6 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
 
 Application::~Application() {
     s_Instance = nullptr;
-    delete m_WindowManager; // Delete the window manager to free resources
-    delete m_GameState; // Delete the game state manager to free resources
-    delete m_UI; // Delete the UI manager to free resources
-    delete m_Clock; // Delete the clock manager to free resources
     /*ImGui_ImplOpenGL3_Shutdown(); // Shutdown ImGui OpenGL3 backend
     ImGui_ImplGlfw_Shutdown(); // Shutdown ImGui GLFW backend
     ImGui::DestroyContext(); // Destroy ImGui context
@@ -204,9 +203,9 @@ void Application::Run() {
 
         m_GameState->Update(deltaTime);
         
-        m_Clock->Update();
+        //m_Clock->Update();
 
-        m_UI->RenderFrame(*m_GameState,rotate,lockRotate);
+        m_UI->RenderFrame();
 
         ////////////////////Rendering////////////////////////////////////////////////////
         //ImGui_ImplOpenGL3_NewFrame(); // prepare OpenGL3 backend for new ImGui Frame
@@ -260,7 +259,7 @@ void Application::Run() {
     return glm::vec4{ r, g, b, a } * normalise;
 }*/
 
-std::shared_ptr<SubTexture> Application::GetChessSprite(Piece p) {
+/*std::shared_ptr<SubTexture> Application::GetChessSprite(Piece p) {
     switch (p) {
     case WhitePawn:   return m_ChessPieceSprites[11];
     case WhiteKnight: return m_ChessPieceSprites[9];
@@ -278,7 +277,7 @@ std::shared_ptr<SubTexture> Application::GetChessSprite(Piece p) {
     }
     
     throw std::runtime_error("Invalid Piece enum!");
-}
+}*/
 
 void Application::Init() {
     //Renderer::Init(glm::ortho(-8.0f, 8.0f, -4.5f, 4.5f), Resources::Shaders::VERTEX_SHADER, Resources::Shaders::FRAGMENT_SHADER); // Initialize the renderer with an orthographic projection and shaders
@@ -288,34 +287,28 @@ void Application::Init() {
         Resources::Shaders::FRAGMENT_SHADER
     );
 
-    m_GameState = new GameStateManager(); // Create a new game state manager
+    
     m_GameState->Init();
-
-
-    m_UI = new UIManager(m_WindowManager, m_GameState); // Create a new UI manager
     m_UI->Init();
-
     
-    m_Clock = new ClockManager(); // Create a new clock manager
-    
-    //ImGuiIO& io = ImGui::GetIO(); (void)io; // Get the ImGui IO object and cast to void to avoid unused variable warning
+    /*ImGuiIO& io = ImGui::GetIO(); (void)io; // Get the ImGui IO object and cast to void to avoid unused variable warning
     //io.ConfigFlags |= ImGuiConfigFlags_DockingEnable; // Enable docking in ImGui
     //io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard; // Enable keyboard navigation in ImGui
-    /*
+    
     ImFontConfig fontConfig; // Create a font configuration object
     fontConfig.FontDataOwnedByAtlas = false; // Specify that the font data is not owned by the ImGui font atlas
 
     void* font = (void*)Resources::Fonts::Roboto::ROBOTO_REGULAR; // Get a pointer to the Roboto Regular font data
     int32_t fontSize = sizeof(Resources::Fonts::Roboto::ROBOTO_REGULAR); // Get the size of the Roboto Regular font data
     io.FontDefault = io.Fonts->AddFontFromMemoryTTF(font, fontSize, 20.0f, &fontConfig); // Add the font to ImGui and set it as the default font
-    */
+    
     // Check if the ImGui settings file exists
-    /*f (!std::filesystem::exists("imgui.ini"))
+    f (!std::filesystem::exists("imgui.ini"))
         // If the settings file does not exist, load default settings from memory
         ImGui::LoadIniSettingsFromMemory(Resources::DEFAULT_IMGUI_INI);
-    */
+    
     //ImGui::StyleColorsDark(); // Set the ImGui style to a dark theme
-    /*
+    
     ImGuiStyle& style = ImGui::GetStyle();
     style.WindowMenuButtonPosition = ImGuiDir_None; // Remove the menu button from the window title bar
     style.GrabRounding = 4.0f; // Set the rounding radius for grab corners
@@ -325,21 +318,21 @@ void Application::Init() {
     style.PopupBorderSize = 0.0f; // Set the border size for popups to 0 (no border)
     style.ChildBorderSize = 0.0f; // Set the border size for child windows to 0 (no border)
     style.WindowMinSize = { 200.0f, 200.0f }; // Set the minimum size for windows
-*/
+
     //std::shared_ptr<Texture> chessPieces = std::make_shared<Texture>(Resources::Textures::CHESS_PIECES, sizeof(Resources::Textures::CHESS_PIECES)); // Load the chess pieces texture from resources
 
-    /*const float tileSize = (float)chessPieces->GetWidth() / 6.0f; // Calculate the size of each tile in the chess pieces texture
+    const float tileSize = (float)chessPieces->GetWidth() / 6.0f; // Calculate the size of each tile in the chess pieces texture
     for (int y = 0; y < 2; y++) // Loop through the rows of the chess pieces texture
         for (int x = 0; x < 6; x++) // Loop through the columns of the chess pieces texture
             m_ChessPieceSprites[y * 6 + x] = std::make_shared<SubTexture>(chessPieces, glm::vec2(x, y), glm::vec2(tileSize)); // Create a subtexture for each chess piece and store it in the array
-    */
-    /*m_DarkSquareColour = HexToColour(0x532A00FF); // Set the color for dark squares on the chessboard
+    
+    m_DarkSquareColour = HexToColour(0x532A00FF); // Set the color for dark squares on the chessboard
     m_LightSquareColour = HexToColour(0xFFB160FF); // Set the color for light squares on the chessboard
     m_LegalMoveColour = { 1.0f, 0.0f, 1.0f, 0.5f }; // Set the color for legal move indicators
     m_BackgroundColour = { 0.2f, 0.2f, 0.2f, 1.0f }; // Set the background color for the application
     m_KingCheckColour = { 1.0f, 0.0f, 0.0f, 0.5f }; // Set the check color to red
-    */
-    /*m_BoardFEN = Board::StartFen; // Initialize the board FEN string with the starting position
+    
+    m_BoardFEN = Board::StartFen; // Initialize the board FEN string with the starting position
     m_BoardFEN.resize(100); // Resize the FEN string to accommodate up to 100 characters 
     m_BoardFENprev.push_back(m_BoardFEN);
     m_BoardFENidx = 0;*/
@@ -494,7 +487,7 @@ void Application::OnKeyPressed(int32_t key, int32_t scancode, int32_t action, in
     }
 }*/
 
-
+/*
 void Application::OnMouseButton(int32_t button, int32_t action, int32_t mods) {
     if (button == GLFW_MOUSE_BUTTON_LEFT) {//left mouse button event
         Square boardSquare = m_GameState->GetBoardSquareFromMousePosition(m_BoardMousePosition);
@@ -517,7 +510,7 @@ void Application::OnMouseButton(int32_t button, int32_t action, int32_t mods) {
     else if (button == GLFW_MOUSE_BUTTON_RIGHT) { //right click/release resets variables
         m_GameState->CancelSelection();
     }
-}
+}*/
 
 /*void Application::OnMouseButton(int32_t button, int32_t action, int32_t mods) {
     if (button == GLFW_MOUSE_BUTTON_LEFT && !(m_Board.GetPlayerTurn() == m_botColour && m_playAgainstEngine)) {//left mouse button event

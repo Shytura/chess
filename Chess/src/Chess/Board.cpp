@@ -315,14 +315,14 @@ AlgebraicMove Board::Move(LongAlgebraicMove m) {
     PlacePiece(piece, m.DestinationSquare);
 
     // If the current move places the opponent in check
-    bool isCheck = m_PieceBitBoards[King] & m_ColourBitBoards[m_PlayerTurn] & ControlledSquares(colour);
-    bool isMate = !HasLegalMoves(m_PlayerTurn) && isCheck;
-    bool isStaleMate = !HasLegalMoves(m_PlayerTurn) && !isCheck;
+    bool m_IsCheck = m_PieceBitBoards[King] & m_ColourBitBoards[m_PlayerTurn] & ControlledSquares(colour);
+    bool m_IsMate = !HasLegalMoves(m_PlayerTurn) && m_IsCheck;;
+    bool m_IsStaleMate = !HasLegalMoves(m_PlayerTurn) && !m_IsCheck;
     
-    moveFlags |= MoveFlag::Check * isCheck;
-    moveFlags |= MoveFlag::Checkmate * isMate;
+    moveFlags |= MoveFlag::Check * m_IsCheck;
+    moveFlags |= MoveFlag::Checkmate * m_IsMate;
     moveFlags |= MoveFlag::Capture * capture;
-    moveFlags |= MoveFlag::Stalemate * isStaleMate;
+    moveFlags |= MoveFlag::Stalemate * m_IsStaleMate;
 
     return { pieceType, m.DestinationSquare, specifier, moveFlags };
 }
@@ -563,7 +563,7 @@ BitBoard Board::GetPieceLegalMoves(Square piece) {
 
     return pseudoLegal;
 }
-
+/*
 BitBoard Board::GetKingCheck(Square piece) const {//most things copied from GetPieceLegalMoves()
 
     //tritt erst im nächsten Zug auf, deshalb vertauscht
@@ -648,7 +648,7 @@ BitBoard Board::GetKingCheck(Colour playerColour) const {//most things copied fr
         return king;
     }
 }
-
+*/
 BitBoard Board::GetPseudoLegalMoves(Square piece) const {
     PieceType pt = GetPieceType(m_Board[piece]);
     Colour c = GetColour(m_Board[piece]);

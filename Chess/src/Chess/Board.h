@@ -36,8 +36,8 @@ public:
 
     inline bool IsMoveLegal(LongAlgebraicMove m) { return GetPieceLegalMoves(m.SourceSquare) & (1ull << m.DestinationSquare); }
 
-    BitBoard GetKingCheck(Square piece) const; //meins
-    BitBoard GetKingCheck(Colour playerColour) const; //meins
+    //BitBoard GetKingCheck(Square piece) const; //meins
+    //BitBoard GetKingCheck(Colour playerColour) const; //meins
     bool HasLegalMoves(Colour colour);
     BitBoard GetPieceLegalMoves(Square piece);
 
@@ -79,6 +79,10 @@ private:
     
     int32_t m_HalfMoves = 0;  // Number of half moves since the last pawn move or capture
     int32_t m_FullMoves = 1;  // The number of the full moves; it starts at 1, and is incremented after Black's move
+
+    bool m_IsMate = false;
+    bool m_IsStaleMate = false;
+    bool m_IsCheck = false;
 };
 
 inline void Board::PlacePiece(Piece p, Square s) {

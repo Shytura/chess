@@ -2,6 +2,7 @@
 
 #include <array>
 #include <string>
+#include <memory>
 
 #include "Graphics/Framebuffer.h"
 #include "Graphics/SubTexture.h"
@@ -145,6 +146,49 @@ public:
     
     bool m_LeftMouseButtonPressed = false;
     bool m_RightMouseButtonPressed = false;
+
+    bool m_playAgainstEngine = false;
+
+    /**
+     * @brief Indicates whether the application is currently running.
+     */
+    bool m_Running = false;
+
+
+    /**
+     * @brief A unique pointer to the currently running Engine instance.
+     * 
+     * This member variable holds a unique pointer to an Engine object, ensuring
+     * that the Engine instance is managed with exclusive ownership semantics.
+     * The Engine instance will be automatically destroyed when this unique pointer
+     * goes out of scope.
+     */
+    std::unique_ptr<Engine> m_RunningEngine;
+
+    /**
+     * @brief A vector of pairs representing chess engines.
+     * 
+     * Each pair contains:
+     * - A string representing the name of the engine.
+     * - A std::filesystem::path representing the path to the engine's executable or directory.
+     */
+    std::vector<std::pair<std::string, std::filesystem::path>> m_Engines;  // Name, path
+
+    int m_botDepth = 5;  //default 20, noch zu ändern
+    int m_botColour = 1; //default black
+
+    /**
+     * @brief Holds the best continuation move sequence as determined by the engine.
+     * 
+     * This member variable stores the best sequence of moves (continuation) 
+     * calculated by the chess engine. It is used to provide insights into 
+     * optimal play and to guide the decision-making process during the game.
+     */
+    Engine::BestContinuation m_BestContinuation;
+    /**
+     * @brief Stores the best continuation moves in algebraic notation.
+     */
+    std::string m_BestContinuationAlgebraicMoves;
 
 private:
     /**
@@ -333,12 +377,9 @@ private:
         std::string Name;
     } m_WindowProperties;
 
-    /**
-     * @brief Indicates whether the application is currently running.
-     */
-    bool m_Running = false;
+    
 
-    bool m_playAgainstEngine = false;
+    
 
     bool m_mate = false;
 
@@ -390,8 +431,7 @@ private:
     BitBoard m_LegalMoves = 0;
     BitBoard m_KingCheck = 0;
 
-    int m_botDepth = 5;  //default 20, noch zu ändern
-    int m_botColour = 1; //default black
+   
 
     bool m_wantsPromotion = false;
 
@@ -432,35 +472,9 @@ private:
      * @brief Converts a glm::vec4 color to ImU32 format 
      */
     ImU32 ToImU32(const glm::vec4& colour);
-    /**
-     * @brief A vector of pairs representing chess engines.
-     * 
-     * Each pair contains:
-     * - A string representing the name of the engine.
-     * - A std::filesystem::path representing the path to the engine's executable or directory.
-     */
-    std::vector<std::pair<std::string, std::filesystem::path>> m_Engines;  // Name, path
-    /**
-     * @brief A unique pointer to the currently running Engine instance.
-     * 
-     * This member variable holds a unique pointer to an Engine object, ensuring
-     * that the Engine instance is managed with exclusive ownership semantics.
-     * The Engine instance will be automatically destroyed when this unique pointer
-     * goes out of scope.
-     */
-    std::unique_ptr<Engine> m_RunningEngine;
-    /**
-     * @brief Holds the best continuation move sequence as determined by the engine.
-     * 
-     * This member variable stores the best sequence of moves (continuation) 
-     * calculated by the chess engine. It is used to provide insights into 
-     * optimal play and to guide the decision-making process during the game.
-     */
-    Engine::BestContinuation m_BestContinuation;
-    /**
-     * @brief Stores the best continuation moves in algebraic notation.
-     */
-    std::string m_BestContinuationAlgebraicMoves;
+    
+    
+    
 
     std::chrono::time_point<std::chrono::high_resolution_clock> m_WhiteStartTime;
     std::chrono::time_point<std::chrono::high_resolution_clock> m_BlackStartTime;
@@ -468,8 +482,8 @@ private:
     std::chrono::milliseconds m_BlackTimeLeft;
 
 
-    WindowManager* m_WindowManager = nullptr;
-    GameStateManager* m_GameState = nullptr;
-    UIManager* m_UI = nullptr;
-    ClockManager* m_Clock = nullptr;
+    std::unique_ptr<WindowManager> m_WindowManager;
+    std::unique_ptr<GameStateManager> m_GameState;
+    std::unique_ptr<UIManager> m_UI;
+    std::unique_ptr<ClockManager> m_Clock;
 };

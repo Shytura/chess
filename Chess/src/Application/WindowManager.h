@@ -35,6 +35,8 @@ public:
     };
     
     const WindowProps& GetProperties() const { return m_Properties; }
+
+    void CopyToClipboard(const std::string& text);
     
 private:
     GLFWwindow* m_Window = nullptr;

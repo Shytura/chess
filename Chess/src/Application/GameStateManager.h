@@ -4,16 +4,20 @@
 #include "Chess/Move.h"
 #include <glm/glm.hpp>
 #include <glm/gtc/type_ptr.hpp>
+#include "ClockManager.h"
+class Application; // Forward declaration
 
 class GameStateManager {
 public:
     GameStateManager();
+    ~GameStateManager() = default;
+    GameStateManager(const GameStateManager&) = delete;
     
     
     void Init();
     void Update(float deltaTime);
     
-    void PerformMove(Square destination = INVALID_SQUARE, PieceType promotion = Queen, Square start = INVALID_SQUARE);
+    bool PerformMove(Square destination = INVALID_SQUARE, PieceType promotion = Queen, Square start = INVALID_SQUARE);
     void BotMove();
     
     const Board& GetBoard() const { return m_Board; }
@@ -29,9 +33,7 @@ public:
     bool IsGameStarted() const { return m_gameStarted; }
     void SetGameStarted(bool started) { m_gameStarted = started; }
 
-    bool IsInPromotionMode() const;
-    void CompletePromotion();
-    bool HasSelectedPiece() const;
+    
 
 
     void SelectPiece(Square boardSquare);
@@ -44,6 +46,16 @@ public:
     BitBoard GetLegalMoves() const;
     BitBoard GetKingCheck() const;
 
+    void StepForwards();
+    void StepBackwards();
+
+    std::string GetCurrentFEN();
+    void SetCurrentFEN(std::string fen);
+
+    void Reset();
+
+    std::pair<int, int> GetRemainingTimes() const;
+
     bool m_promotionMode = false;
     Square m_promotionSquare = INVALID_SQUARE;
 
@@ -52,20 +64,24 @@ public:
     std::string m_BoardFEN;
     std::vector<std::string> m_BoardFENprev;
     int m_BoardFENidx;
+    bool m_gameStarted = false;
+    BitBoard m_KingCheck = 0;
+
+    bool m_playAgainstEngine = false;
 private:
     
     Engine *m_Engine;
     
     
-
-    bool m_playAgainstEngine = false;
+    ClockManager m_ClockManager;
+    
     bool m_mate = false;
     bool m_staleMate = false;
-    bool m_gameStarted = false;
+   
     Colour m_botColour = Colour::Black;
 
     BitBoard m_legalMoves = 0;
-    BitBoard m_KingCheck = 0;
+    
     Square m_selectedPiece = INVALID_SQUARE;
 
     
