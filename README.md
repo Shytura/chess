@@ -16,9 +16,15 @@ Clone the repository:
 git clone --recursive https://github.com/cucumberbolts/Chess.git
 cd Chess
 ```
-Build using CMake:
+Build using CMake in linux:
 ``` bash
 cmake -B build
+cmake --build build
+```
+
+Build using CMake in windows:
+``` bash
+cmake -B build -G "MinGW Makefiles"
 cmake --build build
 ```
 Or on MSVC (Visual Studio), to build release:
