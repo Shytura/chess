@@ -98,15 +98,8 @@ void UIManager::RenderDatabasePanel(bool *show) {
     if (!m_GameStateManager->m_gameStarted) {
 
         if (ImGui::Button("List 1")) {
-            m_GameStateManager->m_BoardFENprev.clear();
-            m_GameStateManager->m_BoardFENidx = 0;
-            m_GameStateManager->m_Board.Reset();
-            m_GameStateManager->m_BoardFEN = Board::StartFen;
+            m_GameStateManager->Reset();
             m_GameStateManager->m_BoardFENprev = g_List1;
-            m_GameStateManager->m_gameStarted = true;
-            m_GameStateManager->m_KingCheck = 0;
-
-
             if (application.m_RunningEngine) {
                 application.m_RunningEngine->Stop();
                 application.m_RunningEngine.reset();

@@ -38,13 +38,13 @@ void GameStateManager::Update(float deltaTime) {
     
     m_ClockManager.Update();
     if (m_gameStarted && !m_mate && !m_staleMate) {
-        
-        
-        // Bot-Zug ausführen, wenn der Spieler gegen den Computer spielt
-        // und der Computer am Zug ist
         Colour playerTurn = m_Board.GetPlayerTurn();
-        if (m_playAgainstEngine && application.m_botColour == m_Board.GetPlayerTurn()){
-            BotMove();
+        if (m_playAgainstEngine){//spieler spielt gegen engine
+            if(application.m_botColour == playerTurn){ //engine am zug
+                if(!application.m_Engine->m_BestMove.empty()){ //zugberechnung abgeschlossen
+                    BotMove();
+                }
+            }
         }
 
         
@@ -59,32 +59,39 @@ bool GameStateManager::PerformMove(Square destination, PieceType promotion, Squa
 
     if ((1ull << destination) & m_legalMoves){
         
-        if(GetPieceType(m_Board[m_selectedPiece]) == Pawn && (1ull << destination) & 0xFF000000000000FF && m_promotionMode == false) {
-            m_promotionMode = true;
-            m_promotionSquare = destination;
+        if(
+            GetPieceType(m_Board[m_selectedPiece]) == Pawn && //moving piece is a pawn
+            (1ull << destination) & 0xFF000000000000FF && //pawn moved to base line
+            m_promotionMode == false 
+        ){
+            m_promotionMode = true; //promotion mode activated (piece can be selected)
+            m_promotionSquare = destination; //storing current destination
         } else {
             Application& application = Application::Get();
-            
             if (start == INVALID_SQUARE) start = m_selectedPiece; // Use the selected piece as the default start square
+
             AlgebraicMove moveResult = m_Board.Move({ start, destination, promotion }); // move piece
             m_mate = (moveResult.Flags >> 7) & 1; //extracts bit that tells if move made a checkmate
-            m_staleMate = (moveResult.Flags >> 8) & 1;
-            m_BoardFEN = m_Board.ToFEN();
-            if(m_BoardFENprev.size() != m_BoardFENidx) m_BoardFENprev.resize(m_BoardFENidx+1);
-            m_BoardFENprev.push_back(m_BoardFEN);
-            m_BoardFENidx++;
+            m_staleMate = (moveResult.Flags >> 8) & 1; //extracts bit that thells if move made a stalemate
+            m_BoardFEN = m_Board.ToFEN(); //extract FEN from new Board
+
+            if(m_BoardFENprev.size() != m_BoardFENidx) m_BoardFENprev.resize(m_BoardFENidx+1); //increase history array
+            m_BoardFENprev.push_back(m_BoardFEN); //add current fen to history
+            m_BoardFENidx++; //increase index in history array by one
+            
             //if(!lockRotate) rotate = rotate ? false : true;
             
-            if(!m_gameStarted) m_gameStarted = true;
+            if(!m_gameStarted) m_gameStarted = true; //make game startet if it its not 
 
-            if (application.m_RunningEngine) {
-                if(m_playAgainstEngine) {
-                    application.m_RunningEngine->SetPosition(m_BoardFEN, application.m_botDepth);
+            if (application.m_Engine) {
+                application.m_Engine->SetPosition(m_BoardFEN, application.m_botDepth);
+                /*if(m_playAgainstEngine) {
+                    
                     //m_RunningEngine->Run(m_botDepth);
                 }else {
-                    application.m_RunningEngine->SetPosition(m_BoardFEN,0);
+                    application.m_Engine->SetPosition(m_BoardFEN,application.m_botDepth);
                     //m_RunningEngine->Run(0);
-                }
+                }*/
             }
 
 
@@ -106,16 +113,16 @@ BitBoard GameStateManager::GetLegalMoves() const {
 void GameStateManager::BotMove() {
     // Kleine Verzögerung für besseres "Gefühl"
     Application& application = Application::Get();
-    
+    std::string bestMove = application.m_Engine->m_BestMove;
     //std::this_thread::sleep_for(std::chrono::milliseconds(300));
     
     // Engine-Zug berechnen und ausführen
-    if(application.m_RunningEngine->m_BestMove != ""){
+    if(!bestMove.empty()){
         //std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-        
-        m_BoardFEN = application.m_RunningEngine->GetResultingFen(m_BoardFEN, application.m_RunningEngine->m_BestMove); //bestmove on FEN
+        std::cout << "Botmove called and bestmove not empty!!!!";
+        m_BoardFEN = application.m_Engine->GetResultingFen(m_BoardFEN, bestMove); //bestmove on FEN
         m_Board.FromFEN(m_BoardFEN); //on board
-        application.m_RunningEngine->m_BestMove = "";
+        application.m_Engine->m_BestMove = "";
     }
 
     

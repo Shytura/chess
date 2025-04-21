@@ -154,6 +154,8 @@ public:
      */
     bool m_Running = false;
 
+    bool m_EngineAnalyzing = false;
+
 
     /**
      * @brief A unique pointer to the currently running Engine instance.
@@ -173,6 +175,8 @@ public:
      * - A std::filesystem::path representing the path to the engine's executable or directory.
      */
     std::vector<std::pair<std::string, std::filesystem::path>> m_Engines;  // Name, path
+
+    std::unique_ptr<Engine> m_Engine = nullptr;
 
     int m_botDepth = 5;  //default 20, noch zu ändern
     int m_botColour = 1; //default black
@@ -486,4 +490,5 @@ private:
     std::unique_ptr<GameStateManager> m_GameState;
     std::unique_ptr<UIManager> m_UI;
     std::unique_ptr<ClockManager> m_Clock;
+    
 };

@@ -34,11 +34,37 @@ Application* Application::s_Instance = nullptr;
 
 Application::Application(uint32_t width, uint32_t height, const std::string& name):
     m_WindowManager(std::make_unique<WindowManager>(width, height, name)),
-   
     m_GameState(std::make_unique<GameStateManager>()),
-    m_UI(std::make_unique<UIManager>(m_WindowManager.get(), m_GameState.get())){
-   
-  
+    m_UI(std::make_unique<UIManager>(m_WindowManager.get(), m_GameState.get()))
+    
+    {
+        const std::filesystem::__cxx11::path enginePath = "/home/et/Dokumente/Uni/Semester 4/Softwaretechnik/chess/Engines/stockfish";
+        if(std::filesystem::exists(enginePath)){
+            try{
+            
+                m_Engine = Engine::Create(enginePath);
+                
+                m_Engine->Init();
+                m_Engine->SetUpdateCallback([this](const Engine::BestContinuation& c) { 
+                    
+                    m_BestContinuation = c;
+    
+                    Board moveTranslator(m_GameState->GetBoard());
+    
+                    std::ostringstream continuationText;
+                    for (LongAlgebraicMove m : m_BestContinuation.Continuation)
+                        continuationText << m.ToString() <<  " ";  
+    
+                    m_BestContinuationAlgebraicMoves = continuationText.str();
+                });
+            }
+            catch (...) {
+                ImGui::OpenPopup("Failed to create engine");
+            }
+        }
+        
+
+
     m_ChessViewportSize = glm::vec2(width, height);
 
     if (!s_Instance)
@@ -201,11 +227,13 @@ void Application::Run() {
         float deltaTime = std::chrono::duration<float>(now - lastFrame).count();
         lastFrame = now;
 
+
+        m_UI->RenderFrame();
         m_GameState->Update(deltaTime);
         
         //m_Clock->Update();
 
-        m_UI->RenderFrame();
+       
 
         ////////////////////Rendering////////////////////////////////////////////////////
         //ImGui_ImplOpenGL3_NewFrame(); // prepare OpenGL3 backend for new ImGui Frame
