@@ -9,7 +9,7 @@ class Application; // Forward declaration
 class UIManager {
 public:
     UIManager() = delete;
-    UIManager(WindowManager *windowManager, GameStateManager *gameStateManager);
+    UIManager(WindowManager *windowManager, GameStateManager *gameStateManager, Engine *engine);
     ~UIManager();
     
     void Init();

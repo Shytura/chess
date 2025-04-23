@@ -15,6 +15,8 @@ public:
     int GetWhiteTimeRemaining() const;
     int GetBlackTimeRemaining() const;
     bool IsWhiteTurn() const { return m_isWhiteTurn; }
+    std::chrono::time_point<std::chrono::steady_clock> GetLastSwitch() {return m_lastSwitch;}
+    
     
 private:
     std::chrono::time_point<std::chrono::steady_clock> m_lastUpdate;
@@ -22,4 +24,6 @@ private:
     int m_blackTimeMs;
     bool m_isRunning = false;
     bool m_isWhiteTurn = true;
+    std::chrono::time_point<std::chrono::steady_clock> m_lastSwitch;
+    
 };

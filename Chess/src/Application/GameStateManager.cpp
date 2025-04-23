@@ -8,11 +8,14 @@
 #include <unistd.h>
 #include <libgen.h>
 #include "Chess/ChessException.h"
+
+#include "sys/time.h"
 #include "ClockManager.h"
 #include "Application.h"
 
-GameStateManager::GameStateManager() : m_Board() {
+GameStateManager::GameStateManager(Engine* engine) : m_Board() {
     // Initialisierung mit Default-Werten
+    m_Engine = engine;
     
 }
 
@@ -34,14 +37,12 @@ void GameStateManager::Init() {
 void GameStateManager::Update(float deltaTime) {
     // Überprüfen, ob das Spiel vorbei ist
     
-    Application & application = Application::Get();
-    
     m_ClockManager.Update();
-    if (m_gameStarted && !m_mate && !m_staleMate) {
+    if (!m_mate && !m_staleMate) {
         Colour playerTurn = m_Board.GetPlayerTurn();
         if (m_playAgainstEngine){//spieler spielt gegen engine
-            if(application.m_botColour == playerTurn){ //engine am zug
-                if(!application.m_Engine->m_BestMove.empty()){ //zugberechnung abgeschlossen
+            if(m_botColour == playerTurn){ //engine am zug
+                if(m_Engine != nullptr && !m_Engine->m_BestMove.empty()){ //zugberechnung abgeschlossen
                     BotMove();
                 }
             }
@@ -67,7 +68,7 @@ bool GameStateManager::PerformMove(Square destination, PieceType promotion, Squa
             m_promotionMode = true; //promotion mode activated (piece can be selected)
             m_promotionSquare = destination; //storing current destination
         } else {
-            Application& application = Application::Get();
+            
             if (start == INVALID_SQUARE) start = m_selectedPiece; // Use the selected piece as the default start square
 
             AlgebraicMove moveResult = m_Board.Move({ start, destination, promotion }); // move piece
@@ -81,22 +82,16 @@ bool GameStateManager::PerformMove(Square destination, PieceType promotion, Squa
             
             //if(!lockRotate) rotate = rotate ? false : true;
             
-            if(!m_gameStarted) m_gameStarted = true; //make game startet if it its not 
+            m_gameStarted = true; //make game startet if it its not 
 
-            if (application.m_Engine) {
-                application.m_Engine->SetPosition(m_BoardFEN, application.m_botDepth);
-                /*if(m_playAgainstEngine) {
-                    
-                    //m_RunningEngine->Run(m_botDepth);
-                }else {
-                    application.m_Engine->SetPosition(m_BoardFEN,application.m_botDepth);
-                    //m_RunningEngine->Run(0);
-                }*/
+            if (m_Engine) {
+                m_Engine->SetPosition(m_BoardFEN, m_botDepth);
             }
 
 
             m_ClockManager.Start(); //(start clock if not started; restrutre !!!)
             m_ClockManager.SwitchPlayer();
+
             return true;
         }
         
@@ -110,27 +105,54 @@ BitBoard GameStateManager::GetLegalMoves() const {
     return m_legalMoves;
 }
 
+Colour GameStateManager::GetCurrentPlayer() const {
+    return m_BoardFENidx%2 == 0 ? White : Black;
+}
+
+
 void GameStateManager::BotMove() {
     // Kleine Verzögerung für besseres "Gefühl"
-    Application& application = Application::Get();
-    std::string bestMove = application.m_Engine->m_BestMove;
+    
+    
     //std::this_thread::sleep_for(std::chrono::milliseconds(300));
+
+    
+    auto now = std::chrono::steady_clock::now();
+    auto lastSwitch = m_ClockManager.GetLastSwitch();
+    auto elapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(now - lastSwitch).count();
     
     // Engine-Zug berechnen und ausführen
-    if(!bestMove.empty()){
-        //std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-        std::cout << "Botmove called and bestmove not empty!!!!";
-        m_BoardFEN = application.m_Engine->GetResultingFen(m_BoardFEN, bestMove); //bestmove on FEN
-        m_Board.FromFEN(m_BoardFEN); //on board
-        application.m_Engine->m_BestMove = "";
+
+    if(elapsedMs > 500){
+        std::string bestMove = m_Engine->m_BestMove;
+        if(!bestMove.empty()){
+            //std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+            std::cout << "Botmove called and bestmove not empty!!!!";
+            m_BoardFEN = m_Engine->GetResultingFen(m_BoardFEN, bestMove); //bestmove on FEN
+            m_Board.FromFEN(m_BoardFEN); //on board
+    
+            if(m_BoardFENprev.size() != m_BoardFENidx) m_BoardFENprev.resize(m_BoardFENidx+1); //increase history array
+            m_BoardFENprev.push_back(m_BoardFEN); //add current fen to history
+            m_BoardFENidx++; //increase index in history array by one
+    
+            m_Engine->m_BestMove = "";
+        
+    
+        }
     }
+    
 
     
 }
 
 void GameStateManager::SelectPiece(Square boardSquare){
-    m_legalMoves = m_Board.GetPieceLegalMoves(boardSquare);//calculate legal moves for clicked piece
-    m_selectedPiece = m_legalMoves == 0 ? INVALID_SQUARE : boardSquare; //in case of no possible legal move of seleceted piece unselect piece else apply selected piece to m_SelectedPiece
+    if((m_playAgainstEngine && m_botColour == GetCurrentPlayer())){
+        m_selectedPiece = INVALID_SQUARE;
+    }
+    else {
+        m_legalMoves = m_Board.GetPieceLegalMoves(boardSquare);//calculate legal moves for clicked piece
+        m_selectedPiece = m_legalMoves == 0 ? INVALID_SQUARE : boardSquare; //in case of no possible legal move of seleceted piece unselect piece else apply selected piece to m_SelectedPiece
+    }
 }
 void GameStateManager::CancelSelection(){
     m_legalMoves = 0;
@@ -202,29 +224,23 @@ void GameStateManager::SetCurrentFEN(std::string fen) {
 }
 
 void GameStateManager::Reset(){
-    Application& application = Application::Get();
-    
     m_Board.Reset();  // Reset FEN string
     m_BoardFEN = Board::StartFen;
     m_KingCheck = 0; //reset
-    if (application.m_RunningEngine)
-        application.m_RunningEngine->SetPosition(m_BoardFEN,0);
+    if (m_Engine){
+        m_Engine->Stop();
+        m_Engine->SetPosition(m_BoardFEN,0);
+    }
+        
+        
     m_BoardFENprev.clear();
     m_BoardFENprev.push_back(m_BoardFEN);
     m_BoardFENidx = 0;
     m_gameStarted = false;
+    m_playAgainstEngine = false;
 
     m_ClockManager.Reset();
-
-
     
-    if (application.m_RunningEngine) {
-        application.m_RunningEngine->Stop();
-        application.m_RunningEngine.reset();
-        application.m_RunningEngine = nullptr;
-    } 
-    //application.s_SelectedEngine = application.m_Engines.end();
-    m_playAgainstEngine = false;
 }
 
 std::pair<int, int> GameStateManager::GetRemainingTimes() const {

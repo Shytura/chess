@@ -33,9 +33,10 @@
 Application* Application::s_Instance = nullptr; 
 
 Application::Application(uint32_t width, uint32_t height, const std::string& name):
-    m_WindowManager(std::make_unique<WindowManager>(width, height, name)),
-    m_GameState(std::make_unique<GameStateManager>()),
-    m_UI(std::make_unique<UIManager>(m_WindowManager.get(), m_GameState.get()))
+    m_WindowManager(std::make_unique<WindowManager>(width, height, name))
+    
+    
+    
     
     {
         const std::filesystem::__cxx11::path enginePath = "/home/et/Dokumente/Uni/Semester 4/Softwaretechnik/chess/Engines/stockfish";
@@ -62,6 +63,8 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
                 ImGui::OpenPopup("Failed to create engine");
             }
         }
+        m_GameState = std::make_unique<GameStateManager>(m_Engine.get());
+        m_UI = std::make_unique<UIManager>(m_WindowManager.get(), m_GameState.get(), m_Engine.get());
         
 
 
@@ -76,63 +79,11 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
         std::cout << "Could not initialize GLFW!\n"; //Failed to init GLFW
         return;
     }
-    /*
-#if _DEBUG
-    glfwWindowHint(GLFW_CONTEXT_DEBUG, true);
-#endif
-
-    // Create a windowed mode window and its OpenGL context
-    m_Window = glfwCreateWindow(width, height, name.c_str(), NULL, NULL);
-    if (!m_Window) {
-        std::cout << "Could not create window!\n"; // Failed to create window
-        glfwTerminate(); // Terminate GLFW
-        return;
-    }
-
-    
-    glfwMakeContextCurrent(m_Window);
-    glfwSwapInterval(1);
-    
-    glfwSetWindowCloseCallback(m_Window, [](GLFWwindow* window)
-    {
-        Get().OnWindowClose();
-    });
-
-    glfwSetWindowSizeCallback(m_Window, [](GLFWwindow* window, int width, int height)
-    {
-        Get().OnWindowResize(width, height); // Call OnWindowResize when the window is resized
-    });
-
-    glfwSetKeyCallback(m_Window, [](GLFWwindow* window, int key, int scancode, int action, int mods)
-    {
-        Get().OnKeyPressed(key, scancode, action, mods); // Call OnKeyPressed when a key is pressed
-    });
-
-    glfwSetMouseButtonCallback(m_Window, [](GLFWwindow* window, int button, int action, int mods)
-    {
-        Get().OnMouseButton(button, action, mods); // Call OnMouseButton when a mouse button is pressed
-    });
-    
-    gladLoadGLLoader((GLADloadproc)glfwGetProcAddress); // Load OpenGL functions using the GLFW loader
-    
-#if _DEBUG
-    // Initialize the debug context if in debug mode
-    DebugContext::Init();
-#endif
-    
-    IMGUI_CHECKVERSION();
-    ImGui::CreateContext(); // Setup ImGui context
-    ImGui_ImplGlfw_InitForOpenGL(m_Window, true); // Initialize ImGui for GLFW backend (window management, evnets)
-    ImGui_ImplOpenGL3_Init("#version 450"); // Initialize ImGui for OpenGL 3 backend (raw rendering layer)
-    */
+   
 }
 
 Application::~Application() {
     s_Instance = nullptr;
-    /*ImGui_ImplOpenGL3_Shutdown(); // Shutdown ImGui OpenGL3 backend
-    ImGui_ImplGlfw_Shutdown(); // Shutdown ImGui GLFW backend
-    ImGui::DestroyContext(); // Destroy ImGui context
-    glfwTerminate(); // Terminate GLFW*/
 }
 
 void Application::Mate() {

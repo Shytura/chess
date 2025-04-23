@@ -3,7 +3,9 @@
 ClockManager::ClockManager(int initialTimeMinutes) 
     : m_whiteTimeMs(initialTimeMinutes * 60 * 1000),
       m_blackTimeMs(initialTimeMinutes * 60 * 1000),
-      m_lastUpdate(std::chrono::steady_clock::now()) {
+      m_lastUpdate(std::chrono::steady_clock::now()),
+      m_lastSwitch(m_lastUpdate){
+    
 }
 
 void ClockManager::Start() {
@@ -34,6 +36,7 @@ void ClockManager::SwitchPlayer() {
         
         // Zeitmessung zurücksetzen für den neuen Spieler
         m_lastUpdate = std::chrono::steady_clock::now();
+        m_lastSwitch = m_lastUpdate;
     }
 }
 

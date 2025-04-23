@@ -9,7 +9,7 @@ class Application; // Forward declaration
 
 class GameStateManager {
 public:
-    GameStateManager();
+    GameStateManager(Engine* engine);
     ~GameStateManager() = default;
     GameStateManager(const GameStateManager&) = delete;
     
@@ -42,6 +42,8 @@ public:
     Square GetSelectedPiece() const;
 
 
+    Colour GetCurrentPlayer() const;
+
 
     BitBoard GetLegalMoves() const;
     BitBoard GetKingCheck() const;
@@ -68,9 +70,14 @@ public:
     BitBoard m_KingCheck = 0;
 
     bool m_playAgainstEngine = false;
+
+
+    Colour m_botColour = Colour::Black;
+    int m_botDepth = 1;
 private:
     
     Engine *m_Engine;
+    
     
     
     ClockManager m_ClockManager;
@@ -78,7 +85,7 @@ private:
     bool m_mate = false;
     bool m_staleMate = false;
    
-    Colour m_botColour = Colour::Black;
+    
 
     BitBoard m_legalMoves = 0;
     

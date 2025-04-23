@@ -83,7 +83,7 @@ std::shared_ptr<SubTexture> UIManager::GetChessSprite(Piece p) {
 
 
 
-UIManager::UIManager(WindowManager *windowManager, GameStateManager *gameStateManager) {
+UIManager::UIManager(WindowManager *windowManager, GameStateManager *gameStateManager, Engine *engine) {
     m_WindowManager = windowManager;
     m_GameStateManager = gameStateManager;
    

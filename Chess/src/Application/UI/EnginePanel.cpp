@@ -1,11 +1,11 @@
 #include "../Application.h"
 #include "Utility/FileDialog.h"
+#include "../../Chess/Move.h"
 
 #include <imgui.h>
 
 #include <sstream>
 
-#define GetCentre GetCenter
 
 void UIManager::RenderEnginePanel(bool* show) {
     if (!*show)
@@ -44,15 +44,11 @@ void UIManager::RenderEnginePanel(bool* show) {
             }
 
         } else {
-            //if (m_GameStateManager->IsGameStarted()) ImGui::Text("To play against engine cancel database game.\n");
             if (ImGui::Button("Start engine")) {
                 try {
-                    application.m_botDepth = 25;
+                    m_GameStateManager->m_botDepth = 25;
                     application.m_EngineAnalyzing = true;
-                    engine->SetPosition(m_GameStateManager->GetCurrentFEN(),25);
-                    
-                    //m_BoardFEN = "r1bqkb1r/pppp1ppp/2n2n2/3P4/3Qp3/2N2N2/PPP1PPPP/R1B1KB1R b KQkq - 1 5";
-                    //engine->SetUpdateCallback([this](const Engine::BestContinuation& c) { Engi//neUpdate(c); });
+                    engine->SetPosition(m_GameStateManager->GetCurrentFEN(),m_GameStateManager->m_botDepth);
                 }
                 catch (int e) {
                     ImGui::OpenPopup("Engine error");
@@ -69,9 +65,10 @@ void UIManager::RenderEnginePanel(bool* show) {
                 
             if (ImGui::BeginPopupModal("playBot", nullptr, ImGuiWindowFlags_None)) {
 
+                auto *botColor = &(m_GameStateManager->m_botColour);
                 ImGui::Text("Select your color:");
-                if (ImGui::RadioButton("White", application.m_botColour == 1)) application.m_botColour = 1; //bot spielt dann schwarz
-                if (ImGui::RadioButton("Black", application.m_botColour == 0)) application.m_botColour = 0; 
+                if (ImGui::RadioButton("White", *botColor == Black)) *botColor = Black;//bot spielt dann schwarz
+                if (ImGui::RadioButton("Black", *botColor == White)) *botColor = White; 
                 ImGui::Separator();
                 ImGui::Text("Set bot search depth:");
                 ImGui::SliderInt("Depth", &(application.m_botDepth), 1, 25);
@@ -79,14 +76,9 @@ void UIManager::RenderEnginePanel(bool* show) {
                 if (ImGui::Button("Start Game", ImVec2(120, 0))) {
                     try {
                         m_GameStateManager->Reset();
-                        m_rotate = (application.m_botColour == 0);
+                        m_rotate = (*botColor == White);
                         application.m_Engine->SetPosition(m_GameStateManager->GetCurrentFEN(),application.m_botDepth);
                         application.m_EngineAnalyzing = true;
-                        //application.m_RunningEngine = Engine::Create(path);
-                        //application.m_RunningEngine->SetUpdateCallback([this](const Engine::BestContinuation& c) { EngineUpdate(c); });
-                        //application.m_RunningEngine->Init();
-                        //if(application.m_botColour == 0) application.m_RunningEngine->SetPosition(m_GameStateManager->GetCurrentFEN(),application.m_botDepth);
-                        //s_SelectedEngine = application.m_Engines.begin(); 
                     }
                     catch (EngineCreationFailure&) {
                         ImGui::OpenPopup("Failed to create engine");
@@ -107,14 +99,8 @@ void UIManager::RenderEnginePanel(bool* show) {
             }
             
         }
-        
-        
     } else {
-        /*if (application.m_RunningEngine->GetThreadException() != nullptr) {
-            std::rethrow_exception(application.m_RunningEngine->GetThreadException());
-        }*/
         ImGui::Text("Engine could not be initialized!");
-       
     }
 
     // TODO: ImGui Error message wrapper?
