@@ -231,7 +231,7 @@ void Engine::RunLoop() {
         while (true) {
             
             if (Receive(data)) {
-                std::cout << data.c_str();
+                //std::cout << data.c_str();
                 HandleCommand(data);
 
             }  else {
@@ -257,15 +257,15 @@ void Engine::HandleCommand(const std::string& text) {
     StringParser sp(text);
 
     std::string_view command;
-
+    
     while (sp.Next(command, StringParser::Delimiter::Newline)) {
         // Parse command
         if (command.empty()) continue;
-
         StringParser commandParser{ std::string(command) };
         std::string_view commandType;
         commandParser.Next(commandType);
-
+        
+        
         if (commandType == "uciok") {
             m_State.store(State::Ready);
         } else if (commandType == "readyok") {
@@ -293,8 +293,8 @@ void Engine::HandleCommand(const std::string& text) {
             }
         }
         else if (commandType == "Fen:"){
-            std::string bestMove;
-            commandParser.Next(m_FenResult,StringParser::Delimiter::Newline);
+            size_t fenStart = command.find("Fen:") + 5;
+            m_FenResult = command.substr(fenStart);
         }
 
         // Ignore undefined commands

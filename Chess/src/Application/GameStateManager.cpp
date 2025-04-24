@@ -120,11 +120,6 @@ Colour GameStateManager::GetCurrentPlayer() const {
 
 
 void GameStateManager::BotMove() {
-    // Kleine Verzögerung für besseres "Gefühl"
-    
-    
-    //std::this_thread::sleep_for(std::chrono::milliseconds(300));
-
     
     auto now = std::chrono::steady_clock::now();
     auto lastSwitch = m_ClockManager.GetLastSwitch();
@@ -135,8 +130,7 @@ void GameStateManager::BotMove() {
     if(elapsedMs > 500){
         std::string bestMove = m_Engine->m_BestMove;
         if(!bestMove.empty()){
-            //std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-            std::cout << "Botmove called and bestmove not empty!!!!";
+     
             m_BoardFEN = m_Engine->GetResultingFen(m_BoardFEN, bestMove); //bestmove on FEN
             m_Board.FromFEN(m_BoardFEN); //on board
     
