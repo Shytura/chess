@@ -346,6 +346,8 @@ private:
 
     void UpdateClock();
 
+    void InitializeEngine();
+
     
 
 private:
