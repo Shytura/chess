@@ -86,7 +86,6 @@ std::shared_ptr<SubTexture> UIManager::GetChessSprite(Piece p) {
 UIManager::UIManager(WindowManager *windowManager, GameStateManager *gameStateManager, Engine *engine) {
     m_WindowManager = windowManager;
     m_GameStateManager = gameStateManager;
-   
 }
 
 UIManager::~UIManager() {
@@ -161,9 +160,7 @@ void UIManager::Init() {
     s_ShowDatabaseWindow = true;
     //if(m_playAgainstEngine || m_gameStarted) s_ShowGameControlWindow = false;
 
-    m_WindowManager->SetMouseButtonCallback([this](int button, int action) {
-        MouseAction(button, action);
-    });
+    
 }
 
 
@@ -204,7 +201,7 @@ void UIManager::EngineUpdate(const Engine::BestContinuation& c){
     Application& application = Application::Get();
     application.m_BestContinuation = c;
 
-    Board moveTranslator(m_GameStateManager->GetBoard());
+    //Board moveTranslator(m_GameStateManager->GetBoard());
 
     std::ostringstream continuationText;
     for (LongAlgebraicMove m : application.m_BestContinuation.Continuation)
@@ -213,36 +210,8 @@ void UIManager::EngineUpdate(const Engine::BestContinuation& c){
     application.m_BestContinuationAlgebraicMoves = continuationText.str();
 }
 
-void UIManager::MouseAction(int button, int action) {
-    Square boardSquare = m_GameStateManager->GetBoardSquareFromMousePosition(Application::Get().m_BoardMousePosition);
-    if(m_rotate && boardSquare!=INVALID_SQUARE) boardSquare = 63 - boardSquare;
-    if(button == GLFW_MOUSE_BUTTON_LEFT){
-        if (action == GLFW_PRESS){
-            PieceType promotionType = Queen;
-            if (m_GameStateManager->m_promotionMode) {
-                promotionType = GetPromotionTypeFromPosition(boardSquare);
-                m_GameStateManager->PerformMove(boardSquare,promotionType); //currently dirty fix TODO
-                m_GameStateManager->CancelSelection();
-                if(!m_lockRotate) m_rotate = !m_rotate;
-            }else {
-                m_GameStateManager->SelectPiece(boardSquare);
-            }
-            
-            
-        }
-        else if (action == GLFW_RELEASE)
-        {
-            bool movePerformed = m_GameStateManager->PerformMove(boardSquare);
-            if(!m_GameStateManager->m_promotionMode){
-                m_GameStateManager->CancelSelection();
-                if(!m_lockRotate && movePerformed) m_rotate = !m_rotate;
-            }
-            
-            
-        }
-        
-    } else if (button == GLFW_MOUSE_BUTTON_RIGHT) {
-        m_GameStateManager->CancelSelection();
-    }
+void UIManager::OnSuccessfulMove() {
+    if(!m_lockRotate) m_rotate != m_rotate;
 }
+
 

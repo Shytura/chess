@@ -16,7 +16,13 @@ public:
     
     void RenderFrame();
 
-    void MouseAction(int button, int action);
+    void LeftMouseClick(bool down, Square boardSquare);
+
+    bool IsBoardRotated() const { return m_rotate; }
+
+    void OnSuccessfulMove();
+
+    
     
 
 private:

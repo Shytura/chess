@@ -24,114 +24,54 @@
 #include "GameStateManager.h"
 #include "ClockManager.h"
 
-//#define DELAYFRAMES 10 //fixes the problem depth = maxdepth
-//#define GetCentre GetCenter
-
-//using my_type_ms = std::chrono::duration<int, std::ratio<1, 1000>>;
-
 
 Application* Application::s_Instance = nullptr; 
 
 Application::Application(uint32_t width, uint32_t height, const std::string& name){
     if (!s_Instance) s_Instance = this;
 
+
     m_WindowManager = std::make_unique<WindowManager>(width, height, name);
     if (!m_WindowManager) {
         std::cout << "Could not initialize GLFW!\n"; //Failed to init GLFW
         return;
     }
-    
-    
-    
-    // Look for engine relative to executable
-    //std::filesystem::path enginePath = executablePath / "../Engines/stockfish";
-    
+    m_WindowManager->SetMouseButtonCallback([this](int button, int action) {
+        OnMouseButton(button, action, 0);
+    });
+
     InitializeEngine();
 
-
-    //const std::filesystem::__cxx11::path enginePath = "/home/et/Dokumente/Uni/Semester 4/Softwaretechnik/chess/Engines/stockfish";
-    //InitializeEngine(enginePath);
-
     m_ChessViewportSize = glm::vec2(width, height);  
-
-    //Renderer::Init(glm::ortho(-8.0f, 8.0f, -4.5f, 4.5f), Resources::Shaders::VERTEX_SHADER, Resources::Shaders::FRAGMENT_SHADER); // Initialize the renderer with an orthographic projection and shaders
     Renderer::Init(
         glm::ortho(
-            0.0f, (float)m_WindowManager->GetProperties().Width,
-            0.0f, (float)m_WindowManager->GetProperties().Height
+            0.0f, (float)width,
+            0.0f, (float)height
         ),
         Resources::Shaders::VERTEX_SHADER,
         Resources::Shaders::FRAGMENT_SHADER
     );
 
-    
-    m_GameState->Init();
+    m_GameState = std::make_unique<GameStateManager>(m_Engine.get());
+    m_UI = std::make_unique<UIManager>(m_WindowManager.get(), m_GameState.get(), m_Engine.get());
     m_UI->Init();
+
     
 
-    FramebufferSpecification spec; // Create a framebuffer specification object
-    spec.Width = m_WindowManager->GetProperties().Width; // Set the width of the framebuffer to the window width
-    spec.Height = m_WindowManager->GetProperties().Height; // Set the height of the framebuffer to the window height
+
+    
+   
+    //Renderer::Init(glm::ortho(-8.0f, 8.0f, -4.5f, 4.5f), Resources::Shaders::VERTEX_SHADER, Resources::Shaders::FRAGMENT_SHADER); // Initialize the renderer with an orthographic projection and shaders
+    
+    FramebufferSpecification spec = {width, height}; // Create a framebuffer specification object with the specified width and height
     m_ChessViewport = std::make_shared<Framebuffer>(spec); // Create a framebuffer for the chess viewport with the specified dimensions
 }
 
 Application::~Application() {
-    if (m_Engine){
-        m_Engine->Stop();
-    }
+    if (m_Engine) m_Engine->Stop();
     s_Instance = nullptr;
 }
 
-void Application::Mate() {
-    
-    Colour playerTurn = m_Board.GetPlayerTurn();
-    ImVec2 centre = ImGui::GetMainViewport()->GetCenter();
-    if (playerTurn == White) {
-        ImGui::OpenPopup("Black Wins!");
-    } else if (playerTurn == Black) {
-        ImGui::OpenPopup("White Wins!");
-    }
-   
-    if (ImGui::IsPopupOpen("Black Wins!")) {
-        ImGui::SetNextWindowSize(ImVec2(300, 150));
-        if (ImGui::BeginPopupModal("Black Wins!", NULL, 2)) {
-            if (ImGui::Button("OK")) {
-                ImGui::CloseCurrentPopup();
-                m_mate = false;
-                m_WhiteTimeLeft = std::chrono::minutes(10);
-                m_BlackTimeLeft = std::chrono::minutes(10);
-            }
-            ImGui::EndPopup();
-        }
-    }
-
-    if (ImGui::IsPopupOpen("White Wins!")) {
-        ImGui::SetNextWindowSize(ImVec2(100, 10));
-        if (ImGui::BeginPopupModal("White Wins!", NULL, ImGuiWindowFlags_NoResize)) {       
-            if (ImGui::Button("OK")) {
-                ImGui::CloseCurrentPopup();
-                m_mate = false;
-                m_WhiteTimeLeft = std::chrono::minutes(10);
-                m_BlackTimeLeft = std::chrono::minutes(10);
-            }
-            ImGui::EndPopup();
-        }
-    }    
-}
-
-void Application::Stalemate() {
-    ImGui::OpenPopup("Stalemate!");
-    if (ImGui::IsPopupOpen("Stalemate!")) {
-        ImGui::SetNextWindowSize(ImVec2(300, 150));
-        if (ImGui::BeginPopupModal("Stalemate!", NULL, 2)) {
-            if (ImGui::Button("OK")) {
-                ImGui::CloseCurrentPopup();
-                m_staleMate = false;
-            }
-            ImGui::EndPopup();
-        }
-    }
-}
 
 void Application::Run() {
     m_Running = true;
@@ -191,8 +131,84 @@ void Application::InitializeEngine() {
     }else {
         std::cerr << "Engine not found at: " << enginePath << "\n";
     }
-    m_GameState = std::make_unique<GameStateManager>(m_Engine.get());
-    m_UI = std::make_unique<UIManager>(m_WindowManager.get(), m_GameState.get(), m_Engine.get());
+    
         
+}
+
+
+void Application::OnMouseButton(int button, int action, int mods) {
+    if (button == GLFW_MOUSE_BUTTON_LEFT) {
+        bool boardRotated = m_UI->IsBoardRotated();
+        if (action == GLFW_PRESS) {
+            m_GameState->LeftMouseDown(m_BoardMousePosition, boardRotated);
+        } else if (action == GLFW_RELEASE) {
+            bool movePerformed = m_GameState->LeftMouseUp(m_BoardMousePosition, boardRotated);
+            if(movePerformed) m_UI->OnSuccessfulMove();
+        }
+    } else if (button == GLFW_MOUSE_BUTTON_RIGHT) {
+        m_GameState->CancelSelection();
+    }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+void Application::Mate() {
+    
+    Colour playerTurn = m_Board.GetPlayerTurn();
+    ImVec2 centre = ImGui::GetMainViewport()->GetCenter();
+    if (playerTurn == White) {
+        ImGui::OpenPopup("Black Wins!");
+    } else if (playerTurn == Black) {
+        ImGui::OpenPopup("White Wins!");
+    }
+   
+    if (ImGui::IsPopupOpen("Black Wins!")) {
+        ImGui::SetNextWindowSize(ImVec2(300, 150));
+        if (ImGui::BeginPopupModal("Black Wins!", NULL, 2)) {
+            if (ImGui::Button("OK")) {
+                ImGui::CloseCurrentPopup();
+                m_mate = false;
+                m_WhiteTimeLeft = std::chrono::minutes(10);
+                m_BlackTimeLeft = std::chrono::minutes(10);
+            }
+            ImGui::EndPopup();
+        }
+    }
+
+    if (ImGui::IsPopupOpen("White Wins!")) {
+        ImGui::SetNextWindowSize(ImVec2(100, 10));
+        if (ImGui::BeginPopupModal("White Wins!", NULL, ImGuiWindowFlags_NoResize)) {       
+            if (ImGui::Button("OK")) {
+                ImGui::CloseCurrentPopup();
+                m_mate = false;
+                m_WhiteTimeLeft = std::chrono::minutes(10);
+                m_BlackTimeLeft = std::chrono::minutes(10);
+            }
+            ImGui::EndPopup();
+        }
+    }    
+}
+
+void Application::Stalemate() {
+    ImGui::OpenPopup("Stalemate!");
+    if (ImGui::IsPopupOpen("Stalemate!")) {
+        ImGui::SetNextWindowSize(ImVec2(300, 150));
+        if (ImGui::BeginPopupModal("Stalemate!", NULL, 2)) {
+            if (ImGui::Button("OK")) {
+                ImGui::CloseCurrentPopup();
+                m_staleMate = false;
+            }
+            ImGui::EndPopup();
+        }
+    }
 }
 

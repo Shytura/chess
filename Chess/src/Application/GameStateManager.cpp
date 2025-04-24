@@ -44,26 +44,23 @@ void GameStateManager::Init() {
 }
 
 void GameStateManager::Update(float deltaTime) {
-    // Überprüfen, ob das Spiel vorbei ist
+
     
     m_ClockManager.Update();
-    if (!m_mate && !m_staleMate) {
-        Colour playerTurn = m_Board.GetPlayerTurn();
-        if (m_playAgainstEngine){//spieler spielt gegen engine
-            if(m_botColour == playerTurn){ //engine am zug
-                if(m_Engine != nullptr && !m_Engine->m_BestMove.empty()){ //zugberechnung abgeschlossen
-                    BotMove();
-                }
-            }
-        }
 
-        
+    if (!m_mate && !m_staleMate ) { //game not over
+        if(m_playAgainstEngine && m_botColour == m_Board.GetPlayerTurn()){ //bot turn
+            if(m_Engine != nullptr && !m_Engine->m_BestMove.empty()){ //engine available an move ready calculated
+                auto now = std::chrono::steady_clock::now();
+                auto lastSwitch = m_ClockManager.GetLastSwitch();
+                auto elapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(now - lastSwitch).count();
+                if(elapsedMs > 500) BotMove();
+            }
+        } 
     }
 }
 
 bool GameStateManager::PerformMove(Square destination, PieceType promotion, Square start ) {
-    //if (!m_gameStarted) return;
-    
     if(m_promotionMode )destination = m_promotionSquare;
 
 
@@ -120,32 +117,16 @@ Colour GameStateManager::GetCurrentPlayer() const {
 
 
 void GameStateManager::BotMove() {
+    std::string bestMove = m_Engine->m_BestMove;
     
-    auto now = std::chrono::steady_clock::now();
-    auto lastSwitch = m_ClockManager.GetLastSwitch();
-    auto elapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(now - lastSwitch).count();
-    
-    // Engine-Zug berechnen und ausführen
+    m_BoardFEN = m_Engine->GetResultingFen(m_BoardFEN, bestMove);
+    m_Board.FromFEN(m_BoardFEN);
 
-    if(elapsedMs > 500){
-        std::string bestMove = m_Engine->m_BestMove;
-        if(!bestMove.empty()){
-     
-            m_BoardFEN = m_Engine->GetResultingFen(m_BoardFEN, bestMove); //bestmove on FEN
-            m_Board.FromFEN(m_BoardFEN); //on board
-    
-            if(m_BoardFENprev.size() != m_BoardFENidx) m_BoardFENprev.resize(m_BoardFENidx+1); //increase history array
-            m_BoardFENprev.push_back(m_BoardFEN); //add current fen to history
-            m_BoardFENidx++; //increase index in history array by one
-    
-            m_Engine->m_BestMove = "";
-        
-    
-        }
-    }
-    
+    if(m_BoardFENprev.size() != m_BoardFENidx) m_BoardFENprev.resize(m_BoardFENidx+1); //increase history array
+    m_BoardFENprev.push_back(m_BoardFEN); //add current fen to history
+    m_BoardFENidx++; //increase index in history array by one
 
-    
+    m_Engine->m_BestMove = ""; //reset best move
 }
 
 void GameStateManager::SelectPiece(Square boardSquare){
@@ -164,13 +145,15 @@ void GameStateManager::CancelSelection(){
     m_promotionSquare = INVALID_SQUARE;
     
 }
-Square GameStateManager::GetBoardSquareFromMousePosition(glm::vec2 point) const {
+Square GameStateManager::GetBoardSquareFromMousePosition(glm::vec2 point, bool boardRotated) const {
     Square selectedSquare = INVALID_SQUARE;
     if (point.x > -4 && point.x < 4 && point.y > -4 && point.y < 4) {
         Square file = (Square)(point.x + 4.0f); 
         Square rank = (Square)(point.y + 4.0f); 
         selectedSquare = ToSquare('a' + file, '1' + rank);
+        if(boardRotated) selectedSquare = 63 - selectedSquare;
     }
+    
     return selectedSquare;
 }
 Square GameStateManager::GetSelectedPiece() const {
@@ -250,4 +233,45 @@ std::pair<int, int> GameStateManager::GetRemainingTimes() const {
     int whiteTime = m_ClockManager.GetWhiteTimeRemaining();
     int blackTime = m_ClockManager.GetBlackTimeRemaining();
     return {whiteTime, blackTime};
+}
+
+
+//Rquires rework
+bool GameStateManager::LeftMouseUp(glm::vec2 mousePosition, bool boardRotated) {
+    Square clickedSquare = GetBoardSquareFromMousePosition(mousePosition, boardRotated);
+
+    bool movePerformed = false;
+    if(clickedSquare != INVALID_SQUARE){
+        PieceType promotionType = Queen;
+        if(m_promotionMode){
+            if(clickedSquare%8 != m_promotionSquare%8){
+                CancelSelection();
+                return false;
+                
+            }
+            
+            int rank = mousePosition.y + 4.0f;
+            if (rank >= 4) rank = 7-rank;
+            PieceType types[] = {Queen, Knight, Rook, Bishop};
+            promotionType = types[rank]; 
+        }
+        movePerformed = PerformMove(clickedSquare,promotionType);
+    }else {
+        CancelSelection();
+    }
+    if (!movePerformed && !m_promotionMode || movePerformed){
+        CancelSelection();//cancel selection if move was performed or no move was performed while not in promotion mode
+    };
+    return movePerformed;
+}
+
+void GameStateManager::LeftMouseDown(glm::vec2 mousePosition, bool boardRotated) {
+    Square clickedSquare = GetBoardSquareFromMousePosition(mousePosition, boardRotated);
+    if(clickedSquare != INVALID_SQUARE){
+        if(!m_promotionMode){
+            SelectPiece(clickedSquare);
+        }
+    } else {
+        CancelSelection();
+    }
 }

@@ -38,7 +38,7 @@ public:
 
     void SelectPiece(Square boardSquare);
     void CancelSelection();
-    Square GetBoardSquareFromMousePosition(glm::vec2 point) const;
+    Square GetBoardSquareFromMousePosition(glm::vec2 point, bool boardRotated) const;
     Square GetSelectedPiece() const;
 
 
@@ -74,6 +74,12 @@ public:
 
     Colour m_botColour = Colour::Black;
     int m_botDepth = 1;
+
+    /**
+     * @return If move was performed with click or release
+     */
+    void LeftMouseDown(glm::vec2 mousePosition, bool boardRotated);
+    bool LeftMouseUp(glm::vec2 mousePosition, bool boardRotated);
 private:
     
     Engine *m_Engine;

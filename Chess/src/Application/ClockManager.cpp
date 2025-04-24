@@ -4,9 +4,8 @@ ClockManager::ClockManager(int initialTimeMinutes)
     : m_whiteTimeMs(initialTimeMinutes * 60 * 1000),
       m_blackTimeMs(initialTimeMinutes * 60 * 1000),
       m_lastUpdate(std::chrono::steady_clock::now()),
-      m_lastSwitch(m_lastUpdate){
-    
-}
+      m_lastSwitch(m_lastUpdate)
+{}
 
 void ClockManager::Start() {
     if (!m_isRunning) {
@@ -28,15 +27,9 @@ void ClockManager::Reset() {
 
 void ClockManager::SwitchPlayer() {
     if (m_isRunning) {
-        // Zeit des aktuellen Spielers aktualisieren
         Update();
-        
-        // Spieler wechseln
-        m_isWhiteTurn = !m_isWhiteTurn;
-        
-        // Zeitmessung zurücksetzen für den neuen Spieler
-        m_lastUpdate = std::chrono::steady_clock::now();
         m_lastSwitch = m_lastUpdate;
+        m_isWhiteTurn = !m_isWhiteTurn;
     }
 }
 
@@ -54,6 +47,9 @@ void ClockManager::Update() {
     } else {
         m_blackTimeMs -= elapsedMs;
         if (m_blackTimeMs < 0) m_blackTimeMs = 0;
+    }
+    if(m_whiteTimeMs == 0 || m_blackTimeMs == 0) {
+        m_isRunning = false; // Stoppe die Uhr, wenn die Zeit abgelaufen ist
     }
 }
 
