@@ -13,25 +13,34 @@
 #include "ClockManager.h"
 #include "Application.h"
 
-GameStateManager::GameStateManager(Engine* engine) : m_Board() {
+GameStateManager::GameStateManager(Engine* engine) {
     // Initialisierung mit Default-Werten
+    m_gameStarted = false;
+
+    m_botColour = Black;
+    m_botDepth = 10;
+    m_playAgainstEngine = false;
+
+    m_selectedPiece = INVALID_SQUARE;
+    m_promotionMode = false;
+    
+    m_mate = false;
+    m_staleMate = false;
+
+    m_BoardFEN = Board::StartFen;
+    m_BoardFEN.resize(100); // Resize the FEN string to accommodate up to 100 characters 
+    m_BoardFENprev.push_back(m_BoardFEN);
+    m_BoardFENidx = 0;
+
     m_Engine = engine;
+    m_Board = Board();
+    m_ClockManager = ClockManager();
+
     
 }
 
 
 void GameStateManager::Init() {
-    // Schachbrett in Ausgangszustand versetzen
-    m_Board = Board();
-    m_ClockManager = ClockManager();
-    m_mate = false;
-    m_staleMate = false;
-    m_gameStarted = false;
-
-    m_BoardFEN = Board::StartFen; // Initialize the board FEN string with the starting position
-    m_BoardFEN.resize(100); // Resize the FEN string to accommodate up to 100 characters 
-    m_BoardFENprev.push_back(m_BoardFEN);
-    m_BoardFENidx = 0;
 }
 
 void GameStateManager::Update(float deltaTime) {
