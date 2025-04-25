@@ -54,6 +54,12 @@ private:
     ImU32 ToImU32(const glm::vec4& colour);
     
     void RenderChessPanel();
+    void RenderBoard();
+    void RenderPieces();
+    void RenderPromotionOptions();
+    void RenderLabels();
+
+
     void RenderMainMenu();
     void RenderGameOverDialog();
 

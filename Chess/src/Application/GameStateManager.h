@@ -13,89 +13,85 @@ public:
     ~GameStateManager() = default;
     GameStateManager(const GameStateManager&) = delete;
     
-    
-    void Init();
-    void Update(float deltaTime);
-    
-    bool PerformMove(Square destination = INVALID_SQUARE, PieceType promotion = Queen, Square start = INVALID_SQUARE);
-    void BotMove();
+    void Update();
+   
     
     const Board& GetBoard() const { return m_Board; }
+    bool IsGameOver() const { return m_mate || m_staleMate; };
+    bool IsMate() const { return m_mate; };
     
+    bool GetPromotionMode() const { return m_promotionMode; }
+    Square GetPromotionSquare() const { return m_promotionSquare; }
 
-    
-    bool IsGameOver() const;
-    bool IsMate() const;
-    bool IsStaleMate() const;
-    bool IsPlayingAgainstEngine() const { return m_playAgainstEngine; }
-    void SetPlayAgainstEngine(bool play) { m_playAgainstEngine = play; }
-    
-    bool IsGameStarted() const { return m_gameStarted; }
-    void SetGameStarted(bool started) { m_gameStarted = started; }
-
-    
-
-
-    void SelectPiece(Square boardSquare);
     void CancelSelection();
+
     Square GetBoardSquareFromMousePosition(glm::vec2 point, bool boardRotated) const;
-    Square GetSelectedPiece() const;
+    Square GetSelectedPiece() const { return m_selectedPiece; };
 
 
-    Colour GetCurrentPlayer() const;
-
-
-    BitBoard GetLegalMoves() const;
-    BitBoard GetKingCheck() const;
+    BitBoard GetLegalMoves() const { return m_legalMoves; }
+    BitBoard GetKingCheck() const { return m_KingCheck; }
+    bool GetPlayAgainstEngine() const { return m_playAgainstEngine; }
+    void SetPlayAgainstEngine(bool playAgainstEngine) { m_playAgainstEngine = playAgainstEngine; }
 
     void StepForwards();
     void StepBackwards();
 
-    std::string GetCurrentFEN();
+    std::string GetCurrentFEN() const { return m_BoardFEN; }
     void SetCurrentFEN(std::string fen);
 
     void Reset();
 
     std::pair<int, int> GetRemainingTimes() const;
 
-    bool m_promotionMode = false;
-    Square m_promotionSquare = INVALID_SQUARE;
-
-    Board m_Board;
-
-    std::string m_BoardFEN;
-    std::vector<std::string> m_BoardFENprev;
-    int m_BoardFENidx;
-    bool m_gameStarted = false;
-    BitBoard m_KingCheck = 0;
-
-    bool m_playAgainstEngine = false;
-
-
-    Colour m_botColour = Colour::Black;
-    int m_botDepth = 1;
-
-    /**
-     * @return If move was performed with click or release
-     */
     void LeftMouseDown(glm::vec2 mousePosition, bool boardRotated);
     bool LeftMouseUp(glm::vec2 mousePosition, bool boardRotated);
+
+    void SetBotDepth(int depth) { m_botDepth = depth; }
+    Colour GetBotColour() const { return m_botColour; }
+    void SetBotColour(Colour colour) { m_botColour = colour; }
+
+    bool IsGameStarted() const { return m_gameStarted; }
+    void SetGameStarted(bool started) { m_gameStarted = started; }
+
+    int GetMBoardFENidx() const { return m_BoardFENidx; }
+    void SetMBoardFENidx(int idx) { m_BoardFENidx = idx; }
+    void SetMBoardFENprev(std::vector<std::string> fenvector) { m_BoardFENprev = fenvector; }
+    std::vector<std::string> GetMBoardFENprev() const { return m_BoardFENprev; }
+    void SetMBoardFEN(std::string fen) { m_BoardFEN = fen; }
+    std::string GetMBoardFEN() const { return m_BoardFEN; }
+
 private:
+    void BotMove();
+
+    bool PerformMove(Square destination = INVALID_SQUARE, PieceType promotion = Queen, Square start = INVALID_SQUARE);
     
+    void SelectPiece(Square boardSquare);
+
+
     Engine *m_Engine;
-    
-    
-    
+    Board m_Board;
     ClockManager m_ClockManager;
+    
+    bool m_gameStarted = false;
+
+    bool m_playAgainstEngine = false;
+    Colour m_botColour = Colour::Black;
+    int m_botDepth = 1;
+    
+    Square m_selectedPiece = INVALID_SQUARE;
+    bool m_promotionMode = false;
+    Square m_promotionSquare = INVALID_SQUARE;
+    
+    std::string m_BoardFEN;
+    std::vector<std::string> m_BoardFENprev;
+    int m_BoardFENidx = 0;
     
     bool m_mate = false;
     bool m_staleMate = false;
    
-    
-
     BitBoard m_legalMoves = 0;
-    
-    Square m_selectedPiece = INVALID_SQUARE;
+    BitBoard m_KingCheck = 0;
 
     
 

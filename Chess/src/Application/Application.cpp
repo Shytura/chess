@@ -79,7 +79,7 @@ void Application::Run() {
     while (m_Running && !m_WindowManager->ShouldClose()) {
         float deltaTime = 0.0f;
         m_UI->RenderFrame();
-        m_GameState->Update(deltaTime);
+        m_GameState->Update();
         m_WindowManager->SwapBuffers();
         m_WindowManager->PollEvents();
     }

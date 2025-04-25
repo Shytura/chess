@@ -36,7 +36,7 @@ void UIManager::RenderEnginePanel(bool* show) {
                     if(application.m_botDepth <= 0) ImGui::Text(text, application.m_BestContinuation.Score);
                 }
                 
-                if(!m_GameStateManager->m_playAgainstEngine){
+                if(!m_GameStateManager->GetPlayAgainstEngine()){
                     ImGui::Text("%s", application.m_BestContinuationAlgebraicMoves.c_str());
                     if (ImGui::Button("Copy to clipboard"))
                         ImGui::SetClipboardText(application.m_BestContinuationAlgebraicMoves.c_str());
@@ -46,9 +46,10 @@ void UIManager::RenderEnginePanel(bool* show) {
         } else {
             if (ImGui::Button("Start engine")) {
                 try {
-                    m_GameStateManager->m_botDepth = 25;
+                    int botDepth = 25;
+                    m_GameStateManager->SetBotDepth(botDepth);
                     application.m_EngineAnalyzing = true;
-                    engine->SetPosition(m_GameStateManager->GetCurrentFEN(),m_GameStateManager->m_botDepth);
+                    engine->SetPosition(m_GameStateManager->GetCurrentFEN(),botDepth);
                 }
                 catch (int e) {
                     ImGui::OpenPopup("Engine error");
@@ -65,10 +66,10 @@ void UIManager::RenderEnginePanel(bool* show) {
                 
             if (ImGui::BeginPopupModal("playBot", nullptr, ImGuiWindowFlags_None)) {
 
-                auto *botColor = &(m_GameStateManager->m_botColour);
+                Colour botColour = m_GameStateManager->GetBotColour();
                 ImGui::Text("Select your color:");
-                if (ImGui::RadioButton("White", *botColor == Black)) *botColor = Black;//bot spielt dann schwarz
-                if (ImGui::RadioButton("Black", *botColor == White)) *botColor = White; 
+                if (ImGui::RadioButton("White", botColour == Black)) m_GameStateManager->SetBotColour(Black);//bot spielt dann schwarz
+                if (ImGui::RadioButton("Black", botColour == White)) m_GameStateManager->SetBotColour(White);//bot spielt dann weiss
                 ImGui::Separator();
                 ImGui::Text("Set bot search depth:");
                 ImGui::SliderInt("Depth", &(application.m_botDepth), 1, 25);
@@ -76,7 +77,7 @@ void UIManager::RenderEnginePanel(bool* show) {
                 if (ImGui::Button("Start Game", ImVec2(120, 0))) {
                     try {
                         m_GameStateManager->Reset();
-                        m_rotate = (*botColor == White);
+                        m_rotate = (botColour == White);
                         application.m_Engine->SetPosition(m_GameStateManager->GetCurrentFEN(),application.m_botDepth);
                         application.m_EngineAnalyzing = true;
                     }
@@ -87,7 +88,7 @@ void UIManager::RenderEnginePanel(bool* show) {
                         ImGui::OpenPopup("Engine not ready");
                     }
                     
-                    m_GameStateManager->m_playAgainstEngine = true;
+                    m_GameStateManager->SetPlayAgainstEngine(true);
                     ImGui::CloseCurrentPopup();
                 }
                 ImGui::SameLine();
