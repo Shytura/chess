@@ -20,7 +20,7 @@
 #include "Graphics/Framebuffer.h"
 #include "ClockManager.h"
 
-#include "Application.h"
+
 
 #include "Utility/FileDialog.h"
 
@@ -53,13 +53,7 @@ static glm::vec4 HexToColour(uint32_t colour) {
 
 
 
-PieceType UIManager::GetPromotionTypeFromPosition(Square square){
-    glm::vec2 chesscoords  =Application::Get().m_BoardMousePosition;
-    int rank = chesscoords.y + 4.0f;
-    if (rank >= 4) rank = 7-rank;
-    PieceType types[] = {Queen, Knight, Rook, Bishop};
-    return types[rank]; 
-}   
+
 
 std::shared_ptr<SubTexture> UIManager::GetChessSprite(Piece p) {
     switch (p) {
@@ -86,6 +80,7 @@ std::shared_ptr<SubTexture> UIManager::GetChessSprite(Piece p) {
 UIManager::UIManager(WindowManager *windowManager, GameStateManager *gameStateManager, Engine *engine) {
     m_WindowManager = windowManager;
     m_GameStateManager = gameStateManager;
+    m_Engine = engine;
 }
 
 UIManager::~UIManager() {
@@ -198,7 +193,7 @@ void UIManager::RenderFrame(){
 
 
 void UIManager::EngineUpdate(const Engine::BestContinuation& c){
-    Application& application = Application::Get();
+    /*Application& application = Application::Get();
     application.m_BestContinuation = c;
 
     //Board moveTranslator(m_GameStateManager->GetBoard());
@@ -207,7 +202,12 @@ void UIManager::EngineUpdate(const Engine::BestContinuation& c){
     for (LongAlgebraicMove m : application.m_BestContinuation.Continuation)
         continuationText << m.ToString() <<  " ";  
 
-    application.m_BestContinuationAlgebraicMoves = continuationText.str();
+    application.m_BestContinuationAlgebraicMoves = continuationText.str();*/
+    m_BestContinuation = c;
+    std::ostringstream continuationText;
+    for (LongAlgebraicMove m : c.Continuation)
+        continuationText << m.ToString() <<  " ";
+    m_bestContinuationAlgebraicMoves = continuationText.str();
 }
 
 void UIManager::OnSuccessfulMove() {

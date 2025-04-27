@@ -78,6 +78,9 @@ namespace {
      */
     glm::mat4 s_ProjectionMatrix(1.0f);
 
+    std::shared_ptr<Texture> s_FontTexture = nullptr;
+    std::unordered_map<char, glm::vec4> s_CharUVs;
+
 }
 
 void Renderer::Init(const glm::mat4& projection, std::string_view vert, std::string_view frag) {
@@ -236,3 +239,74 @@ void Renderer::ClearScreen(glm::vec4 colour) {
 
 
 
+// Implementation of the font methods
+void Renderer::InitFontAtlas(const std::string& fontTexturePath) {
+    s_FontTexture = std::make_shared<Texture>(fontTexturePath);
+    
+    // Set up character mappings for 4x4 grid
+    const float cellSize = 0.25f; // 4x4 grid
+    
+    // Define mapping of characters to positions in the texture
+    const char* numberChars = "12345678";
+    const char* letterChars = "ABCDEFGH";
+    
+    // Numbers 1-8 (first two rows of texture)
+    for (int i = 0; i < 8; i++) {
+        char c = numberChars[i];
+        int row = i / 4;
+        int col = i % 4;
+        
+        // Store UV coordinates: left, top, right, bottom
+        s_CharUVs[c] = {
+            col * cellSize,                // left
+            row * cellSize,                // top 
+            (col + 1) * cellSize,          // right
+            (row + 1) * cellSize           // bottom
+        };
+    }
+    
+    // Letters A-H (next two rows of texture)
+    for (int i = 0; i < 8; i++) {
+        char c = letterChars[i];
+        int row = 2 + (i / 4);  // Start at row 2 (third row)
+        int col = i % 4;
+        
+        s_CharUVs[c] = {
+            col * cellSize,
+            row * cellSize,
+            (col + 1) * cellSize,
+            (row + 1) * cellSize
+        };
+    }
+}
+
+void Renderer::DrawChar(char c, const glm::vec3& position, const glm::vec4& color, float scale) {
+    if (!s_FontTexture) {
+        // Font not initialized
+        return;
+    }
+    
+    auto it = s_CharUVs.find(c);
+    if (it == s_CharUVs.end()) {
+        // Character not found in atlas
+        return;
+    }
+    
+    // Get the UV coordinates for this character
+    glm::vec4 uv = it->second;
+    
+    // Set up texture coordinates
+    glm::vec2 uvCoords[4] = {
+        {uv.x, uv.w},  // Bottom left
+        {uv.z, uv.w},  // Bottom right
+        {uv.z, uv.y},  // Top right
+        {uv.x, uv.y}   // Top left
+    };
+    
+    // Create transform matrix for the character
+    glm::mat4 transform = glm::translate(glm::mat4(1.0f), position)
+        * glm::scale(glm::mat4(1.0f), {scale, scale, 1.0f});
+    
+    // Draw the character as a textured quad
+    DrawRect(transform, color, s_FontTexture, uvCoords);
+}

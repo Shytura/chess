@@ -22,12 +22,14 @@ public:
 
     void OnSuccessfulMove();
 
+    void EngineUpdate(const Engine::BestContinuation& c);
     
     
 
 private:
     WindowManager *m_WindowManager;
     GameStateManager *m_GameStateManager;
+    Engine *m_Engine;
     ClockManager *m_ClockManager;
     std::shared_ptr<SubTexture> m_PieceTextures[12]; // Für alle Schachfiguren
 
@@ -45,6 +47,11 @@ private:
 
     bool m_rotate = false;
     bool m_lockRotate = true;
+
+    bool m_EngineAnalyzing = false;
+
+    Engine::BestContinuation m_BestContinuation;
+    std::string m_bestContinuationAlgebraicMoves;
     
     std::shared_ptr<SubTexture> GetChessSprite(Piece p);
 
@@ -66,7 +73,7 @@ private:
     void RenderSettingsPanel(bool* show);
    
     void RenderDatabasePanel(bool* show);
-    PieceType GetPromotionTypeFromPosition(Square square);
+    
 
     void RenderEnginePanel(bool* show);
 
@@ -78,5 +85,5 @@ private:
     void RenderFENPanel(bool* show);
 
 
-    void EngineUpdate(const Engine::BestContinuation& c);
+    
 };

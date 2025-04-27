@@ -100,7 +100,7 @@ void UIManager::RenderChessPanel() {
 
 
 void UIManager::RenderLabels(){
-    ImVec2 windowPos = ImGui::GetWindowPos(); // position of whole chessboard-panel
+    /*ImVec2 windowPos = ImGui::GetWindowPos(); // position of whole chessboard-panel
     ImVec2 windowSize = ImGui::GetWindowSize(); // to know the visible size
 
     ImDrawList* drawList = ImGui::GetWindowDrawList(); // Vordergrund des Tabs
@@ -157,7 +157,10 @@ void UIManager::RenderLabels(){
         
 
         drawList->AddText(ImGui::GetFont(), 16.0f, textPos, color , squareLabel.c_str()); //fügt Beschriftung hinzu
-    }
+    }*/
+
+    // Render labels directly to the framebuffer
+  
 }
 void UIManager::RenderBoard(){
     // Draw chess board

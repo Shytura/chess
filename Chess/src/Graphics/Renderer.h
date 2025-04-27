@@ -3,6 +3,7 @@
 #include "SubTexture.h"
 #include "Texture.h"
 
+
 #include <glm/glm.hpp>
 
 class Renderer {
@@ -106,4 +107,7 @@ public:
      *               Each component should be in the range [0.0, 1.0].
      */
     static void ClearScreen(glm::vec4 colour);
+
+    static void InitFontAtlas(const std::string& fontTexturePath);
+    static void DrawChar(char c, const glm::vec3& position, const glm::vec4& color, float scale);
 };

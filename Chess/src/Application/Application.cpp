@@ -115,13 +115,15 @@ void Application::InitializeEngine() {
             m_Engine->Init();
             m_Engine->SetUpdateCallback([this](const Engine::BestContinuation& c) { 
                 
-                m_BestContinuation = c;
+                m_UI->EngineUpdate(c);
+
+                /*m_BestContinuation = c;
                 Board moveTranslator(m_GameState->GetBoard());
                 std::ostringstream continuationText;
                 for (LongAlgebraicMove m : m_BestContinuation.Continuation)
                     continuationText << m.ToString() <<  " ";  
 
-                m_BestContinuationAlgebraicMoves = continuationText.str();
+                m_BestContinuationAlgebraicMoves = continuationText.str();*/
             });
         } catch (const EngineCreationFailure& e) {
             std::cerr << "Failed to create engine: " << e.what() << "\n";

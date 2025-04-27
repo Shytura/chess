@@ -48,6 +48,8 @@ public:
     bool LeftMouseUp(glm::vec2 mousePosition, bool boardRotated);
 
     void SetBotDepth(int depth) { m_botDepth = depth; }
+    int GetBotDepth() const { return m_botDepth; }
+
     Colour GetBotColour() const { return m_botColour; }
     void SetBotColour(Colour colour) { m_botColour = colour; }
 
@@ -60,6 +62,12 @@ public:
     std::vector<std::string> GetMBoardFENprev() const { return m_BoardFENprev; }
     void SetMBoardFEN(std::string fen) { m_BoardFEN = fen; }
     std::string GetMBoardFEN() const { return m_BoardFEN; }
+
+    bool GetEngineAnalyzing() const { return m_EngineAnalyzing; }
+    void SetEngineAnalyzing(bool analyzing) { m_EngineAnalyzing = analyzing; }
+    bool GetPlayingAgainstEngine() const { return m_playAgainstEngine; }
+    void SetPlayingAgainstEngine(bool playing) { m_playAgainstEngine = playing; }
+
 
 private:
     void BotMove();
@@ -76,6 +84,7 @@ private:
     bool m_gameStarted = false;
 
     bool m_playAgainstEngine = false;
+    bool m_EngineAnalyzing = false;
     Colour m_botColour = Colour::Black;
     int m_botDepth = 1;
     
