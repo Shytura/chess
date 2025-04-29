@@ -41,13 +41,22 @@ public:
         } else if (delimiter == Delimiter::Newline) {
             m_TokenEnd = m_Data.find('\n', m_TokenBegin);
 
-            if (m_TokenEnd == std::string::npos)
+            bool foundNewline = (m_TokenEnd != std::string::npos);
+
+            if (!foundNewline)
                 m_TokenEnd = m_Data.size();
 
-            size_t newlineBegin = m_Data[m_TokenEnd - 1] == '\r' ? m_TokenEnd - 1 : m_TokenEnd;
+            size_t outputEnd = m_TokenEnd;
+            if(m_TokenEnd > m_TokenBegin && m_TokenEnd > 0 && m_Data[m_TokenEnd - 1] == '\r') {
+                outputEnd = m_TokenEnd - 1;
+            }
 
-            output = std::string_view(m_Data.data() + m_TokenBegin, newlineBegin - m_TokenBegin);
-            m_TokenEnd++;
+            //size_t newlineBegin = m_Data[m_TokenEnd - 1] == '\r' ? m_TokenEnd - 1 : m_TokenEnd;
+
+            output = std::string_view(m_Data.data() + m_TokenBegin, outputEnd - m_TokenBegin);
+            
+            if(foundNewline)
+                m_TokenEnd++;
         }
 
         return true;

@@ -11,50 +11,87 @@
 
 Engine::~Engine() {
     Stop();
+    
+    if(m_Thread.joinable()){
+        m_Thread.join();
+    }
 
     for (auto option : m_Options)
         delete option;
 }
 
 bool Engine::Init() { //initialisiert Verbindung mit Engine
+    // *** Start the reader thread here ***
+    // Ensure it's only started once if Init could theoretically be called multiple times
+    // (though typically it shouldn't be). Add a check if necessary.
+    
+    
+    
+    if (!m_Thread.joinable()) { // Start only if not already running
+        m_Thread = std::thread(&Engine::RunLoop, this);
+        
+        
+    } else {
+        // Handle case where Init is called again? Log warning? Ignore?
+        // Depending on design, this might indicate an error.
+        throw EngineCreationFailure("INIT FAILED.");
+    }
+    
+    
     Send("uci\n");
 
     //loop till "uciok" is received
     std::string data;
-    while (m_State != State::Ready) {
-        if (Receive(data))
-			HandleCommand(data);
+    while (m_State.load() != State::Ready) {
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
     }
     return true;
 }
 
 void Engine::Run(int depth) { //gibt der Engine ein command, damit es nach der besten Zuglinie sucht
-    if (m_State != State::Ready) {
-            throw EngineNotReady();
-        }
+    if (m_State.load() != State::Ready) {
+        throw EngineNotReady();
+    }
     std::stringstream ss;
     if (depth <= 0) {
         ss << "go\n";  
     }else {
         ss << "go depth " << depth << "\n";
     }
-    m_State = State::Running;
+    m_State.store(State::Running);
     Send(ss.str()); 
-    m_Thread = std::thread(&Engine::RunLoop, this);
-    if(depth > 0) m_Thread.detach();
+    
+    
 }
 
 
 
 void Engine::Stop() { //stoppt die Engine bei dem was sie tut, bspw beim suchen der besten Zuglinie
-    if (m_State == State::Running) {
-        Send("stop\n");
-        m_State = State::Ready;
-        if (m_Thread.joinable()) {
-            m_Thread.join();
-        }
+    
+    // Use a temporary variable to check state to avoid holding lock during Send/wait
+    State currentState = m_State.load();
+    if (currentState != State::Running) {
+        return;
     }
+    
+    std::unique_lock lock(m_StateMutex); // Lock needed for CV wait
+    // Double-check state after acquiring lock, in case it changed.
+    if (m_State.load() != State::Running) {
+        return;
+    }
+
+    m_State.store(State::Stopping); // Indicate intent to stop
+    lock.unlock(); // Unlock *before* sending command to avoid deadlock risk if Send() blocks
+
+    Send("stop\n");
+
+    lock.lock();
+
+    // Wait until HandleBestMoveCommand signals completion by setting state to Ready
+    m_StopCv.wait(lock, [this]{ return m_State.load() == State::Ready; });
+    // Now we know the engine has sent 'bestmove' and state is Ready
+    
+    
 }
 
 bool Engine::SetButton(const std::string& name) {
@@ -166,10 +203,12 @@ std::string Engine::GetResultingFen(const std::string& currentFen, const std::st
     std::stringstream ss;
     ss << "position fen " << currentFen << " moves " << bestMove << "\n";
     Send(ss.str());
-
+    
     Send("d\n"); //anforderung der neuen Position als FEN
-
-    std::string response;
+    while(m_FenResult == ""){
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    /*std::string response;
     while (true) {
         if (Receive(response)) {
             if (response.find("Fen:") != std::string::npos) {
@@ -178,30 +217,39 @@ std::string Engine::GetResultingFen(const std::string& currentFen, const std::st
                 return response.substr(fenStart);
             }
         }
-    }
-    return "";
+    }*/
+    std::string fenResult = m_FenResult;
+    m_FenResult = "";
+    return fenResult;
 }
 
 
 void Engine::RunLoop() { 
+    
     try {
         std::string data;
         while (true) {
-            {
-                // Mutex sichern bevor m_State gelesen wird
-                std::lock_guard<std::mutex> lock(m_StateMutex);
-                if (m_State != State::Running) {
-                    break;
-                }
-            }
-
+            
             if (Receive(data)) {
+                //std::cout << data.c_str();
                 HandleCommand(data);
+
+            }  else {
+                m_State.store(State::Uninitialized);
+                {
+                   std::lock_guard lock(m_StateMutex);
+                   m_StopCv.notify_all();
+                }
+                break;
             }
-            std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }
     } catch (std::exception&) {
         m_ThreadException = std::current_exception();
+        m_State.store(State::Uninitialized);
+        {
+            std::lock_guard lock(m_StateMutex);
+            m_StopCv.notify_all();
+        }
     }
 }
 
@@ -209,18 +257,19 @@ void Engine::HandleCommand(const std::string& text) {
     StringParser sp(text);
 
     std::string_view command;
-
+    
     while (sp.Next(command, StringParser::Delimiter::Newline)) {
         // Parse command
-        if (command.empty())
-            continue;
-
+        if (command.empty()) continue;
         StringParser commandParser{ std::string(command) };
         std::string_view commandType;
         commandParser.Next(commandType);
-
+        
+        
         if (commandType == "uciok") {
-            m_State = State::Ready;
+            m_State.store(State::Ready);
+        } else if (commandType == "readyok") {
+            // Ignore readyok if we're not explicitly waiting for it
         } else if (commandType == "id") {
             HandleIdCommand(commandParser);
         } else if (commandType == "option") {
@@ -230,6 +279,22 @@ void Engine::HandleCommand(const std::string& text) {
         }
         else if (commandType == "bestmove") { 
             HandleBestMoveCommand(commandParser);
+            
+            std::unique_lock lock(m_StateMutex);
+            bool wasStopping = (m_State.load() == State::Stopping);
+
+            m_State.store(State::Ready);
+            
+            if(wasStopping){
+                lock.unlock();
+                m_StopCv.notify_one();
+            } else {
+                lock.unlock();
+            }
+        }
+        else if (commandType == "Fen:"){
+            size_t fenStart = command.find("Fen:") + 5;
+            m_FenResult = command.substr(fenStart);
         }
 
         // Ignore undefined commands
@@ -309,7 +374,7 @@ void Engine::HandleBestMoveCommand(StringParser& sp)
     m_BestMove = bestMove; // Speichert den besten Zug
 
     std::cout << "Best Move: " << m_BestMove << "\n";
-    m_State = State::Ready;
+    //m_State = State::Ready;
 }
 
 void Engine::HandleInfoCommand(StringParser& sp) {
@@ -400,24 +465,13 @@ void Engine::PrintInfo() const {
 
 void Engine::SetPosition(const std::string& fen, int depth) { 
     
-    if (m_State == State::Running) {
+    if (m_State.load() == State::Running) {
         // TODO: Can this be improved (better thread synchronization)? 
         Stop();
-
-        // Clear the pipe
-        std::string message;
-        Receive(message);
-
-        Send("position fen " + fen + "\n");
-
-        Run(depth);
-    } else if(m_State == State::Ready){
-        Send("position fen " + fen + "\n");
-
-        Run(depth);
-    }else {
-        Send("position fen " + fen + "\n");
     }
+
+    Send("position fen " + fen + "\n");
+    Run(depth);
 }
 
 std::optional<Option*> Engine::FindOption(const std::string& name, Option::OptionType type) {

@@ -11,6 +11,7 @@ std::unique_ptr<Engine> Engine::Create(const std::filesystem::path &path) {
 }
 
 UnixEngine::UnixEngine(const std::filesystem::path& path) {
+    
     if (!(pipe(m_OutputFilePipes) == 0 && pipe(m_InputFilePipes) == 0)) {
         throw EnginePipeError("Failed to create pipes!");
     }
@@ -72,7 +73,7 @@ void UnixEngine::Send(const std::string& message) {
         throw EnginePipeError("Failed to write to pipe!");
 }
 
-bool UnixEngine::Receive(std::string& message) {
+/*bool UnixEngine::Receive(std::string& message) {
     constexpr size_t MAX_READ_SIZE = 512;
 
     size_t offset = 0;
@@ -106,5 +107,41 @@ bool UnixEngine::Receive(std::string& message) {
             throw EnginePipeError("Failed to read pipe!");
 
         offset += bytes_read;
+    }
+
+    
+}*/
+
+#include <unistd.h> // For read()
+#include <errno.h>  // For errno
+#include <string.h> // For strerror
+
+bool UnixEngine::Receive(std::string& message) {
+    constexpr size_t READ_BUFFER_SIZE = 4096; // Read in reasonable chunks
+    char buffer[READ_BUFFER_SIZE];
+    message.clear(); // Clear the output message first
+
+    
+    ssize_t bytes_read = read(m_InputFilePipes[0], buffer, READ_BUFFER_SIZE);
+    
+
+    if (bytes_read > 0) {
+        
+        message.assign(buffer, bytes_read); // Assign the read data to the message string
+        
+        return true;
+    } else if (bytes_read == 0) {
+        std::cerr << "Receive: Pipe closed (EOF)." << std::endl; // Optional logging
+        return false; // Signal termination to RunLoop
+    } else { 
+      
+        if (errno == EAGAIN || errno == EWOULDBLOCK) {
+             std::cerr << "Receive Error: read() would block (unexpected)." << std::endl;
+             return false;
+
+        } else {
+            std::cerr << "Receive Error: read() failed: " << strerror(errno) << std::endl; // Log the specific error
+             return false; // Signal failure to RunLoop
+        }
     }
 }

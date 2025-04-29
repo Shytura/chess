@@ -2,6 +2,7 @@
 
 #include <array>
 #include <string>
+#include <memory>
 
 #include "Graphics/Framebuffer.h"
 #include "Graphics/SubTexture.h"
@@ -13,6 +14,11 @@
 #include <imgui.h>
 
 #include <chrono>
+
+#include "WindowManager.h"
+#include "GameStateManager.h"
+#include "UIManager.h"
+#include "ClockManager.h"
 struct GLFWwindow;
 
 
@@ -98,6 +104,96 @@ public:
      * handling all necessary processes to keep the application running.
      */
     void Run();
+
+    /**
+     * @brief A shared pointer to the Framebuffer object used for the chess viewport.
+     * 
+     * This member variable holds a shared pointer to a Framebuffer instance, which
+     * is utilized to render the chessboard and pieces within the application's viewport.
+     * The use of std::shared_ptr ensures that the Framebuffer resource is managed
+     * with reference counting, allowing for automatic deallocation when no longer in use.
+     */
+    std::shared_ptr<Framebuffer> m_ChessViewport;
+
+    /**
+     * @brief Stores the size of the chess viewport.
+     * 
+     * This member variable holds the dimensions of the chess viewport as a 2D vector.
+     * It is used to manage and update the size of the viewport where the chessboard
+     * and pieces are rendered.
+     */
+    glm::vec2 m_ChessViewportSize;
+
+     /**
+     * @brief Stores the mouse position relative to the chessboard.
+     * 
+     * This member variable holds the coordinates of the mouse position within the
+     * chessboard area. It is used to track and respond to mouse interactions with
+     * the chessboard, such as selecting and moving pieces.
+     */
+
+    glm::vec2 m_BoardMousePosition;
+    /**
+     * @brief A 4x4 matrix representing a coordinate transformation.
+     * 
+     * This matrix is used to transform coordinates from one space to another,
+     * typically in graphics applications for operations such as translation,
+     * rotation, scaling, and perspective transformations.
+     */
+    glm::mat4 m_CoordinateTransform;
+
+
+    
+    bool m_LeftMouseButtonPressed = false;
+    bool m_RightMouseButtonPressed = false;
+
+    bool m_playAgainstEngine = false;
+
+    /**
+     * @brief Indicates whether the application is currently running.
+     */
+    bool m_Running = false;
+
+    bool m_EngineAnalyzing = false;
+
+
+    /**
+     * @brief A unique pointer to the currently running Engine instance.
+     * 
+     * This member variable holds a unique pointer to an Engine object, ensuring
+     * that the Engine instance is managed with exclusive ownership semantics.
+     * The Engine instance will be automatically destroyed when this unique pointer
+     * goes out of scope.
+     */
+    std::unique_ptr<Engine> m_RunningEngine;
+
+    /**
+     * @brief A vector of pairs representing chess engines.
+     * 
+     * Each pair contains:
+     * - A string representing the name of the engine.
+     * - A std::filesystem::path representing the path to the engine's executable or directory.
+     */
+    std::vector<std::pair<std::string, std::filesystem::path>> m_Engines;  // Name, path
+
+    std::unique_ptr<Engine> m_Engine = nullptr;
+
+    int m_botDepth = 5;  //default 20, noch zu ändern
+    int m_botColour = 1; //default black
+
+    /**
+     * @brief Holds the best continuation move sequence as determined by the engine.
+     * 
+     * This member variable stores the best sequence of moves (continuation) 
+     * calculated by the chess engine. It is used to provide insights into 
+     * optimal play and to guide the decision-making process during the game.
+     */
+    Engine::BestContinuation m_BestContinuation;
+    /**
+     * @brief Stores the best continuation moves in algebraic notation.
+     */
+    std::string m_BestContinuationAlgebraicMoves;
+
 private:
     /**
      * @brief Initializes the application.
@@ -249,6 +345,11 @@ private:
     void handleClock();
 
     void UpdateClock();
+
+    void InitializeEngine();
+
+    
+
 private:
     /**
      * @brief A static pointer to the singleton instance of the Application class.
@@ -282,12 +383,9 @@ private:
         std::string Name;
     } m_WindowProperties;
 
-    /**
-     * @brief Indicates whether the application is currently running.
-     */
-    bool m_Running = false;
+    
 
-    bool m_playAgainstEngine = false;
+    
 
     bool m_mate = false;
 
@@ -298,6 +396,10 @@ private:
     bool lockRotate = true;
 
     bool m_gameStarted = false;
+
+
+
+    std::chrono::_V2::system_clock::time_point lastFrame;
 
     /**
      * @brief Represents the chess board used in the application.
@@ -335,8 +437,7 @@ private:
     BitBoard m_LegalMoves = 0;
     BitBoard m_KingCheck = 0;
 
-    int m_botDepth = 5;  //default 20, noch zu ändern
-    int m_botColour = 1; //default black
+   
 
     bool m_wantsPromotion = false;
 
@@ -360,41 +461,11 @@ private:
      */
     std::array<std::shared_ptr<SubTexture>, 12> m_ChessPieceSprites;
 
-    /**
-     * @brief A shared pointer to the Framebuffer object used for the chess viewport.
-     * 
-     * This member variable holds a shared pointer to a Framebuffer instance, which
-     * is utilized to render the chessboard and pieces within the application's viewport.
-     * The use of std::shared_ptr ensures that the Framebuffer resource is managed
-     * with reference counting, allowing for automatic deallocation when no longer in use.
-     */
-    std::shared_ptr<Framebuffer> m_ChessViewport;
 
-    /**
-     * @brief Stores the size of the chess viewport.
-     * 
-     * This member variable holds the dimensions of the chess viewport as a 2D vector.
-     * It is used to manage and update the size of the viewport where the chessboard
-     * and pieces are rendered.
-     */
-    glm::vec2 m_ChessViewportSize;
 
-    /**
-     * @brief Stores the mouse position relative to the chessboard.
-     * 
-     * This member variable holds the coordinates of the mouse position within the
-     * chessboard area. It is used to track and respond to mouse interactions with
-     * the chessboard, such as selecting and moving pieces.
-     */
-    glm::vec2 m_BoardMousePosition;
-    /**
-     * @brief A 4x4 matrix representing a coordinate transformation.
-     * 
-     * This matrix is used to transform coordinates from one space to another,
-     * typically in graphics applications for operations such as translation,
-     * rotation, scaling, and perspective transformations.
-     */
-    glm::mat4 m_CoordinateTransform;
+    
+
+   
 
     // TODO: Make a 'Settings' struct and UI
     glm::vec4 m_LightSquareColour;
@@ -407,38 +478,19 @@ private:
      * @brief Converts a glm::vec4 color to ImU32 format 
      */
     ImU32 ToImU32(const glm::vec4& colour);
-    /**
-     * @brief A vector of pairs representing chess engines.
-     * 
-     * Each pair contains:
-     * - A string representing the name of the engine.
-     * - A std::filesystem::path representing the path to the engine's executable or directory.
-     */
-    std::vector<std::pair<std::string, std::filesystem::path>> m_Engines;  // Name, path
-    /**
-     * @brief A unique pointer to the currently running Engine instance.
-     * 
-     * This member variable holds a unique pointer to an Engine object, ensuring
-     * that the Engine instance is managed with exclusive ownership semantics.
-     * The Engine instance will be automatically destroyed when this unique pointer
-     * goes out of scope.
-     */
-    std::unique_ptr<Engine> m_RunningEngine;
-    /**
-     * @brief Holds the best continuation move sequence as determined by the engine.
-     * 
-     * This member variable stores the best sequence of moves (continuation) 
-     * calculated by the chess engine. It is used to provide insights into 
-     * optimal play and to guide the decision-making process during the game.
-     */
-    Engine::BestContinuation m_BestContinuation;
-    /**
-     * @brief Stores the best continuation moves in algebraic notation.
-     */
-    std::string m_BestContinuationAlgebraicMoves;
+    
+    
+    
 
     std::chrono::time_point<std::chrono::high_resolution_clock> m_WhiteStartTime;
     std::chrono::time_point<std::chrono::high_resolution_clock> m_BlackStartTime;
     std::chrono::milliseconds m_WhiteTimeLeft;
     std::chrono::milliseconds m_BlackTimeLeft;
+
+
+    std::unique_ptr<WindowManager> m_WindowManager;
+    std::unique_ptr<GameStateManager> m_GameState;
+    std::unique_ptr<UIManager> m_UI;
+    std::unique_ptr<ClockManager> m_Clock;
+    
 };

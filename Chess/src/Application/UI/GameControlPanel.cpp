@@ -1,11 +1,89 @@
-#include "Application.h"
+#include "../UIManager.h"
 
 #include <imgui.h>
 
 #include <glm/gtc/type_ptr.hpp>
 
+std::string formatTime(int timeLeft) {
+    auto duration = std::chrono::milliseconds(timeLeft);
+    int minutes = std::chrono::duration_cast<std::chrono::minutes>(duration).count();
+    int seconds = std::chrono::duration_cast<std::chrono::seconds>(duration).count() % 60;
+    std::ostringstream timeStream;
+    timeStream << std::setfill('0') << std::setw(2) << minutes << ":"<< std::setfill('0') << std::setw(2) << seconds;
+    return timeStream.str();
+}
 
-std::string formatTime(std::chrono::milliseconds timeLeft) {
+void UIManager::RenderNavigationRow(){
+    if(ImGui::BeginTable("ControlsTable", 2, ImGuiTableFlags_SizingFixedFit)){
+        ImGui::TableNextRow();
+        ImGui::TableNextColumn();
+
+        if (ImGui::Button("<-")) m_GameStateManager->StepBackwards();
+        if (ImGui::IsItemHovered()) {
+            ImGui::BeginTooltip();
+            ImGui::Text("backward");
+            ImGui::EndTooltip();
+        }
+        ImGui::TableNextColumn();
+
+        if (ImGui::Button("->")) m_GameStateManager->StepForwards();
+        if (ImGui::IsItemHovered()) {
+            ImGui::BeginTooltip();
+            ImGui::Text("forward");
+            ImGui::EndTooltip();
+        }
+        ImGui::EndTable();
+    }
+    ImGui::Separator();
+}
+
+void UIManager::RenderClockRow(){
+    ImGui::Text("Chess Clock");
+
+    // Verbleibende Zeit für beide Spieler anzeigen
+    std::pair<int, int> remainingTimes =  m_GameStateManager->GetRemainingTimes();
+    ImGui::Text("White: %s", formatTime(remainingTimes.first).c_str());
+    ImGui::Text("Black: %s", formatTime(remainingTimes.second).c_str());
+
+    ImGui::Separator();
+
+}
+void UIManager::RenderRotationRow(){
+    if(ImGui::BeginTable("Rotation", 2, ImGuiTableFlags_SizingFixedFit)) {
+        ImGui::TableNextRow();
+        ImGui::TableNextColumn();
+        if (ImGui::Button("rotate")) {
+            m_rotate = !m_rotate;
+        }
+        if (ImGui::IsItemHovered()) {
+            ImGui::BeginTooltip();
+            ImGui::Text("rotates the chessboard");
+            ImGui::EndTooltip();
+        }
+        ImGui::TableNextColumn();
+        if (ImGui::Button(m_lockRotate ? "    locked" : "unlocked")) {
+           m_lockRotate = !m_lockRotate;
+        }
+        if (ImGui::IsItemHovered()) {
+            ImGui::BeginTooltip();
+            ImGui::Text("automatic rotation");
+            ImGui::EndTooltip();
+        }
+        ImGui::EndTable();
+    }
+}
+void UIManager::RenderGameControlPanel(bool* show) {
+    if (*show){
+        ImGui::Begin("GameControl", show);
+        RenderNavigationRow();
+        RenderClockRow();
+        RenderRotationRow();
+        ImGui::End();
+    }
+}
+
+
+/*std::string formatTime(std::chrono::milliseconds timeLeft) {
     int minutes = std::chrono::duration_cast<std::chrono::minutes>(timeLeft).count();
     int seconds = std::chrono::duration_cast<std::chrono::seconds>(timeLeft).count() % 60;
     std::ostringstream timeStream;
@@ -90,4 +168,4 @@ void Application::RenderGameControlPanel(bool* show) {
     }
     ImGui::End();
 }
-
+*/

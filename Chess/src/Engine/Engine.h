@@ -7,6 +7,8 @@
 #include <thread>
 #include <vector>
 #include <mutex>
+#include <atomic>
+#include <condition_variable>
 #include "EngineException.h"
 #include "Option.h"
 
@@ -27,7 +29,8 @@ public:
         enum class State {
         Uninitialized,
         Ready,
-        Running
+        Running,
+        Stopping
     };
     //State m_State = State::Uninitialized;
     
@@ -71,12 +74,18 @@ private:
     std::vector<Option*> m_Options;
     
     mutable std::mutex m_StateMutex; 
-    State m_State = State::Uninitialized;
+    
+    std::atomic<State> m_State = State::Uninitialized;
+    
     BestContinuation m_BestContinuation;
     std::function<void(const BestContinuation& continuation)> m_UpdateCallback;
 
     std::thread m_Thread;
     std::exception_ptr m_ThreadException;
+
+    std::condition_variable m_StopCv;
+
+    std::string m_FenResult = "";
 protected:
     Engine() = default;
 private:

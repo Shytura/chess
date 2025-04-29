@@ -1,5 +1,5 @@
-#include "Application.h"
-
+#include "../Application.h"
+#include "../UIManager.h"
 #include <imgui.h>
 
 #include <glm/gtc/type_ptr.hpp>
@@ -87,33 +87,31 @@ std::vector<std::string> g_List1 = { //not very stylish but simple
     "5rk1/1p1PR1p1/n2B1pbp/1q1P4/p7/P3Q1PP/1Pr2PBK/3R4 w - - 0 39",
     "5rk1/1p1P2R1/n2B1pbp/1q1P4/p7/P3Q1PP/1Pr2PBK/3R4 b - - 0 39"};
 
-void Application::RenderDatabasePanel(bool *show) {
+void UIManager::RenderDatabasePanel(bool *show) {
     //static bool gameStarted = false;
-
+    
     if (!*show)
         return;
 
     ImGui::Begin("Database", show); //big database
 
-    if (!m_gameStarted) {
+    if (!m_GameStateManager->GetDatabaseGame()) {
 
         if (ImGui::Button("List 1")) {
-            m_BoardFENprev.clear();
-            m_BoardFENidx = 0;
-            m_Board.Reset();
-            m_BoardFEN = Board::StartFen;
-            m_BoardFENprev = g_List1;
-            m_gameStarted = true;
-            m_KingCheck = 0;
-
-
-            if (m_RunningEngine) {
-                m_RunningEngine->Stop();
-                m_RunningEngine.reset();
-                m_RunningEngine = nullptr;
+            m_GameStateManager->Reset();
+            m_GameStateManager->SetDatabaseGame(true);
+            m_GameStateManager->SetMBoardFENprev(g_List1);
+            if (m_Engine) {
+                m_Engine->Stop();
+                m_GameStateManager->SetPlayAgainstEngine(false);
+                m_GameStateManager->SetEngineAnalyzing(true);
+                
+                //application.m_RunningEngine.reset();
+                //application.m_RunningEngine = nullptr;
             } 
+            m_GameStateManager->SetDatabaseGame(true);
             //s_SelectedEngine = m_Engines.end();
-            m_playAgainstEngine = false;
+            
 
         }
         if (ImGui::IsItemHovered()) {
@@ -131,30 +129,14 @@ void Application::RenderDatabasePanel(bool *show) {
         if (ImGui::BeginTable("Game", 2, ImGuiTableFlags_SizingFixedFit)) {
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
-            if (ImGui::Button("<-")) {
-                if (m_BoardFENidx > 0) {
-                    std::string prevFEN = m_BoardFENprev[m_BoardFENidx-1];
-                    m_Board.FromFEN(prevFEN);
-                    m_BoardFEN = prevFEN;
-                    if (m_RunningEngine)
-                        m_RunningEngine->SetPosition(prevFEN, 0);
-                    m_BoardFENidx -= 1;
-                }
-            }
+            if (ImGui::Button("<-")) m_GameStateManager->StepBackwards();
             if (ImGui::IsItemHovered()) {
                     ImGui::BeginTooltip();
                     ImGui::Text("backward");
                     ImGui::EndTooltip();
             }
             ImGui::TableNextColumn();
-            if (ImGui::Button("->")) {
-                if (m_BoardFENidx < m_BoardFENprev.size() - 1) {
-                    m_Board.FromFEN(m_BoardFENprev[m_BoardFENidx + 1]);
-                    if (m_RunningEngine)
-                        m_RunningEngine->SetPosition(m_BoardFENprev[m_BoardFENidx + 1], 0);
-                    m_BoardFENidx += 1;
-                }
-            }
+            if (ImGui::Button("->")) m_GameStateManager->StepForwards();
             if (ImGui::IsItemHovered()) {
                     ImGui::BeginTooltip();
                     ImGui::Text("forward");
@@ -165,8 +147,9 @@ void Application::RenderDatabasePanel(bool *show) {
         ImGui::Separator();
         ImGui::TableNextColumn();
         if (ImGui::Button("Cancel")) {
-            m_gameStarted = false;
+            m_GameStateManager->SetDatabaseGame(false);
         }
     }
     ImGui::End();
 }
+
