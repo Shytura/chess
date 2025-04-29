@@ -155,12 +155,18 @@ void GameStateManager::StepBackwards() {
         
         //*FENidx-=1;
     }
+    if(m_Engine){
+        m_Engine->SetPosition(m_BoardFEN, m_botDepth);
+    }
 }
 void GameStateManager::StepForwards() {
     if(m_BoardFENidx < m_BoardFENprev.size()-1){
         std::string nextFEN = m_BoardFENprev[m_BoardFENidx+=1];
         m_Board.FromFEN(nextFEN);
         m_BoardFEN = nextFEN;
+    }
+    if(m_Engine){
+        m_Engine->SetPosition(m_BoardFEN, m_botDepth);
     }
 }
 
@@ -217,6 +223,7 @@ void GameStateManager::Reset(){
     m_BoardFENidx = 0;
     m_gameStarted = false;
     m_playAgainstEngine = false;
+    m_EngineAnalyzing = false;
 
     m_ClockManager.Reset();
     

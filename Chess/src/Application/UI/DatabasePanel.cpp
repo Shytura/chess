@@ -89,24 +89,29 @@ std::vector<std::string> g_List1 = { //not very stylish but simple
 
 void UIManager::RenderDatabasePanel(bool *show) {
     //static bool gameStarted = false;
-    Application& application = Application::Get();
+    
     if (!*show)
         return;
 
     ImGui::Begin("Database", show); //big database
 
-    if (!m_GameStateManager->IsGameStarted()) {
+    if (!m_GameStateManager->GetDatabaseGame()) {
 
         if (ImGui::Button("List 1")) {
             m_GameStateManager->Reset();
+            m_GameStateManager->SetDatabaseGame(true);
             m_GameStateManager->SetMBoardFENprev(g_List1);
-            if (application.m_RunningEngine) {
-                application.m_RunningEngine->Stop();
-                application.m_RunningEngine.reset();
-                application.m_RunningEngine = nullptr;
+            if (m_Engine) {
+                m_Engine->Stop();
+                m_GameStateManager->SetPlayAgainstEngine(false);
+                m_GameStateManager->SetEngineAnalyzing(true);
+                
+                //application.m_RunningEngine.reset();
+                //application.m_RunningEngine = nullptr;
             } 
+            m_GameStateManager->SetDatabaseGame(true);
             //s_SelectedEngine = m_Engines.end();
-            m_GameStateManager->SetPlayAgainstEngine(false);
+            
 
         }
         if (ImGui::IsItemHovered()) {
@@ -142,7 +147,7 @@ void UIManager::RenderDatabasePanel(bool *show) {
         ImGui::Separator();
         ImGui::TableNextColumn();
         if (ImGui::Button("Cancel")) {
-            m_GameStateManager->SetGameStarted(false);
+            m_GameStateManager->SetDatabaseGame(false);
         }
     }
     ImGui::End();

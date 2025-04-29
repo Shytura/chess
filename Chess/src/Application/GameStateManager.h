@@ -65,8 +65,10 @@ public:
 
     bool GetEngineAnalyzing() const { return m_EngineAnalyzing; }
     void SetEngineAnalyzing(bool analyzing) { m_EngineAnalyzing = analyzing; }
-    bool GetPlayingAgainstEngine() const { return m_playAgainstEngine; }
-    void SetPlayingAgainstEngine(bool playing) { m_playAgainstEngine = playing; }
+
+    bool GetDatabaseGame() const{return m_DatabaseGame;}
+    void SetDatabaseGame(bool databaseGame) {m_DatabaseGame = databaseGame;}
+    
 
 
 private:
@@ -85,8 +87,9 @@ private:
 
     bool m_playAgainstEngine = false;
     bool m_EngineAnalyzing = false;
+    bool m_DatabaseGame = false;
     Colour m_botColour = Colour::Black;
-    int m_botDepth = 1;
+    int m_botDepth = 0;
     
     Square m_selectedPiece = INVALID_SQUARE;
     bool m_promotionMode = false;

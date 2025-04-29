@@ -48,7 +48,7 @@ private:
     bool m_rotate = false;
     bool m_lockRotate = true;
 
-    bool m_EngineAnalyzing = false;
+   
 
     Engine::BestContinuation m_BestContinuation;
     std::string m_bestContinuationAlgebraicMoves;

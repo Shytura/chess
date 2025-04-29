@@ -11,7 +11,7 @@ void UIManager::RenderEnginePanel(bool* show) {
     if (!*show)
         return;
 
-    Application& application = Application::Get();
+   
 
 
     ImGui::Begin("Engine", show);
@@ -21,6 +21,7 @@ void UIManager::RenderEnginePanel(bool* show) {
             if (ImGui::Button("Stop engine")) {
                 
                 m_Engine->Stop();
+                m_GameStateManager->SetBotDepth(0);
                 //application.m_RunningEngine.reset();
                 m_GameStateManager->SetEngineAnalyzing(false);
                 m_GameStateManager->SetPlayAgainstEngine(false);
