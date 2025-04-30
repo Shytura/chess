@@ -1,0 +1,118 @@
+\documentclass{article}
+
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage[colorlinks]{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{longtable}
+\usepackage{tcolorbox}
+\usepackage{amssymb}
+
+
+\lstset{
+	language=make,
+	keywordstyle=\color{blue},
+	commentstyle=\color{green!60!black},
+	stringstyle=\color{orange},
+}
+
+\lstdefinestyle{cstyle}{
+	language=C
+}
+
+\newtcolorbox{graybox}{colback=gray!10, colframe=gray!50, boxrule=0.5pt, arc=4pt}
+
+
+\title{Projektarbeit: Schachdatenbank}
+\author{Jakob Wilhelm Baldauf, Étienne Fink, Toni Ngo}
+
+\begin{document}
+	\maketitle
+	
+	{\centering
+		\vspace*{5cm}
+		{HTW Hochschule für Technik und Wirtschaft, Berlin}
+		
+		{Studiengang: Computer Engineering (5.Semester)}
+		
+		{Kurs: CE29 Datenbanken}
+		
+		{Dozent: Herr Prof. Dr. Thomas Baar}
+		
+		
+		\newpage	
+		\tableofcontents
+		\newpage
+	}
+	
+	\section{Einführung}
+	%/////////////HIER ANFANG///////////////////////////////////////////////////
+	Ziel dieses Projekts ist es, eine bestehende Open-Source-Software zu analysieren und zu verändern. Als Grundlage für das Projekt wird eine in C++ entwickelte Schach-GUI verwendet, die mit einer Schach-Engine verbunden werden kann. Im Verlauf der Projektarbeit wird die Schach-Software gezielt angepasst und erweitert werden. 
+	%/////////////HIER ENDE/////////////////////////////////////////////////////
+	
+	\section{Informelle Beschreibung der Software}
+	%/////////////HIER ANFANG///////////////////////////////////////////////////
+	Die Schach-GUI ist eine grafische Oberfläche, die es dem Benutzer ermöglicht, ein Schachspiel grafisch darzustellen und zu steuern. Für dieses Projekt wird ein bereits bestehendes Programm als Grundlage genutzt. Das Programm besteht aus vier Tabs 'Chessboard', 'Settings', 'Engine' und 'FEN'. Ein Abbild des Programms in seinem ursprünglichen zustand ist in Figur99 zu sehen. Der 'Chessboard'-Tab zeigt ein 8x8 Schachbrett mit je 8 Spielfiguren der Farben schwarz und weiß.
+	Der 'FEN'-Tab erlaubt die Manipulation des aktuellen Boardzustands durch Änderung eines Feldes, in dem die Aufstellung in der Forsyth-Edward Notation notiert ist. 
+	Im 'Engine'-Tab kann eine Schach-Engine wie Stockfish geladen werden, die Berechnungen zur besten Spielabfolge durchführt.
+	Der 'Settings'-Tab bietet Anpassungsmöglichkeiten für das visuelle Erscheinungsbild.\\
+	%/////////////HIER ENDE/////////////////////////////////////////////////////
+	
+	\subsection{Nutzerrollen}
+	%/////////////HIER ANFANG///////////////////////////////////////////////////
+	Allgemein wird die Schach-Benutzeroberfläche von Personen genutzt, die selbst Schach spielen möchten. Der Spieler nutzt das Programm primär um Schach zu spielen und seine Schachfähigkeiten zu schärfen. Dabei interagiert er mit den virtuellen Schachfiguren, wobei das Ausüben des Schachspiels, sei es gegen einen menschlichen Gegner oder gegen die künstliche Intelligenz des Programms, seine Motivation ist. Unabhängig von seinem Können oder seinen spezifischen Beweggründen steht der Spieler im Mittelpunkt der Funktionalität des Schachprogramms, da die Möglichkeit, Schach zu spielen, den Kern dessen ausmacht. Er ist der Akteur, der Entscheidungen trifft und durch seine Interaktion die Spielzüge auf dem virtuellen Brett realisiert.
+	%/////////////HIER ENDE/////////////////////////////////////////////////////
+	\newpage
+	\subsection{Zweck und Funktionalität}
+	%/////////////HIER ANFANG///////////////////////////////////////////////////
+	Die Schach-GUI bietet ein Schachbrett, auf dem der Benutzer die Figuren bewegen kann. Es ist wichtig zu erwähnen, dass das Programm keinen Mehrspielermodus hat, weshalb es eher für Analysezwecke als für das Spielen von Partien gedacht ist. Zur Analyse können Schach-Engines hinzugefügt werden, gegen die der Benutzer theoretisch auch spielen könnte. Schach-Engines sind Programme, die Schachzüge mithilfe von Daten und Algorithmen berechnen und bewerten. Sie dienen als Trainingshilfe oder können als Gegner für menschliche Spieler fungieren. Die Schach-GUI stellt dabei eine benutzerfreundliche visuelle Oberfläche zur Verfügung, die eine einfache Interaktion mit der Engine ermöglicht. 
+	%/////////////HIER ENDE/////////////////////////////////////////////////////
+	\subsection{Quelle des Codes}
+	%/////////////HIER ANFANG///////////////////////////////////////////////////
+	Die Grundlage unseres Projekts bildet das Programm "Chess" des Github-Users cucumberbolts (https://github.com/cucumberbolts/Chess). Da sich die neuesten Commits 1dc645c (12. Juli 2024) bis d689194 (25. Februar 2024 )auf unseren Rechnern nicht bauen ließen und einige Fehler enthielten, entschieden wir uns dazu mit einem Commit vor d689194 nämlich 72e2632 (22. Februar 2024) zu arbeiten.
+	%/////////////HIER ENDE/////////////////////////////////////////////////////
+	
+	
+	\section{Konzept für die Datenbeschaffung}
+	%/////////////HIER ANFANG///////////////////////////////////////////////////
+	
+	%/////////////HIER ENDE/////////////////////////////////////////////////////
+	\subsection{Quellen}
+	%/////////////HIER ANFANG///////////////////////////////////////////////////
+	
+	%/////////////HIER ENDE/////////////////////////////////////////////////////
+	\subsection{Verfügbarkeit}
+	%/////////////HIER ANFANG///////////////////////////////////////////////////
+	
+	%/////////////HIER ENDE/////////////////////////////////////////////////////
+	\section{Konzeptionelles DB-Modell}
+	%/////////////HIER ANFANG///////////////////////////////////////////////////
+	
+	%/////////////HIER ENDE/////////////////////////////////////////////////////
+	\newpage
+	\section{Quellen}
+	%/////////////HIER ANFANG///////////////////////////////////////////////////
+	https://github.com/cucumberbolts/Chess\\
+	Robin Titze, persönliche Kommunikation, 14. November 2024\\
+	https://gitlab.rz.htw-berlin.de/s0589286/chess\\
+	sl02\_Objektmodellierung\_SWT.pdf\\
+	sl03\_OCL\_SWT.pdf\\
+	sl04\_UseCases\_SWT.pdf\\
+	ue05\_UseCases\_SWT.pdf\\
+	HTW-ChatKI: Brainstorming, Korrektur\\
+	sl06\_Zustandsdiagramme1\_SWT.pdf\\
+	sl07\_Zustandsdiagramme2\_SWT.pdf\\
+	ue07\_Zustandsdiagramme1\_SWT.pdf\\
+	ue09\_Designklassen\_SWT.pdf\\
+	all\_HinweiseBelegarbeit\_SWT.pdf
+	https://rechtschreibpruefung24.de/
+	Robin Titze, persönliche Kommunikation, 13. Januar 2025\\
+	chess.com
+	
+	
+	%/////////////HIER ENDE/////////////////////////////////////////////////////
+	
+	
+\end{document}
