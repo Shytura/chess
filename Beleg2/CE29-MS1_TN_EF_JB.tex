@@ -70,176 +70,182 @@
 	
 	\section{Informelle Beschreibung der Anwendung}
 	%/////////////HIER ANFANG///////////////////////////////////////////////////
-	Die Schach-GUI ist eine grafische Oberfläche, die es dem Benutzer ermöglicht, ein Schachspiel grafisch darzustellen und zu steuern. Für dieses Projekt wird ein bereits bestehendes Programm als Grundlage genutzt. Das Programm besteht aus vier Tabs 'Chessboard', 'Settings', 'Engine' und 'FEN'. Ein Abbild des Programms in seinem ursprünglichen zustand ist in Figur99 zu sehen. Der 'Chessboard'-Tab zeigt ein 8x8 Schachbrett mit je 8 Spielfiguren der Farben schwarz und weiß.
-	Der 'FEN'-Tab erlaubt die Manipulation des aktuellen Boardzustands durch Änderung eines Feldes, in dem die Aufstellung in der Forsyth-Edward Notation notiert ist. 
-	Im 'Engine'-Tab kann eine Schach-Engine wie Stockfish geladen werden, die Berechnungen zur besten Spielabfolge durchführt.
-	Der 'Settings'-Tab bietet Anpassungsmöglichkeiten für das visuelle Erscheinungsbild.\\
+	Die bestehende Schach-GUI ist eine grafische Benutzeroberfläche, mit der Nutzer Schachpartien spielen, gegen eine Schach-Engine antreten und Partien analysieren können. Außerdem kann man auch eine gespeicherte Partie wiedergeben lassen und analysieren.
+	
+	Im Rahmen dieses Projekts wird die Anwendung um eine Datenbankanbindung erweitert. Ziel ist es, Schachpartien – beispielsweise aus Turnieren oder Weltmeisterschaften – strukturiert zu speichern und effizient verwalten zu können. Dadurch erhalten Nutzer die Möglichkeit, auf eine umfangreiche Sammlung relevanter Partien zuzugreifen, diese zu durchsuchen und für eigene Analysen zu nutzen. Die Schach-GUI wird somit um zentrale Funktionen zur Datenspeicherung und -auswertung ergänzt.\\
 	%/////////////HIER ENDE/////////////////////////////////////////////////////
 	
 	\subsection{Nutzerrollen}
 	%/////////////HIER ANFANG///////////////////////////////////////////////////
-	Allgemein wird die Schach-Benutzeroberfläche von Personen genutzt, die selbst Schach spielen möchten. Der Spieler nutzt das Programm primär um Schach zu spielen und seine Schachfähigkeiten zu schärfen. Dabei interagiert er mit den virtuellen Schachfiguren, wobei das Ausüben des Schachspiels, sei es gegen einen menschlichen Gegner oder gegen die künstliche Intelligenz des Programms, seine Motivation ist. Unabhängig von seinem Können oder seinen spezifischen Beweggründen steht der Spieler im Mittelpunkt der Funktionalität des Schachprogramms, da die Möglichkeit, Schach zu spielen, den Kern dessen ausmacht. Er ist der Akteur, der Entscheidungen trifft und durch seine Interaktion die Spielzüge auf dem virtuellen Brett realisiert.
+	Allgemein wird die Schach-Benutzeroberfläche von Personen genutzt, die selbst Schach spielen möchten. Der Spieler nutzt das Programm primär, um Schach zu spielen und seine Schachfähigkeiten zu schärfen. Dabei interagiert er mit den virtuellen Schachfiguren, wobei das Ausüben des Schachspiels, sei es gegen einen menschlichen Gegner oder gegen die künstliche Intelligenz des Programms, seine Motivation ist. Unabhängig von seinem Können oder seinen spezifischen Beweggründen steht der Spieler im Mittelpunkt der Funktionalität des Schachprogramms, da die Möglichkeit, Schach zu spielen, den Kern dessen ausmacht. Er ist der Akteur, der Entscheidungen trifft und durch seine Interaktion die Spielzüge auf dem virtuellen Brett realisiert.
 	%/////////////HIER ENDE/////////////////////////////////////////////////////
 	\newpage
 	\subsection{Zweck und Funktionalität}
 	%/////////////HIER ANFANG///////////////////////////////////////////////////
-	Die Schach-GUI bietet ein Schachbrett, auf dem der Benutzer die Figuren bewegen kann. Es ist wichtig zu erwähnen, dass das Programm keinen Mehrspielermodus hat, weshalb es eher für Analysezwecke als für das Spielen von Partien gedacht ist. Zur Analyse können Schach-Engines hinzugefügt werden, gegen die der Benutzer theoretisch auch spielen könnte. Schach-Engines sind Programme, die Schachzüge mithilfe von Daten und Algorithmen berechnen und bewerten. Sie dienen als Trainingshilfe oder können als Gegner für menschliche Spieler fungieren. Die Schach-GUI stellt dabei eine benutzerfreundliche visuelle Oberfläche zur Verfügung, die eine einfache Interaktion mit der Engine ermöglicht. 
-	%/////////////HIER ENDE/////////////////////////////////////////////////////
-	\subsection{Quelle des Codes}
-	%/////////////HIER ANFANG///////////////////////////////////////////////////
-	Die Grundlage unseres Projekts bildet das Programm "Chess" des Github-Users cucumberbolts (https://github.com/cucumberbolts/Chess). Da sich die neuesten Commits 1dc645c (12. Juli 2024) bis d689194 (25. Februar 2024 )auf unseren Rechnern nicht bauen ließen und einige Fehler enthielten, entschieden wir uns dazu mit einem Commit vor d689194 nämlich 72e2632 (22. Februar 2024) zu arbeiten.
-	%/////////////HIER ENDE/////////////////////////////////////////////////////
+	Die Schach-GUI bietet ein Schachbrett, auf dem der Benutzer die Figuren bewegen kann. Es ist wichtig zu erwähnen, dass das Programm keinen Mehrspielermodus hat, weshalb es eher für Analysezwecke als für das Spielen von Partien gedacht ist. Man kann jedoch gegen die Engine spielen.
+	
+	Durch die Erweiterung um eine Datenbank können künftig gespeicherte Partien, zum Beispiel aus Turnieren oder Weltmeisterschaften, geladen, wiedergegeben und analysiert werden. Nutzer haben dadurch die Möglichkeit, aus realen Partien zu lernen und eigene Strategien zu verbessern. Zudem können sie gezielt nach bestimmten Partien suchen, zum Beispiel nach Partien eines bestimmten Schachspielers oder nach Partien aus einem bestimmten Turnier.
+
 	
 	
 	\section{Konzept für die Datenbeschaffung}
-		%/////////////HIER ANFANG///////////////////////////////////////////////////
-		Eine der wichtigsten Seiten, die wahrscheinlich unabdingbar für dieses Projekt sein werden, ist "The Week in Chess. Der ersteller der Seite sammelt seit Jahrzehnten wöchentlich PGN-Dateien von Turnieren weltweit, darunter fast alle wichtigen FIDE-Veranstaltungen. Der sich daraus ergebende Vorteil ist die hohe Qualität sowie die Aktualität und die kostenlose Möglichkeit viele Spiele gesammelt in einer PGN-Datei herunterzuladen. 
-		\newline
-		Eine weitere wichtige Resource werden die frei verfügbaren PGN-Download der Website "Lichess" darstellen. Die Downloads erfolgen hier ebenfalls als gesammelte PGN-Dateien jeweils gebündelt nach Monaten. In Summe bieten sie so Zugriff auf mehrere Millarden gespielte Partien. Dies sind jedoch primär Online-Partien welche auf der Website gespielt wurden. Somit liegt der Fokus hier nicht auf FIDE-Spiele sondern eher auf die Masse an Spielen welche sich gut zu Analysezwecken anbieten.
-		\newline
-		Neben den Oben genannten Quellen bietet "Chess.com" ebenfalls mehrere zehntausende Spiele im PGN-Format zum Download an. Die Spiele sind alle von professionellen Spielern sowie FIDE-Meistern. Hier muss jedoch beachtet werden, dass diese Nicht gesammelt als PGN-Datei heruntergeladen werden können. Die Website gibt Zugriff auf 60 Seiten mit Links zu den "Profilen" von je 10 Persönlichkeiten. Durch die Seiten kann mit Knöpfen navigiert werden. Die Profilseite eines Spielers gibt Zugriff auf die Spiele dieser Person. Jedoch werden auch hier wieder nur 25 Spiele pro Seite angezeigt die per Knopfdurck alle Ausgewählt werden können und mit einem weiteren Knopf heruntergeladen werden können. Durch die Seiten mit je 25 Spielen kann per Knopfdruck navigiert werden. Die gelisteten Spieler haben fünfzig bis mehrere tausend Spiele gelistet. Dies sorgt für einen erheblichen mehraufwand bei der Datenbeschaffung. Daher muss die Nutzung dieser Quelle im weiteren Verlauf des Projekts erneut evaluiert werden.
-		%/////////////HIER ENDE/////////////////////////////////////////////////////
-
-	\section{Konzeptionelles DB-Modell}
 	%/////////////HIER ANFANG///////////////////////////////////////////////////
-	\begin{adjustbox}{
-			      % Center the content within the adjusted box (optional)
-		}
-	
-	\begin{small}
-		\begin{tikzpicture}[scale=0.7, transform shape] % Adjust scale if needed
-			
-			% --- Classes (Tables) ---
-			
-			\begin{class}[text width=4cm]{Player}{-6, 12} % Spieler
-				\attribute{\underline{player\_id} : INT}
-				\attribute{name : VARCHAR(255)}
-				\attribute{surname: VARCHAR(255)}
-				\attribute{title : VARCHAR(10)} % z.B. GM, IM, FM
-				\attribute{fide\_id : INT} % UNIQUE constraint recommended
-			\end{class}
-			
-			\begin{class}[text width=4cm]{Event}{4, 6} % Turnier
-				\attribute{\underline{event\_id} : INT}
-				\attribute{name : VARCHAR(255)}
-				\attribute{start\_date : DATE}
-				\attribute{end\_date : DATE}
-			\end{class}
-			
-			\begin{class}[text width=4.5cm]{Game}{-6, 6} % Partie
-				\attribute{\underline{game\_id} : INT}
-				\attribute{\_event\_id : INT} % FK Tournament (NULLable)
-				\attribute{date : DATE}
-				\attribute{round : VARCHAR(10)}
-				\attribute{\_player\_white\_id : INT} % FK Player
-				\attribute{\_player\_black\_id : INT} % FK Player
-				\attribute{opening : VARCHAR(255)}
-				\attribute{result : VARCHAR(10)} % '1-0', '0-1', '1/2-1/2', '*'
-				\attribute{elo\_white : INT}
-				\attribute{elo\_black : INT}
-				\attribute{time\_control VARCHAR(255)}
-				\attribute{\_position\_start\_id : BIGINT} % FK Position (Startstellung)
-			\end{class}
-			
-			\begin{class}[text width=4cm]{Position}{-6, -6} % Stellung
-				\attribute{\underline{position\_id} : BIGINT}
-				\attribute{fen : VARCHAR(100)} % Forsyth-Edwards Notation, UNIQUE & INDEXED recommended
-				\attribute{hash: BIGINT}
-				% Optional abgeleitete Felder für Performance:
-				% \attribute{am_zug: CHAR(1)}
-				% \attribute{rochade_rechte: VARCHAR(4)}
-				% \attribute{en_passant: VARCHAR(2)}
-			\end{class}
-			
-			\begin{class}[text width=4.5cm]{Move}{4, -5} % Zug (Übergang)
-				\attribute{\underline{move\_id} : BIGINT}
-				\attribute{\_position\_start\_id : BIGINT} % FK Position (From)
-				\attribute{\_position\_end\_id : BIGINT} % FK Position (To)
-				\attribute{notation\_uci : VARCHAR(5)} % z.B. 'e2e4', 'e7e8q', UNIQUE with _position_ausgang_id recommended
-				\attribute{notation\_san : VARCHAR(10)} % z.B. 'e4', 'Nf3', 'e8=Q+' (NULLable)
-				\attribute{promotion\_piece: CHAR(1)} % 'q', 'r', 'b', 'n' (NULLable)
-				\attribute{is\_castling : BOOLEAN}
-				\attribute{is\_capture : BOOLEAN}
-				\attribute{is\_check : BOOLEAN}
-				\attribute{is\_mate : BOOLEAN}
-				\attribute{is\_stalemate : BOOLEAN}
-			\end{class}
-			
-			\begin{class}[text width=5cm]{GameSequence}{4,2} % PartieVerlauf (Baumknoten)
-				\attribute{\underline{sequence\_id} : BIGINT}
-				\attribute{\_game\_id : INT} % FK Game
-				\attribute{\_move\_id : BIGINT} % FK Move
-				\attribute{\_parent\_game\_sequence\_id : BIGINT} % FK GameSequence (Self, NULLable for root)
-				\attribute{move\_number : INT}
-				\attribute{turn: CHAR(1)} % 'w' or 'b'
-				\attribute{sibling\_order\_id : INT} % 0=Hauptzug, 1+=Variation
-				\attribute{comment : TEXT} % NULLable
-				\attribute{nag : INT} % Numeric Annotation Glyph (NULLable)
-			\end{class}
-			
-
-			
-			\begin{class}[text width=4.5cm]{HeadToHeadStatistics}{4, 12} % New Table
-				% Composite PK - Underlining both FKs implies this
-				\attribute{\underline{\_player\_1\_1\_id} : INT} % FK Player (PK Part 1)
-				\attribute{\underline{\_player\_2\_id} : INT} % FK Player (PK Part 2)
-				\attribute{player\_1\_wins : INT DEFAULT 0}
-				\attribute{remis : INT DEFAULT 0}
-				\attribute{player\_2\_wins : INT DEFAULT 0}
-				
-	
-			\end{class}
-			
-			
-			% --- Associations (Relationships derived from FKs) ---
-			
-			% Player <-> Game (A game has exactly 2 players; a player plays 0..n games)
-			% We use two FKs in Game (_player_weiss_id, _player_schwarz_id)
-			% Representing this as one association line:
-			\association{Game}{0..n}{games}{Player}{2}{players}
-			
-			% Tournament <-> Game (Tournament has 0..n games; Game belongs to 0..1 tournament)
-			\association{Event}{0..1}{events}{Game}{0..n}{games}
-			
-			% Game <-> Position (Start position: Game needs 1; Position can start 0..n games)
-			\association{Game}{0..n}{started\_games}{Position}{1}{start\_pos}
-			
-			% Move <-> Position (Move links exactly 2 positions (from/to); Position involved in 0..n moves)
-			\association{Move}{0..n}{moves}{Position}{2}{positions}
-			
-			% Game <-> GameSequence (Game consists of 1..n sequence steps; Step belongs to 1 Game)
-			\association{Game}{1..n}{sequence}{GameSequence}{1}{game}
-			
-			% Move <-> GameSequence (A specific Move definition can be used in 0..n steps; Step uses 1 Move def)
-			\association{Move}{1}{move\_definition}{GameSequence}{0..n}{usages}
-			
-			\association{Player}{n}{h2h\_records}{HeadToHeadStatistics}{2}{involved\_players} 
-			
-			% GameSequence <-> GameSequence (Self-association for tree structure)
-			% The FK _parent_game_sequence_id implies this. Drawing self-loops can be tricky.
-			% The multiplicity is: A sequence step has 0..1 parent (root has 0).
-			% A sequence step can be the parent of 0..n children (variations/next moves).
-			% Visual line omitted for clarity/simplicity with this macro, FK shows the link.
-			% \node (GS) at (GameSequence) {}; % Define node for potential self-loop drawing if needed
-			% \path (GS) edge [loop below, looseness=10] node [below] {0..n children} node [above] {0..1 parent} (GS);
-			
-		\end{tikzpicture}
-	\end{small}
-	\end{adjustbox}\newpage
-	
+	Eine der für dieses Projekt voraussichtlich wichtigsten Websites ist „The Week in Chess“. Der Betreiber der Seite sammelt seit Jahrzehnten wöchentlich PGN-Dateien von Turnieren weltweit, darunter fast alle wichtigen FIDE-Veranstaltungen. Hieraus resultieren hohe Qualität und Aktualität sowie die kostenlose Möglichkeit, zahlreiche Partien gebündelt in einer PGN-Datei herunterzuladen.
+	\newline
+	Eine weitere wichtige Ressource sind die frei verfügbaren PGN-Downloads der Website „Lichess“. Auch hier erfolgen die Downloads als monatlich gebündelte PGN-Dateien. Insgesamt ermöglichen sie den Zugriff auf mehrere Milliarden gespielte Partien. Dabei handelt es sich primär um Online-Partien, die auf der Plattform ausgetragen wurden. Der Fokus liegt somit nicht auf FIDE-Spielen, sondern auf der großen Anzahl an Partien, die sich hervorragend für Analysezwecke eignen.
+	\newline
+	Neben den oben genannten Quellen bietet „Chess.com“ ebenfalls mehrere Zehntausend Partien im PGN-Format zum Download an. Diese stammen allesamt von professionellen Spielern und FIDE-Meistern. Hier ist jedoch zu beachten, dass sie nicht gesammelt als einzelne PGN-Datei heruntergeladen werden können. Die Website stellt 60 Seiten mit je zehn Spielerprofilen bereit, zwischen denen per Knopfdruck navigiert werden kann. Auf der Profilseite eines Spielers werden dessen Partien angezeigt – jeweils 25 pro Seite. Diese lassen sich per Knopfdruck vollständig auswählen und herunterladen. Da die gelisteten Spieler zwischen fünfzig und mehreren tausend Partien besitzen, bedeutet dies einen erheblichen Mehraufwand bei der Datenbeschaffung. Daher muss die Nutzung dieser Quelle im weiteren Projektverlauf erneut evaluiert werden.
+	%/////////////HIER ENDE/////////////////////////////////////////////////////
+	\newpage
+	\section{Klassendiagramm}
+	%/////////////HIER ANFANG///////////////////////////////////////////////////
 	Diese Datenbankstruktur dient der effizienten Speicherung und Analyse von Schachpartien durch eine normalisierte Abbildung ihrer Kernkomponenten. Statt roher PGN-Texte werden Partien, Stellungen, Züge und deren Ablauf strukturiert erfasst.
-	Die zentrale Tabelle Game enthält Partie-Metadaten wie Datum, Ergebnis und Eröffnung. Sie verknüpft die Partie mit den beiden Player-Einträgen (die Namen/Titel speichern), optional einem Event (Turnier) und vor allem der Position (\_position\_start\_id), die den Ausgangspunkt definiert, was entscheidend für Flexibilität und Analysen mit beliebigen Startstellungen ist.\newline\newline Die Elo-Werte der Spieler zum Partiezeitpunkt werden ebenfalls hier gespeichert.
+	Das Klassendiagramm ist in Abbildung 1 zu sehen. Die zentrale Tabelle Game enthält Partie-Metadaten wie Datum, Ergebnis und Eröffnung. Sie verknüpft die Partie mit den beiden Player-Einträgen (die Namen/Titel speichern), optional einem Event (Turnier) und vor allem der Position (\_position\_start\_id), die den Ausgangspunkt definiert. Dies ist entscheidend für die Flexibilität und Analysen mit beliebigen Startstellungen.\newline Die Elo-Werte der Spieler zum Partiezeitpunkt werden ebenfalls hier gespeichert.
 	Um Redundanz zu minimieren, speichert die Position-Tabelle jede einzigartige Brettstellung (identifiziert durch FEN) nur einmal. Ebenso definiert die Move-Tabelle jeden logischen Zug (identifiziert durch UCI) als Übergang zwischen zwei Stellungen nur einmal. Diese beiden Tabellen liefern die atomaren Bausteine.
-	\newline\newline Der dynamische Ablauf einer Partie, inklusive Variationen, wird in GameSequence modelliert. Jeder Eintrag repräsentiert einen konkreten Schritt einer Partie (\_game\_id), der einen definierten Zug (\_move\_id) ausführt. Eine Baumstruktur entsteht durch den Selbstverweis \_parent\_game\_sequence\_id. Variationen an einem Punkt im Baum werden durch die sibling\_order\_id unterschieden.
+	\newline Der dynamische Ablauf einer Partie, inklusive Variationen, wird in GameSequence modelliert. Jeder Eintrag repräsentiert einen konkreten Schritt einer Partie (\_game\_id), der einen definierten Zug (\_move\_id) ausführt. Eine Baumstruktur entsteht durch den Selbstverweis \_parent\_game\_sequence\_id. Variationen an einem Punkt im Baum werden durch die sibling\_order\_id unterschieden.
 	Ergänzend fasst HeadToHeadStatistics die Ergebnisse zwischen zwei Spielern zusammen, um H2H-Abfragen zu beschleunigen, benötigt aber Aktualisierungslogik.
+	
+	
+	\begin{figure}[hbtp]
+	\begin{adjustbox}{
+			% Center the content within the adjusted box (optional)
+		}
+		
+		\begin{small}
+			\begin{tikzpicture}[scale=0.7, transform shape] % Adjust scale if needed
+				
+				% --- Classes (Tables) ---
+				
+				\begin{class}[text width=4cm]{Player}{-6, 12} % Spieler
+					\attribute{\underline{player\_id} : INT}
+					\attribute{name : VARCHAR(255)}
+					\attribute{surname: VARCHAR(255)}
+					\attribute{title : VARCHAR(10)} % z.B. GM, IM, FM
+					\attribute{fide\_id : INT} % UNIQUE constraint recommended
+				\end{class}
+				
+				\begin{class}[text width=4cm]{Event}{4, 6} % Turnier
+					\attribute{\underline{event\_id} : INT}
+					\attribute{name : VARCHAR(255)}
+					\attribute{start\_date : DATE}
+					\attribute{end\_date : DATE}
+				\end{class}
+				
+				\begin{class}[text width=4.5cm]{Game}{-6, 6} % Partie
+					\attribute{\underline{game\_id} : INT}
+					\attribute{\_event\_id : INT} % FK Tournament (NULLable)
+					\attribute{date : DATE}
+					\attribute{round : VARCHAR(10)}
+					\attribute{\_player\_white\_id : INT} % FK Player
+					\attribute{\_player\_black\_id : INT} % FK Player
+					\attribute{opening : VARCHAR(255)}
+					\attribute{result : VARCHAR(10)} % '1-0', '0-1', '1/2-1/2', '*'
+					\attribute{elo\_white : INT}
+					\attribute{elo\_black : INT}
+					\attribute{time\_control VARCHAR(255)}
+					\attribute{\_position\_start\_id : BIGINT} % FK Position (Startstellung)
+				\end{class}
+				
+				\begin{class}[text width=4cm]{Position}{-6, -6} % Stellung
+					\attribute{\underline{position\_id} : BIGINT}
+					\attribute{fen : VARCHAR(100)} % Forsyth-Edwards Notation, UNIQUE & INDEXED recommended
+					\attribute{hash: BIGINT}
+					% Optional abgeleitete Felder für Performance:
+					% \attribute{am_zug: CHAR(1)}
+					% \attribute{rochade_rechte: VARCHAR(4)}
+					% \attribute{en_passant: VARCHAR(2)}
+				\end{class}
+				
+				\begin{class}[text width=4.5cm]{Move}{4, -5} % Zug (Übergang)
+					\attribute{\underline{move\_id} : BIGINT}
+					\attribute{\_position\_start\_id : BIGINT} % FK Position (From)
+					\attribute{\_position\_end\_id : BIGINT} % FK Position (To)
+					\attribute{notation\_uci : VARCHAR(5)} % z.B. 'e2e4', 'e7e8q', UNIQUE with _position_ausgang_id recommended
+					\attribute{notation\_san : VARCHAR(10)} % z.B. 'e4', 'Nf3', 'e8=Q+' (NULLable)
+					\attribute{promotion\_piece: CHAR(1)} % 'q', 'r', 'b', 'n' (NULLable)
+					\attribute{is\_castling : BOOLEAN}
+					\attribute{is\_capture : BOOLEAN}
+					\attribute{is\_check : BOOLEAN}
+					\attribute{is\_mate : BOOLEAN}
+					\attribute{is\_stalemate : BOOLEAN}
+				\end{class}
+				
+				\begin{class}[text width=5cm]{GameSequence}{4,2} % PartieVerlauf (Baumknoten)
+					\attribute{\underline{sequence\_id} : BIGINT}
+					\attribute{\_game\_id : INT} % FK Game
+					\attribute{\_move\_id : BIGINT} % FK Move
+					\attribute{\_parent\_game\_sequence\_id : BIGINT} % FK GameSequence (Self, NULLable for root)
+					\attribute{move\_number : INT}
+					\attribute{turn: CHAR(1)} % 'w' or 'b'
+					\attribute{sibling\_order\_id : INT} % 0=Hauptzug, 1+=Variation
+					\attribute{comment : TEXT} % NULLable
+					\attribute{nag : INT} % Numeric Annotation Glyph (NULLable)
+				\end{class}
+				
+				
+				
+				\begin{class}[text width=4.5cm]{HeadToHeadStatistics}{4, 12} % New Table
+					% Composite PK - Underlining both FKs implies this
+					\attribute{\underline{\_player\_1\_1\_id} : INT} % FK Player (PK Part 1)
+					\attribute{\underline{\_player\_2\_id} : INT} % FK Player (PK Part 2)
+					\attribute{player\_1\_wins : INT DEFAULT 0}
+					\attribute{remis : INT DEFAULT 0}
+					\attribute{player\_2\_wins : INT DEFAULT 0}
+					
+					
+				\end{class}
+				
+				
+				% --- Associations (Relationships derived from FKs) ---
+				
+				% Player <-> Game (A game has exactly 2 players; a player plays 0..n games)
+				% We use two FKs in Game (_player_weiss_id, _player_schwarz_id)
+				% Representing this as one association line:
+				\association{Game}{0..n}{games}{Player}{2}{players}
+				
+				% Tournament <-> Game (Tournament has 0..n games; Game belongs to 0..1 tournament)
+				\association{Event}{0..1}{events}{Game}{0..n}{games}
+				
+				% Game <-> Position (Start position: Game needs 1; Position can start 0..n games)
+				\association{Game}{0..n}{started\_games}{Position}{1}{start\_pos}
+				
+				% Move <-> Position (Move links exactly 2 positions (from/to); Position involved in 0..n moves)
+				\association{Move}{0..n}{moves}{Position}{2}{positions}
+				
+				% Game <-> GameSequence (Game consists of 1..n sequence steps; Step belongs to 1 Game)
+				\association{Game}{1..n}{sequence}{GameSequence}{1}{game}
+				
+				% Move <-> GameSequence (A specific Move definition can be used in 0..n steps; Step uses 1 Move def)
+				\association{Move}{1}{move\_definition}{GameSequence}{0..n}{usages}
+				
+				\association{Player}{n}{h2h\_records}{HeadToHeadStatistics}{2}{involved\_players} 
+				
+				% GameSequence <-> GameSequence (Self-association for tree structure)
+				% The FK _parent_game_sequence_id implies this. Drawing self-loops can be tricky.
+				% The multiplicity is: A sequence step has 0..1 parent (root has 0).
+				% A sequence step can be the parent of 0..n children (variations/next moves).
+				% Visual line omitted for clarity/simplicity with this macro, FK shows the link.
+				% \node (GS) at (GameSequence) {}; % Define node for potential self-loop drawing if needed
+				% \path (GS) edge [loop below, looseness=10] node [below] {0..n children} node [above] {0..1 parent} (GS);
+				
+			\end{tikzpicture}
+		\end{small}
+	\end{adjustbox}
+	\label{sec:ex58}
+	\caption{Klassendiagramm der Entitäten}
+	\end{figure}
 
+
+	
+	
 	%/////////////HIER ENDE/////////////////////////////////////////////////////
 	\newpage
 	\section{Quellen}
 	%/////////////HIER ANFANG///////////////////////////////////////////////////
 	https://github.com/cucumberbolts/Chess\\
 	https://gitlab.rz.htw-berlin.de/s0589286/chess\\
-
+	https://theweekinchess.com/\\
+	Template zur Darstellung des Klassendiagramms in Latex wurde freundlicherweise von Nymeria Becker bereitgestellt.\\
 	
 	
 	%/////////////HIER ENDE/////////////////////////////////////////////////////
