@@ -21,6 +21,7 @@
 \usepackage[utf8x]{inputenc}
 %\usepackage{tikz}
 \usepackage[simplified]{pgf-umlcd}
+\usepackage{adjustbox} % For the adjustbox environment
 
 
 
@@ -36,6 +37,8 @@
 }
 
 \newtcolorbox{graybox}{colback=gray!10, colframe=gray!50, boxrule=0.5pt, arc=4pt}
+
+
 
 
 \title{Projektarbeit: Schachdatenbank}
@@ -62,7 +65,7 @@
 	
 	\section{Einführung}
 	%/////////////HIER ANFANG///////////////////////////////////////////////////
-	Ziel dieses Projekts ist es, eine Datenbank-Anwendung zu realisieren. Das Projekt umfasst den vollständigen Datenverarbeitungszyklus – von der Datenbeschaffung über die Aufbereitung bis hin zur Bereitstellung und Verwaltung in einer Datenbank. Als technische Grundlage dient eine bereits entwickelte Schach-GUI in C++, die im Rahmen der Projektarbeit um Funktionen zur Datenbankanbindung erweitert wird. Ziel ist es, eine integrierte Lösung zu schaffen, mit der relevante Schachdaten effizient erfasst, gespeichert und ausgewertet werden können.
+	Ziel dieses Projekts ist es, eine Datenbank-Anwendung zu realisieren. Das Projekt umfasst den vollständigen Datenverarbeitungszyklus von der Datenbeschaffung über die Aufbereitung bis hin zur Bereitstellung und Verwaltung in einer Datenbank. Als technische Grundlage dient eine bereits entwickelte Schach-GUI in C++, die im Rahmen der Projektarbeit um Funktionen zur Datenbankanbindung erweitert wird. Ziel ist es, eine integrierte Lösung zu schaffen, mit der relevante Schachdaten effizient erfasst, gespeichert und ausgewertet werden können.
 	%/////////////HIER ENDE/////////////////////////////////////////////////////
 	
 	\section{Informelle Beschreibung der Anwendung}
@@ -99,12 +102,16 @@
 
 	\section{Konzeptionelles DB-Modell}
 	%/////////////HIER ANFANG///////////////////////////////////////////////////
+	\begin{adjustbox}{
+			      % Center the content within the adjusted box (optional)
+		}
+	
 	\begin{small}
-		\begin{tikzpicture}[scale=0.8, transform shape] % Adjust scale if needed
+		\begin{tikzpicture}[scale=0.7, transform shape] % Adjust scale if needed
 			
 			% --- Classes (Tables) ---
 			
-			\begin{class}[text width=4cm]{Player}{0, 12} % Spieler
+			\begin{class}[text width=4cm]{Player}{-6, 12} % Spieler
 				\attribute{\underline{player\_id} : INT}
 				\attribute{name : VARCHAR(255)}
 				\attribute{surname: VARCHAR(255)}
@@ -112,14 +119,14 @@
 				\attribute{fide\_id : INT} % UNIQUE constraint recommended
 			\end{class}
 			
-			\begin{class}[text width=4cm]{Event}{8, 12} % Turnier
+			\begin{class}[text width=4cm]{Event}{4, 6} % Turnier
 				\attribute{\underline{event\_id} : INT}
 				\attribute{name : VARCHAR(255)}
 				\attribute{start\_date : DATE}
 				\attribute{end\_date : DATE}
 			\end{class}
 			
-			\begin{class}[text width=4.5cm]{Game}{4, 6} % Partie
+			\begin{class}[text width=4.5cm]{Game}{-6, 6} % Partie
 				\attribute{\underline{game\_id} : INT}
 				\attribute{\_event\_id : INT} % FK Tournament (NULLable)
 				\attribute{date : DATE}
@@ -134,7 +141,7 @@
 				\attribute{\_position\_start\_id : BIGINT} % FK Position (Startstellung)
 			\end{class}
 			
-			\begin{class}[text width=4cm]{Position}{0, 0} % Stellung
+			\begin{class}[text width=4cm]{Position}{-6, -6} % Stellung
 				\attribute{\underline{position\_id} : BIGINT}
 				\attribute{fen : VARCHAR(100)} % Forsyth-Edwards Notation, UNIQUE & INDEXED recommended
 				\attribute{hash: BIGINT}
@@ -144,7 +151,7 @@
 				% \attribute{en_passant: VARCHAR(2)}
 			\end{class}
 			
-			\begin{class}[text width=4.5cm]{Move}{8, 0} % Zug (Übergang)
+			\begin{class}[text width=4.5cm]{Move}{4, -5} % Zug (Übergang)
 				\attribute{\underline{move\_id} : BIGINT}
 				\attribute{\_position\_start\_id : BIGINT} % FK Position (From)
 				\attribute{\_position\_end\_id : BIGINT} % FK Position (To)
@@ -158,7 +165,7 @@
 				\attribute{is\_stalemate : BOOLEAN}
 			\end{class}
 			
-			\begin{class}[text width=5cm]{GameSequence}{14, 6} % PartieVerlauf (Baumknoten)
+			\begin{class}[text width=5cm]{GameSequence}{4,2} % PartieVerlauf (Baumknoten)
 				\attribute{\underline{sequence\_id} : BIGINT}
 				\attribute{\_game\_id : INT} % FK Game
 				\attribute{\_move\_id : BIGINT} % FK Move
@@ -168,6 +175,19 @@
 				\attribute{sibling\_order\_id : INT} % 0=Hauptzug, 1+=Variation
 				\attribute{comment : TEXT} % NULLable
 				\attribute{nag : INT} % Numeric Annotation Glyph (NULLable)
+			\end{class}
+			
+
+			
+			\begin{class}[text width=4.5cm]{HeadToHeadStatistics}{4, 12} % New Table
+				% Composite PK - Underlining both FKs implies this
+				\attribute{\underline{\_player\_1\_1\_id} : INT} % FK Player (PK Part 1)
+				\attribute{\underline{\_player\_2\_id} : INT} % FK Player (PK Part 2)
+				\attribute{player\_1\_wins : INT DEFAULT 0}
+				\attribute{remis : INT DEFAULT 0}
+				\attribute{player\_2\_wins : INT DEFAULT 0}
+				
+	
 			\end{class}
 			
 			
@@ -193,6 +213,8 @@
 			% Move <-> GameSequence (A specific Move definition can be used in 0..n steps; Step uses 1 Move def)
 			\association{Move}{1}{move\_definition}{GameSequence}{0..n}{usages}
 			
+			\association{Player}{n}{h2h\_records}{HeadToHeadStatistics}{2}{involved\_players} 
+			
 			% GameSequence <-> GameSequence (Self-association for tree structure)
 			% The FK _parent_game_sequence_id implies this. Drawing self-loops can be tricky.
 			% The multiplicity is: A sequence step has 0..1 parent (root has 0).
@@ -203,6 +225,14 @@
 			
 		\end{tikzpicture}
 	\end{small}
+	\end{adjustbox}\newpage
+	
+	Diese Datenbankstruktur dient der effizienten Speicherung und Analyse von Schachpartien durch eine normalisierte Abbildung ihrer Kernkomponenten. Statt roher PGN-Texte werden Partien, Stellungen, Züge und deren Ablauf strukturiert erfasst.
+	Die zentrale Tabelle Game enthält Partie-Metadaten wie Datum, Ergebnis und Eröffnung. Sie verknüpft die Partie mit den beiden Player-Einträgen (die Namen/Titel speichern), optional einem Event (Turnier) und vor allem der Position (\_position\_start\_id), die den Ausgangspunkt definiert, was entscheidend für Flexibilität und Analysen mit beliebigen Startstellungen ist.\newline\newline Die Elo-Werte der Spieler zum Partiezeitpunkt werden ebenfalls hier gespeichert.
+	Um Redundanz zu minimieren, speichert die Position-Tabelle jede einzigartige Brettstellung (identifiziert durch FEN) nur einmal. Ebenso definiert die Move-Tabelle jeden logischen Zug (identifiziert durch UCI) als Übergang zwischen zwei Stellungen nur einmal. Diese beiden Tabellen liefern die atomaren Bausteine.
+	\newline\newline Der dynamische Ablauf einer Partie, inklusive Variationen, wird in GameSequence modelliert. Jeder Eintrag repräsentiert einen konkreten Schritt einer Partie (\_game\_id), der einen definierten Zug (\_move\_id) ausführt. Eine Baumstruktur entsteht durch den Selbstverweis \_parent\_game\_sequence\_id. Variationen an einem Punkt im Baum werden durch die sibling\_order\_id unterschieden.
+	Ergänzend fasst HeadToHeadStatistics die Ergebnisse zwischen zwei Spielern zusammen, um H2H-Abfragen zu beschleunigen, benötigt aber Aktualisierungslogik.
+
 	%/////////////HIER ENDE/////////////////////////////////////////////////////
 	\newpage
 	\section{Quellen}
