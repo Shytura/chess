@@ -10,6 +10,19 @@
 \usepackage{tcolorbox}
 \usepackage{amssymb}
 
+\usepackage[ngerman]{babel}
+\usepackage{multicol}
+
+\usepackage{caption}
+\usepackage{float}
+
+%for UML diagramms
+\usepackage[T1]{fontenc}
+\usepackage[utf8x]{inputenc}
+%\usepackage{tikz}
+\usepackage[simplified]{pgf-umlcd}
+
+
 
 \lstset{
 	language=make,
@@ -76,20 +89,120 @@
 	
 	
 	\section{Konzept für die Datenbeschaffung}
-	%/////////////HIER ANFANG///////////////////////////////////////////////////
-	
-	%/////////////HIER ENDE/////////////////////////////////////////////////////
-	\subsection{Quellen}
-	%/////////////HIER ANFANG///////////////////////////////////////////////////
-	
-	%/////////////HIER ENDE/////////////////////////////////////////////////////
-	\subsection{Verfügbarkeit}
-	%/////////////HIER ANFANG///////////////////////////////////////////////////
-	
-	%/////////////HIER ENDE/////////////////////////////////////////////////////
+		%/////////////HIER ANFANG///////////////////////////////////////////////////
+		Eine der wichtigsten Seiten, die wahrscheinlich unabdingbar für dieses Projekt sein werden, ist "The Week in Chess. Der ersteller der Seite sammelt seit Jahrzehnten wöchentlich PGN-Dateien von Turnieren weltweit, darunter fast alle wichtigen FIDE-Veranstaltungen. Der sich daraus ergebende Vorteil ist die hohe Qualität sowie die Aktualität und die kostenlose Möglichkeit viele Spiele gesammelt in einer PGN-Datei herunterzuladen. 
+		\newline
+		Eine weitere wichtige Resource werden die frei verfügbaren PGN-Download der Website "Lichess" darstellen. Die Downloads erfolgen hier ebenfalls als gesammelte PGN-Dateien jeweils gebündelt nach Monaten. In Summe bieten sie so Zugriff auf mehrere Millarden gespielte Partien. Dies sind jedoch primär Online-Partien welche auf der Website gespielt wurden. Somit liegt der Fokus hier nicht auf FIDE-Spiele sondern eher auf die Masse an Spielen welche sich gut zu Analysezwecken anbieten.
+		\newline
+		Neben den Oben genannten Quellen bietet "Chess.com" ebenfalls mehrere zehntausende Spiele im PGN-Format zum Download an. Die Spiele sind alle von professionellen Spielern sowie FIDE-Meistern. Hier muss jedoch beachtet werden, dass diese Nicht gesammelt als PGN-Datei heruntergeladen werden können. Die Website gibt Zugriff auf 60 Seiten mit Links zu den "Profilen" von je 10 Persönlichkeiten. Durch die Seiten kann mit Knöpfen navigiert werden. Die Profilseite eines Spielers gibt Zugriff auf die Spiele dieser Person. Jedoch werden auch hier wieder nur 25 Spiele pro Seite angezeigt die per Knopfdurck alle Ausgewählt werden können und mit einem weiteren Knopf heruntergeladen werden können. Durch die Seiten mit je 25 Spielen kann per Knopfdruck navigiert werden. Die gelisteten Spieler haben fünfzig bis mehrere tausend Spiele gelistet. Dies sorgt für einen erheblichen mehraufwand bei der Datenbeschaffung. Daher muss die Nutzung dieser Quelle im weiteren Verlauf des Projekts erneut evaluiert werden.
+		%/////////////HIER ENDE/////////////////////////////////////////////////////
+
 	\section{Konzeptionelles DB-Modell}
 	%/////////////HIER ANFANG///////////////////////////////////////////////////
-	
+	\begin{small}
+		\begin{tikzpicture}[scale=0.8, transform shape] % Adjust scale if needed
+			
+			% --- Classes (Tables) ---
+			
+			\begin{class}[text width=4cm]{Player}{0, 12} % Spieler
+				\attribute{\underline{player\_id} : INT}
+				\attribute{name : VARCHAR(255)}
+				\attribute{surname: VARCHAR(255)}
+				\attribute{title : VARCHAR(10)} % z.B. GM, IM, FM
+				\attribute{fide\_id : INT} % UNIQUE constraint recommended
+			\end{class}
+			
+			\begin{class}[text width=4cm]{Event}{8, 12} % Turnier
+				\attribute{\underline{event\_id} : INT}
+				\attribute{name : VARCHAR(255)}
+				\attribute{start\_date : DATE}
+				\attribute{end\_date : DATE}
+			\end{class}
+			
+			\begin{class}[text width=4.5cm]{Game}{4, 6} % Partie
+				\attribute{\underline{game\_id} : INT}
+				\attribute{\_event\_id : INT} % FK Tournament (NULLable)
+				\attribute{date : DATE}
+				\attribute{round : VARCHAR(10)}
+				\attribute{\_player\_white\_id : INT} % FK Player
+				\attribute{\_player\_black\_id : INT} % FK Player
+				\attribute{opening : VARCHAR(255)}
+				\attribute{result : VARCHAR(10)} % '1-0', '0-1', '1/2-1/2', '*'
+				\attribute{elo\_white : INT}
+				\attribute{elo\_black : INT}
+				\attribute{time\_control VARCHAR(255)}
+				\attribute{\_position\_start\_id : BIGINT} % FK Position (Startstellung)
+			\end{class}
+			
+			\begin{class}[text width=4cm]{Position}{0, 0} % Stellung
+				\attribute{\underline{position\_id} : BIGINT}
+				\attribute{fen : VARCHAR(100)} % Forsyth-Edwards Notation, UNIQUE & INDEXED recommended
+				\attribute{hash: BIGINT}
+				% Optional abgeleitete Felder für Performance:
+				% \attribute{am_zug: CHAR(1)}
+				% \attribute{rochade_rechte: VARCHAR(4)}
+				% \attribute{en_passant: VARCHAR(2)}
+			\end{class}
+			
+			\begin{class}[text width=4.5cm]{Move}{8, 0} % Zug (Übergang)
+				\attribute{\underline{move\_id} : BIGINT}
+				\attribute{\_position\_start\_id : BIGINT} % FK Position (From)
+				\attribute{\_position\_end\_id : BIGINT} % FK Position (To)
+				\attribute{notation\_uci : VARCHAR(5)} % z.B. 'e2e4', 'e7e8q', UNIQUE with _position_ausgang_id recommended
+				\attribute{notation\_san : VARCHAR(10)} % z.B. 'e4', 'Nf3', 'e8=Q+' (NULLable)
+				\attribute{promotion\_piece: CHAR(1)} % 'q', 'r', 'b', 'n' (NULLable)
+				\attribute{is\_castling : BOOLEAN}
+				\attribute{is\_capture : BOOLEAN}
+				\attribute{is\_check : BOOLEAN}
+				\attribute{is\_mate : BOOLEAN}
+				\attribute{is\_stalemate : BOOLEAN}
+			\end{class}
+			
+			\begin{class}[text width=5cm]{GameSequence}{14, 6} % PartieVerlauf (Baumknoten)
+				\attribute{\underline{sequence\_id} : BIGINT}
+				\attribute{\_game\_id : INT} % FK Game
+				\attribute{\_move\_id : BIGINT} % FK Move
+				\attribute{\_parent\_game\_sequence\_id : BIGINT} % FK GameSequence (Self, NULLable for root)
+				\attribute{move\_number : INT}
+				\attribute{turn: CHAR(1)} % 'w' or 'b'
+				\attribute{sibling\_order\_id : INT} % 0=Hauptzug, 1+=Variation
+				\attribute{comment : TEXT} % NULLable
+				\attribute{nag : INT} % Numeric Annotation Glyph (NULLable)
+			\end{class}
+			
+			
+			% --- Associations (Relationships derived from FKs) ---
+			
+			% Player <-> Game (A game has exactly 2 players; a player plays 0..n games)
+			% We use two FKs in Game (_player_weiss_id, _player_schwarz_id)
+			% Representing this as one association line:
+			\association{Game}{0..n}{games}{Player}{2}{players}
+			
+			% Tournament <-> Game (Tournament has 0..n games; Game belongs to 0..1 tournament)
+			\association{Event}{0..1}{events}{Game}{0..n}{games}
+			
+			% Game <-> Position (Start position: Game needs 1; Position can start 0..n games)
+			\association{Game}{0..n}{started\_games}{Position}{1}{start\_pos}
+			
+			% Move <-> Position (Move links exactly 2 positions (from/to); Position involved in 0..n moves)
+			\association{Move}{0..n}{moves}{Position}{2}{positions}
+			
+			% Game <-> GameSequence (Game consists of 1..n sequence steps; Step belongs to 1 Game)
+			\association{Game}{1..n}{sequence}{GameSequence}{1}{game}
+			
+			% Move <-> GameSequence (A specific Move definition can be used in 0..n steps; Step uses 1 Move def)
+			\association{Move}{1}{move\_definition}{GameSequence}{0..n}{usages}
+			
+			% GameSequence <-> GameSequence (Self-association for tree structure)
+			% The FK _parent_game_sequence_id implies this. Drawing self-loops can be tricky.
+			% The multiplicity is: A sequence step has 0..1 parent (root has 0).
+			% A sequence step can be the parent of 0..n children (variations/next moves).
+			% Visual line omitted for clarity/simplicity with this macro, FK shows the link.
+			% \node (GS) at (GameSequence) {}; % Define node for potential self-loop drawing if needed
+			% \path (GS) edge [loop below, looseness=10] node [below] {0..n children} node [above] {0..1 parent} (GS);
+			
+		\end{tikzpicture}
+	\end{small}
 	%/////////////HIER ENDE/////////////////////////////////////////////////////
 	\newpage
 	\section{Quellen}
