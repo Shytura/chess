@@ -194,100 +194,83 @@ void Application::HandleUIAction(UIAction action) {
     switch (m_AppState) {
         case AppState::MainMenu:
             switch (action) {
-                case UIAction::StartGame:
-                    m_AppState = AppState::GameSubMenu; break;
-                case UIAction::Options:
-                    m_AppState = AppState::OptionsScreen; break;
-                case UIAction::Credits:
-                    m_AppState = AppState::CreditsScreen; break;
-                case UIAction::ExitApp:
-                    m_AppState = AppState::Exiting; break;
-                default:
-                    break;
+                case UIAction::Play: m_AppState = AppState::PlayMenu; break;
+                case UIAction::Options: m_AppState = AppState::OptionsScreen; break;
+                case UIAction::Credits: m_AppState = AppState::CreditsScreen; break;
+                case UIAction::ExitApp: m_AppState = AppState::Exiting; break;
+                default: break;
             }
             break;
 
-        case AppState::GameSubMenu:
+        case AppState::PlayMenu:
             switch (action) {
-                case UIAction::SelectPlay:
-                    m_AppState = AppState::InGame;
-                    m_GameState->Reset(); // Start a new standard game
-                    m_GameState->SetPlayAgainstEngine(true); // Example: Default to play vs engine
-                    m_GameState->SetEngineAnalyzing(true); // Not in pure analysis mode
-                    // Set bot color/depth if needed
-                    // printf("App: Selected Play, transitioning to InGame\n");
-                    break;
-                case UIAction::SelectAnalyze:
-                    m_AppState = AppState::InGame; // Or AppState::AnalyzeState if distinct
-                    m_GameState->Reset(); // Reset board to start position for analysis
-                    m_GameState->SetPlayAgainstEngine(false); // No player vs engine game
-                    m_GameState->SetEngineAnalyzing(true); // Turn on engine analysis
-                    // printf("App: Selected Analyze, transitioning to InGame (Analysis)\n");
-                    break;
-                case UIAction::SelectQuiz:
-                    // m_appState = AppState::QuizScreen; // Example new state
-                    // Load quiz data, initialize quiz state
-                    // printf("App: Selected Quiz, transitioning to Quiz state\n");
-                    break;
-                case UIAction::BackToMainMenu:
-                    m_AppState = AppState::MainMenu;
-                    // Optional: Perform actions related to exiting GameSubMenu
-                    break;
-                default:
-                    break; // Ignore unrelated actions
+                case UIAction::PlayAgainstHuman: m_AppState = AppState::PlayAgainstHumanScreen; break;
+                case UIAction::PlayAgainstEngine: m_AppState = AppState::PlayAgainstEngineScreen; break;
+                case UIAction::Quizzes: m_AppState = AppState::QuizzesScreen; break;
+                case UIAction::AnalyzeGames: m_AppState = AppState::AnalyzeGamesScreen; break;
+                case UIAction::Back: m_AppState = AppState::MainMenu; break;
+                default: break;
             }
             break;
-
-        case AppState::InGame:
-             // Actions triggered *from within* the InGame UI (e.g., buttons on a control panel)
-             switch(action) {
-                case UIAction::BackFromGame:
-                     m_AppState = AppState::MainMenu; // Go back to menu
-                     // Optional: Reset or save game state
-                     m_GameState->Reset(); // Example: Reset game when leaving
-                     break;
-                 /*case UIAction::ShowSettings:
-                      m_UI->ShowSettingsPanel(true); // Tell UIManager to show the panel
-                      break;
-                 case UIAction::ShowFEN:
-                      m_UI->ShowFENPanel(true);
-                      break;
-                  case UIAction::ShowEngine:
-                      m_UI->ShowEnginePanel(true);
-                      break;
-                  case UIAction::ShowGameControl:
-                      m_UI->ShowGameControlPanel(true);
-                      break;
-                  case UIAction::ShowDatabase:
-                      m_UI->ShowDatabasePanel(true);
-                      break;*/
-                 // Handle Undo, Redo, New Game etc. actions if they come via UIAction
-                case UIAction::UndoMove: m_GameState->StepBackwards(); break;
-                case UIAction::RedoMove: m_GameState->StepForwards(); break;
-                case UIAction::NewGame: m_GameState->Reset(); break;
-                
-                default:
-                    // Ignore actions not relevant to InGame state
-                    break;
-             }
-             // If GameState::IsGameOver() becomes true during GameState::Update(),
-             // the AppState could be changed here or just before rendering.
-             // We added the check after LeftMouseUp, could add it after GSM->Update() too.
-            break;
-
+        
         case AppState::OptionsScreen:
             switch(action) {
-                case UIAction::BackFromOptions: m_AppState = AppState::MainMenu; break;
+                case UIAction::Back: m_AppState = AppState::MainMenu; break;
                 // case UIAction::ApplySettings: m_SettingsManager->Apply(...); break; // Example
                 default: break;
             }
             break;
 
         case AppState::CreditsScreen:
-             switch(action) {
-                case UIAction::BackFromCredits: m_AppState = AppState::MainMenu; break;
+            switch(action) {
+                case UIAction::Back: m_AppState = AppState::MainMenu; break;
                 default: break;
             }
+            break;
+
+
+        case AppState::PlayAgainstHumanScreen:
+            switch(action) {
+                case UIAction::Back: m_AppState = AppState::PlayMenu; break;
+                case UIAction::StartGame: m_AppState = AppState::InGame; break;
+                default: break;
+            }
+            break;
+
+        case AppState::PlayAgainstEngineScreen:
+            switch(action) {
+                case UIAction::Back: m_AppState = AppState::PlayMenu; break;
+                case UIAction::StartGame: m_AppState = AppState::InGame; break;
+                default: break;
+            }
+            break;
+
+        case AppState::QuizzesScreen:
+            switch(action) {
+                case UIAction::Back: m_AppState = AppState::PlayMenu; break;
+                default: break;
+            }
+            break;
+
+        case AppState::AnalyzeGamesScreen:
+            switch(action) {
+                case UIAction::Back: m_AppState = AppState::PlayMenu; break;
+                default: break;
+            }
+            break;
+
+
+        case AppState::InGame:
+            switch(action) {
+                case UIAction::BackFromGame: m_AppState = AppState::MainMenu; m_GameState->Reset(); break;
+                case UIAction::UndoMove: m_GameState->StepBackwards(); break;
+                case UIAction::RedoMove: m_GameState->StepForwards(); break;
+                case UIAction::NewGame: m_GameState->Reset(); break;
+                default: break;
+            }
+             // If GameState::IsGameOver() becomes true during GameState::Update(),
+             // the AppState could be changed here or just before rendering.
+             // We added the check after LeftMouseUp, could add it after GSM->Update() too.
             break;
 
         case AppState::GameOverScreen:
@@ -303,15 +286,11 @@ void Application::HandleUIAction(UIAction action) {
             }
             break;
 
-        case AppState::Initializing:
-             // Maybe handle a "Skip Loading" action?
-            break;
-        case AppState::Exiting:
-            // No actions expected here, just waiting for the loop to end.
-            break;
-        default:
-            // Handle unexpected states
-            break;
+
+
+        case AppState::Initializing: break;
+        case AppState::Exiting: break;
+        default: break;
     }
 }
 

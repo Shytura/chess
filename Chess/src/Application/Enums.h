@@ -6,29 +6,38 @@ enum class AppState
 {
     Initializing,   // App is starting, loading resources etc.
     MainMenu,       // Showing the main menu
-    GameSubMenu,  // Showing the "Play/Analyze/Quiz" menu
-    InGame,         // Actively playing or viewing a game/analysis
+    PlayMenu,  // Showing the "Play/Analyze/Quiz" menu
     OptionsScreen,  // Showing options
     CreditsScreen,  // Showing credits
-    GameOverScreen, // Showing the game over dialog (could be a sub-state of InGame too)
     Exiting,        // App is shutting down
+    PlayAgainstHumanScreen, // Showing options for playing against another human
+    PlayAgainstEngineScreen, // Showing options for playing against the engine
+    QuizzesScreen,       // Showing options for quizzes
+    AnalyzeGamesScreen,  // Showing options for analyzing games
+    PlayOptions,  // Showing options for playing (e.g., against engine, time controls)
+    InGame,         // Actively playing or viewing a game/analysis
+    
+    GameOverScreen, // Showing the game over dialog (could be a sub-state of InGame too)
+    
     Analyzing
 };
 
 // Actions initiated by the UI (Reported by UIManager)
 enum class UIAction
 {
+    Back,
     None,             // No action requested this frame
-    StartGame,        // From MainMenu, requests transition to GameSubMenu
+    Play,        // From MainMenu, requests transition to GameModeMenu
     Options,          // From MainMenu, requests transition to OptionsScreen
     Credits,          // From MainMenu, requests transition to CreditsScreen
     ExitApp,          // From MainMenu or potentially other exit buttons
 
-    // Actions from GameSubMenu
-    SelectPlay,       // From GameSubMenu, requests transition to InGame (Player vs Player/Engine)
-    SelectAnalyze,    // From GameSubMenu, requests transition to InGame (Analysis mode)
-    SelectQuiz,       // From GameSubMenu, requests transition to a Quiz state (if you add one)
-    BackToMainMenu,   // From GameSubMenu or other screens
+    // Actions from GameModeMenu
+    PlayAgainstHuman,       // From GameModeMenu, requests transition to InGame (Player vs Player/Engine)
+    PlayAgainstEngine,      // From GameModeMenu, requests transition to InGame (Player vs Engine)
+    AnalyzeGames,    // From GameModeMenu, requests transition to InGame (Analysis mode)
+    Quizzes,       // From GameModeMenu, requests transition to a Quiz state (if you add one)
+    BackToMainMenu,   // From GameModeMenu or other screens
 
     // Actions within InGame (could be reported by UI like buttons)
     // NewGame, UndoMove, RedoMove, SaveGame, LoadGame etc.
@@ -41,6 +50,7 @@ enum class UIAction
     ShowEngine,
     ShowGameControl,
     ShowDatabase,
+    StartGame,
 
     // Actions from other screens (Options, Credits etc.)
     BackFromOptions,
@@ -51,4 +61,5 @@ enum class UIAction
     UndoMove,
     RedoMove,
     NewGame
+    
 };

@@ -65,10 +65,21 @@ private:
     std::string m_bestContinuationAlgebraicMoves;
 
     
+    //main menu 
     UIAction DrawMainMenu();      // Draws the main menu screen, returns action
-    UIAction DrawGameSubMenu(); // Draws the game mode selection screen, returns action
+
+    //draw functions of the main menu
+    UIAction DrawPlayMenu(); // Draws the game mode selection screen, returns action
     UIAction DrawOptionsScreen(); // Draws the options screen, returns action
     UIAction DrawCreditsScreen(); // Draws the credits screen, returns action
+
+    //DRAW FUNCTION OF THE PLAY MENU
+    UIAction DrawPlayAgainstHumanMenu();
+    UIAction DrawPlayAgainstEngineMenu(); // Draws the play against engine options
+    UIAction DrawQuizzesMenu(); // Draws the quizzes options
+    UIAction DrawAnalyzeGamesMenu(); // Draws the analyze games options
+
+
     void RenderGameUI();          // Draws the chessboard, clocks, panels etc when InGame
     void DrawLoadingScreen();     // Draws a loading screen
     UIAction DrawGameOverDialog();    // Draws the game over popup/dialog

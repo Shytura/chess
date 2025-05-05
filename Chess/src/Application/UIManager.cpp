@@ -162,6 +162,10 @@ void UIManager::Init() {
 }
 
 
+
+
+
+
 UIAction UIManager::Draw(AppState currentAppState) {
     UIAction requestedAction = UIAction::None; // Default: no action
 
@@ -174,7 +178,7 @@ UIAction UIManager::Draw(AppState currentAppState) {
 
     // Set window flags for a background/fullscreen window
     ImGuiWindowFlags window_flags =
-        ImGuiWindowFlags_NoDecoration ;
+        ImGuiWindowFlags_NoDecoration |
         ImGuiWindowFlags_NoMove |
         ImGuiWindowFlags_NoResize |
         ImGuiWindowFlags_NoScrollbar |
@@ -190,46 +194,34 @@ UIAction UIManager::Draw(AppState currentAppState) {
         
         switch (currentAppState)
         {
-            case AppState::MainMenu:
-                requestedAction = DrawMainMenu(); // Call specific drawing function
-                break;
-            case AppState::GameSubMenu:
-                requestedAction = DrawGameSubMenu(); // Call specific drawing function
-                break;
-            case AppState::OptionsScreen:
-                requestedAction = DrawOptionsScreen(); // Need to implement this
-                break;
-            case AppState::CreditsScreen:
-                requestedAction = DrawCreditsScreen(); // Need to implement this
-                break;
+            case AppState::Initializing: break;
+            case AppState::MainMenu: requestedAction = DrawMainMenu(); break;
+            case AppState::PlayMenu: requestedAction = DrawPlayMenu(); break;
+            case AppState::PlayAgainstEngineScreen : requestedAction = DrawPlayAgainstEngineMenu(); break;
+            case AppState::PlayAgainstHumanScreen: requestedAction = DrawPlayAgainstHumanMenu(); break;
+            case AppState::QuizzesScreen: requestedAction = DrawQuizzesMenu(); break;
+            case AppState::AnalyzeGamesScreen: requestedAction = DrawAnalyzeGamesMenu(); break;
+            case AppState::OptionsScreen: requestedAction = DrawOptionsScreen(); break;
+            case AppState::CreditsScreen: requestedAction = DrawCreditsScreen(); break;
             case AppState::InGame:
-                
-                RenderFrame(); // Draw the game board and panels. Actions within game UI might be handled differently or return specific actions.
-                // Check for game over here to potentially change state if needed
-                // This check could also happen in Application::Run after GSM::Update()
-                 if (m_GameStateManager->IsGameOver() && currentAppState != AppState::GameOverScreen) {
-                     // If game over, the next frame's state will be GameOverScreen (handled in App::HandleUIAction)
-                     // For this frame, we just finish drawing the InGame UI.
-                 }
+                RenderFrame(); 
+                // Check for game over here to potentially change state if needed (could also happen in Application::Run after GSM::Update())
+                if (m_GameStateManager->IsGameOver() && currentAppState != AppState::GameOverScreen) {
+                    // If game over, the next frame's state will be GameOverScreen (handled in App::HandleUIAction) For this frame, we just finish drawing the InGame UI.
+                }
                 break;
             case AppState::GameOverScreen:
-                 RenderFrame(); // Still show the board? Or a static background?
-                 requestedAction = DrawGameOverDialog(); // Draw the game over popup
-                 break;
-            case AppState::Initializing:
-                 //DrawLoadingScreen(); // Draw a loading screen
-                 break;
-            case AppState::Exiting:
-                 // Draw a saving/exiting message if needed
-                 break;
-            default:
-                // Handle unexpected states or draw a debug message
-                ImGui::Text("Unknown App State!");
+                RenderFrame(); // Still show the board? Or a static background?
+                requestedAction = DrawGameOverDialog(); // Draw the game over popup
                 break;
+           
+            case AppState::Exiting:break;
+            default: ImGui::Text("Unknown App State!"); break;
         }
 
         ImGui::End(); // End the main application window
     }
+
     EndFrame();
     Renderer::Flush();
 
@@ -240,6 +232,8 @@ UIAction UIManager::Draw(AppState currentAppState) {
 
     return requestedAction; // Return the action detected during drawing
 }
+
+
 
 void UIManager::SetCursorForCenteredElement(float element_width, const ImVec2& window_size) {
     float pos_x = (window_size.x - element_width) * 0.5f;
@@ -259,18 +253,8 @@ UIAction UIManager::DrawMainMenu()
     float logo_height = 250.0f;
 
     SetCursorForCenteredElement(logo_width, window_size);
-    // Placeholder for logo image. Replace with ImGui::Image(...) in a real app.
-    // If you have a texture: ImGui::Image(m_LogoTexture->GetTextureID(), ImVec2(logo_width, logo_height));
-    ImGui::Dummy(ImVec2(logo_width, logo_height));
-    // Optional: Add a text label as a placeholder if no image
-    ImVec2 text_size = ImGui::CalcTextSize("Your Game Logo");
-     ImGui::SetCursorPos(ImVec2(
-         (window_size.x - text_size.x) * 0.5f, // Center text horizontally
-         ImGui::GetCursorPosY() - logo_height - text_size.y/2.0f + ImGui::GetStyle().FramePadding.y // Position vertically within dummy space
-    ));
-    ImGui::TextUnformatted("Your Game Logo");
 
-
+    ImGui::Dummy(ImVec2(logo_width, logo_height)); // Placeholder for logo image. Replace with ImGui::Image(...)
     ImGui::Spacing(); ImGui::Spacing(); ImGui::Spacing(); // Add space after logo area
 
     // --- Buttons (Centered Horizontally) ---
@@ -278,42 +262,28 @@ UIAction UIManager::DrawMainMenu()
     float button_height = 60.0f;
     float button_spacing_y = 15.0f;
 
-    // --- Button 1: Start Game ---
+   
     SetCursorForCenteredElement(button_width, window_size);
-    if (ImGui::Button("Start Game", ImVec2(button_width, button_height)))
-    {
-        requestedAction = UIAction::StartGame; // Report the action
-    }
+    if (ImGui::Button("Play", ImVec2(button_width, button_height))) requestedAction = UIAction::Play; // Report the action
     ImGui::Dummy(ImVec2(1.0f, button_spacing_y)); // Spacing
 
-    // --- Button 2: Options ---
     SetCursorForCenteredElement(button_width, window_size);
-    if (ImGui::Button("Options", ImVec2(button_width, button_height)))
-    {
-         requestedAction = UIAction::Options; // Report the action
-    }
+    if (ImGui::Button("Options", ImVec2(button_width, button_height))) requestedAction = UIAction::Options; // Report the action
     ImGui::Dummy(ImVec2(1.0f, button_spacing_y)); // Spacing
 
-    // --- Button 3: Credits ---
     SetCursorForCenteredElement(button_width, window_size);
-    if (ImGui::Button("Credits", ImVec2(button_width, button_height)))
-    {
-         requestedAction = UIAction::Credits; // Report the action
-    }
+    if (ImGui::Button("Credits", ImVec2(button_width, button_height))) requestedAction = UIAction::Credits; // Report the action
     ImGui::Dummy(ImVec2(1.0f, button_spacing_y)); // Spacing
 
-    // --- Button 4: Exit ---
     SetCursorForCenteredElement(button_width, window_size);
-    if (ImGui::Button("Exit", ImVec2(button_width, button_height)))
-    {
-        requestedAction = UIAction::ExitApp; // Report the action
-    }
+    if (ImGui::Button("Exit", ImVec2(button_width, button_height))) requestedAction = UIAction::ExitApp; // Report the action
+    
 
     return requestedAction; // Return the action detected in this screen
 }
 
 
-UIAction UIManager::DrawGameSubMenu()
+UIAction UIManager::DrawPlayMenu()
 {
     ImVec2 window_size = ImGui::GetWindowSize();
     UIAction requestedAction = UIAction::None;
@@ -333,42 +303,33 @@ UIAction UIManager::DrawGameSubMenu()
     float button_height = 60.0f;
     float button_spacing_y = 15.0f;
 
-    // --- Button 1: Play ---
+   
     SetCursorForCenteredElement(button_width, window_size);
-    if (ImGui::Button("Play", ImVec2(button_width, button_height)))
-    {
-        requestedAction = UIAction::SelectPlay; // Report the action
-    }
+    if (ImGui::Button("Play Against Human", ImVec2(button_width, button_height))) requestedAction = UIAction::PlayAgainstHuman; // Report the action
+    
     ImGui::Dummy(ImVec2(1.0f, button_spacing_y)); // Spacing
 
-    // --- Button 2: Analyze ---
     SetCursorForCenteredElement(button_width, window_size);
-    if (ImGui::Button("Analyze", ImVec2(button_width, button_height)))
-    {
-         requestedAction = UIAction::SelectAnalyze; // Report the action
-    }
+    if (ImGui::Button("Play Against Bot", ImVec2(button_width, button_height))) requestedAction = UIAction::PlayAgainstEngine; // Report the action
+    
     ImGui::Dummy(ImVec2(1.0f, button_spacing_y)); // Spacing
 
-    // --- Button 3: Quiz ---
     SetCursorForCenteredElement(button_width, window_size);
-    if (ImGui::Button("Quiz", ImVec2(button_width, button_height)))
-    {
-            requestedAction = UIAction::SelectQuiz; // Report the action
-    }
+    if (ImGui::Button("Quizzes", ImVec2(button_width, button_height))) requestedAction = UIAction::Quizzes; // Report the action
+    
+    ImGui::Dummy(ImVec2(1.0f, button_spacing_y)); // Spacing
+
+    SetCursorForCenteredElement(button_width, window_size);
+    if (ImGui::Button("Analyze Games", ImVec2(button_width, button_height))) requestedAction = UIAction::AnalyzeGames; // Report the action
+    
     ImGui::Dummy(ImVec2(1.0f, button_spacing_y * 2.0f)); // More space before Back
 
-    // --- Button 4: Back ---
-     SetCursorForCenteredElement(button_width * 0.75f, window_size); // Back button might be smaller
-     if (ImGui::Button("Back", ImVec2(button_width * 0.75f, button_height * 0.75f)))
-    {
-        requestedAction = UIAction::BackToMainMenu; // Report the action
-    }
+    SetCursorForCenteredElement(button_width * 0.75f, window_size); // Back button might be smaller
+    if (ImGui::Button("Back", ImVec2(button_width * 0.75f, button_height * 0.75f))) requestedAction = UIAction::Back; // Report the action
+    
 
     return requestedAction; // Return the action detected in this screen
 }
-
-
-// Placeholder for Options Screen drawing
 UIAction UIManager::DrawOptionsScreen() {
     ImVec2 window_size = ImGui::GetWindowSize();
     UIAction requestedAction = UIAction::None;
@@ -391,9 +352,6 @@ UIAction UIManager::DrawOptionsScreen() {
 
     return requestedAction;
 }
-
-
-// Placeholder for Credits Screen drawing
 UIAction UIManager::DrawCreditsScreen() {
     ImVec2 window_size = ImGui::GetWindowSize();
     UIAction requestedAction = UIAction::None;
@@ -412,6 +370,195 @@ UIAction UIManager::DrawCreditsScreen() {
 
     return requestedAction;
 }
+
+
+UIAction UIManager::DrawPlayAgainstHumanMenu() {
+    ImVec2 window_size = ImGui::GetWindowSize();
+    UIAction requestedAction = UIAction::None;
+    
+    // Static variables to store the user's selections
+    static char playerWhiteName[32] = "";
+    static char playerBlackName[32] = "";
+
+    
+    // Create a centered panel with adequate size
+    ImVec2 panelSize = {500, 400};
+    ImGui::SetCursorPos({(window_size.x - panelSize.x)*0.5f, (window_size.y - panelSize.y)*0.5f});
+    ImGui::BeginChild("##PlayOptionsMenu", panelSize, true);
+    
+    // Title
+    ImGui::SetCursorPosY(20);
+    ImGui::TextColored(ImVec4(1, 1, 0.5f, 1), "Human vs Human Game");
+    ImGui::Separator();
+    ImGui::Spacing();
+    
+    
+    ImGui::Text("Player White: ");
+    ImGui::SameLine();
+    ImGui::InputText("##PlayerWhiteName", playerWhiteName, IM_ARRAYSIZE(playerWhiteName));
+    
+    ImGui::Separator();
+    ImGui::Spacing();
+
+    ImGui::Text("Player Black: ");
+    ImGui::SameLine();
+    ImGui::InputText("##PlayerBlackName", playerBlackName, IM_ARRAYSIZE(playerBlackName));
+    
+    
+
+    // Buttons at bottom
+    ImGui::SetCursorPos({20, panelSize.y - 50});
+    
+    if (ImGui::Button("Back", {120, 30})) {
+        requestedAction = UIAction::Back;
+    }
+    
+    ImGui::SameLine(panelSize.x - 140);
+    if (ImGui::Button("Start Game", {120, 30})) {
+        // Store the player settings in member variables for later retrieval
+        m_GameStateManager->Reset();
+        m_GameStateManager->SetPlayAgainstEngine(false);
+        m_lockRotate = false;
+        
+        requestedAction = UIAction::StartGame; // Add this to Enums.h
+    }
+    
+    ImGui::EndChild();
+    
+    return requestedAction;
+}
+
+
+UIAction UIManager::DrawPlayAgainstEngineMenu() {
+    ImVec2 window_size = ImGui::GetWindowSize();
+    UIAction requestedAction = UIAction::None;
+    
+    // Static variables to store the user's selections
+    static bool playAgainstEngine = false;
+    static int engineDifficulty = 3;  // Default to middle difficulty (1-5)
+    static int selectedColor = 0;     // 0 = White, 1 = Black, 2 = Random
+    
+    // Create a centered panel with adequate size
+    ImVec2 panelSize = {400, 400};
+    ImGui::SetCursorPos({(window_size.x - panelSize.x)*0.5f, (window_size.y - panelSize.y)*0.5f});
+    ImGui::BeginChild("##PlayOptionsMenu", panelSize, true);
+    
+    // Title
+    //ImGui::SeparatorText("Play Options");
+    ImGui::Spacing();
+    
+    // Color selection
+    ImGui::Text("Select your color:");
+    ImGui::Indent(20);
+    
+    ImGui::RadioButton("White", &selectedColor, 0);
+    ImGui::SameLine(150);
+    ImGui::RadioButton("Black", &selectedColor, 1);
+    ImGui::SameLine(300);
+    ImGui::RadioButton("Random", &selectedColor, 2);
+    
+    ImGui::Unindent(20);
+    ImGui::Spacing();
+    ImGui::Separator();
+    ImGui::Spacing();
+    
+    // Engine opponent option
+    
+    
+    // Engine difficulty slider (only shown if playing against engine)
+    
+    ImGui::Spacing();
+    ImGui::Text("Engine depth:");
+    ImGui::SliderInt("##EngineDifficulty", &engineDifficulty, 1, 5, "%d");
+    
+    // Show difficulty level description
+    ImGui::SameLine();
+    ImGui::TextDisabled("(?)");
+    if (ImGui::IsItemHovered()) {
+        ImGui::BeginTooltip();
+        ImGui::Text("1: Beginner");
+        ImGui::Text("3: Intermediate");
+        ImGui::Text("5: Advanced");
+        ImGui::EndTooltip();
+    }
+    
+    
+    ImGui::Spacing();
+    ImGui::Separator();
+    ImGui::Spacing();
+    
+    // Additional time control options could be added here
+    // ImGui::Text("Time control:");
+    // static int timeControl = 0;
+    // ImGui::Combo("##TimeControl", &timeControl, "Blitz\0Rapid\0Classical\0\0");
+    
+    // Buttons at bottom
+    ImGui::Spacing();
+    ImGui::SetCursorPos({20, panelSize.y - 50});
+    
+    if (ImGui::Button("Back", {120, 30})) {
+        requestedAction = UIAction::Back;
+    }
+    
+    ImGui::SameLine(panelSize.x - 140);
+    if (ImGui::Button("Start Game", {120, 30})) {
+        // Here you could store the selected options before starting the game
+        // m_GameSettings.playAgainstEngine = playAgainstEngine;
+        m_GameStateManager->SetPlayAgainstEngine(playAgainstEngine);
+        m_GameStateManager->Reset();
+        Colour botColour = (selectedColor == 0) ? Colour::Black : Colour::White; //NEED RANDOMIZE
+        m_GameStateManager->SetBotColour(botColour);
+        m_GameStateManager->SetBotDepth(engineDifficulty);
+        m_lockRotate = false;
+        m_rotate = (selectedColor == 1); // Rotate the board if the player is white
+        
+        requestedAction = UIAction::StartGame;
+    }
+    
+    ImGui::EndChild();
+    
+    return requestedAction;
+}
+UIAction UIManager::DrawQuizzesMenu() {
+    // Placeholder for Quizzes Menu drawing
+    ImVec2 window_size = ImGui::GetWindowSize();
+    UIAction requestedAction = UIAction::None;
+
+    ImGui::SetCursorPos({(window_size.x - 200)*0.5f, (window_size.y - 300)*0.5f});
+    ImGui::BeginChild("##QuizzesMenu", {200, 300}, true);
+    ImGui::Text("Quizzes Menu");
+    ImGui::Separator();
+    // Add your quizzes controls here (e.g., quiz selection)
+
+    if (ImGui::Button("Start Quiz")) requestedAction = UIAction::None; // Example action
+    ImGui::SameLine();
+    if (ImGui::Button("Back")) requestedAction = UIAction::Back;
+
+    ImGui::EndChild();
+
+    return requestedAction;
+}
+UIAction UIManager::DrawAnalyzeGamesMenu() {
+    // Placeholder for Analyze Games Menu drawing
+    ImVec2 window_size = ImGui::GetWindowSize();
+    UIAction requestedAction = UIAction::None;
+
+    ImGui::SetCursorPos({(window_size.x - 200)*0.5f, (window_size.y - 300)*0.5f});
+    ImGui::BeginChild("##AnalyzeGamesMenu", {200, 300}, true);
+    ImGui::Text("Analyze Games Menu");
+    ImGui::Separator();
+    // Add your analyze games controls here (e.g., game selection)
+
+    if (ImGui::Button("Start Analysis")) requestedAction = UIAction::None; // Example action
+    ImGui::SameLine();
+    if (ImGui::Button("Back")) requestedAction = UIAction::Back;
+
+    ImGui::EndChild();
+
+    return requestedAction;
+}
+
+
 
 UIAction UIManager::DrawGameOverDialog() {
     // Query GameStateManager to get game over status and winner/reason
@@ -469,8 +616,6 @@ UIAction UIManager::DrawGameOverDialog() {
 
 
 
-
-
 void UIManager::BeginFrame() {
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplGlfw_NewFrame();
@@ -489,11 +634,11 @@ void UIManager::RenderFrame(){
     //RenderHomeMenu();
     //RenderMainMenu();
     RenderChessPanel();
-    RenderGameControlPanel(&s_ShowGameControlWindow);
-    RenderFENPanel(&s_ShowFENWindow);
-    RenderDatabasePanel(&s_ShowDatabaseWindow);
-    RenderSettingsPanel(&s_ShowSettingsWindow);
-    RenderEnginePanel(&s_ShowEngineWindow);
+    //RenderGameControlPanel(&s_ShowGameControlWindow);
+    //RenderFENPanel(&s_ShowFENWindow);
+    //RenderDatabasePanel(&s_ShowDatabaseWindow);
+    //RenderSettingsPanel(&s_ShowSettingsWindow);
+    //RenderEnginePanel(&s_ShowEngineWindow);
    
    
     //RenderGameOverDialog();
