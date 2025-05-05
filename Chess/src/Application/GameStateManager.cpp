@@ -21,29 +21,41 @@ GameStateManager::GameStateManager(Engine* engine) {
     m_BoardFENprev.push_back(m_BoardFEN);
     m_BoardFENidx = 0;
 
-    m_Engine = engine;
+   
     m_Board = Board();
     m_ClockManager = ClockManager();
+
+    m_Engine = engine;
+    if(m_Engine) m_Engine->SetPosition(m_BoardFEN,m_botDepth);
 }
 
 
 
 void GameStateManager::Update() {
-    m_ClockManager.Update();
+    
+    if(!m_gameStarted) return;
+    
+    if(!IsGameOver()){
+        m_ClockManager.Update();
 
-    if (!m_mate && !m_staleMate ) { //game not over
-        if(m_playAgainstEngine && m_botColour == m_Board.GetPlayerTurn()){ //bot turn
-            if(m_Engine != nullptr && !m_Engine->m_BestMove.empty()){ //engine available an move ready calculated
-                auto now = std::chrono::steady_clock::now();
-                auto lastSwitch = m_ClockManager.GetLastSwitch();
-                auto elapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(now - lastSwitch).count();
-                if(elapsedMs > ENGINE_WAIT_TIME) BotMove();
-            }
-        } 
+        if (!m_mate && !m_staleMate ) { //game not over
+            if(m_playAgainstEngine && m_botColour == m_Board.GetPlayerTurn()){ //bot turn
+                if(m_Engine != nullptr && !m_Engine->m_BestMove.empty()){ //engine available an move ready calculated
+                    auto now = std::chrono::steady_clock::now();
+                    auto lastSwitch = m_ClockManager.GetLastSwitch();
+                    auto elapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(now - lastSwitch).count();
+                    if(elapsedMs > ENGINE_WAIT_TIME) BotMove();
+                    //m_mate = m_Board.IsMate()
+                    //m_staleMate = m_Board.IsStaleMate()
+                }
+            } 
+        }
     }
+    
 }
 
 void GameStateManager::BotMove() {
+    if(!m_Engine) return ;
     std::string bestMove = m_Engine->m_BestMove;
     
     m_BoardFEN = m_Engine->GetResultingFen(m_BoardFEN, bestMove);
@@ -198,6 +210,11 @@ bool GameStateManager::LeftMouseUp(glm::vec2 mousePosition, bool boardRotated) {
     return movePerformed;
 }
 void GameStateManager::LeftMouseDown(glm::vec2 mousePosition, bool boardRotated) {
+    if (m_playAgainstEngine && m_botColour == m_Board.GetPlayerTurn()) {
+        CancelSelection(); // Cannot select bot's pieces
+        return;
+    }
+    
     Square clickedSquare = GetBoardSquareFromMousePosition(mousePosition, boardRotated);
     if(clickedSquare != INVALID_SQUARE){
         if(!m_promotionMode){

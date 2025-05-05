@@ -25,6 +25,7 @@
 #include "ClockManager.h"
 
 
+
 Application* Application::s_Instance = nullptr; 
 
 Application::Application(uint32_t width, uint32_t height, const std::string& name){
@@ -56,6 +57,8 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
     m_UI = std::make_unique<UIManager>(m_WindowManager.get(), m_GameState.get(), m_Engine.get());
     m_UI->Init();
 
+    m_AppState  = AppState::MainMenu;
+
     
 
 
@@ -77,9 +80,27 @@ void Application::Run() {
     m_Running = true;
     
     while (m_Running && !m_WindowManager->ShouldClose()) {
-        float deltaTime = 0.0f;
-        m_UI->RenderFrame();
-        m_GameState->Update();
+        
+        
+        UIAction requestedAction = m_UI->Draw(m_AppState);
+        HandleUIAction(requestedAction);
+
+       
+
+        
+
+        
+
+        //m_UI->RenderFrame();
+        
+        if(m_AppState == AppState::InGame){
+            m_GameState->Update();
+        } else if (m_AppState == AppState::GameOverScreen){
+            //
+        } else if (m_AppState == AppState::Exiting){
+            m_Running = false;
+        }  
+
         m_WindowManager->SwapBuffers();
         m_WindowManager->PollEvents();
     }
@@ -127,11 +148,14 @@ void Application::InitializeEngine() {
             });
         } catch (const EngineCreationFailure& e) {
             std::cerr << "Failed to create engine: " << e.what() << "\n";
+            m_Engine = nullptr;
         } catch (const EngineNotReady& e) {
             std::cerr << "Failed to initialize engine: " << e.what() << "\n";
+            m_Engine = nullptr;
         }
     }else {
         std::cerr << "Engine not found at: " << enginePath << "\n";
+        m_Engine = nullptr;
     }
     
         
@@ -139,16 +163,155 @@ void Application::InitializeEngine() {
 
 
 void Application::OnMouseButton(int button, int action, int mods) {
-    if (button == GLFW_MOUSE_BUTTON_LEFT) {
-        bool boardRotated = m_UI->IsBoardRotated();
-        if (action == GLFW_PRESS) {
-            m_GameState->LeftMouseDown(m_BoardMousePosition, boardRotated);
-        } else if (action == GLFW_RELEASE) {
-            bool movePerformed = m_GameState->LeftMouseUp(m_BoardMousePosition, boardRotated);
-            if(movePerformed) m_UI->OnSuccessfulMove();
+    ImGuiIO& io = ImGui::GetIO();
+    /*if (io.WantCaptureMouse) {
+        return; // ImGui handled the mouse event
+    }*/
+
+    if(m_AppState == AppState::InGame || m_AppState == AppState::Analyzing){
+        if (button == GLFW_MOUSE_BUTTON_LEFT) {
+            bool boardRotated = m_UI->IsBoardRotated();
+            if (action == GLFW_PRESS) {
+                m_GameState->LeftMouseDown(m_BoardMousePosition, boardRotated);
+            } else if (action == GLFW_RELEASE) {
+                bool movePerformed = m_GameState->LeftMouseUp(m_BoardMousePosition, boardRotated);
+                if(movePerformed){
+                    m_UI->OnSuccessfulMove();
+                    if(m_GameState->IsGameOver()){
+                        m_AppState = AppState::GameOverScreen;
+                    }
+                }
+            }
+        } else if (button == GLFW_MOUSE_BUTTON_RIGHT) {
+            m_GameState->CancelSelection();
         }
-    } else if (button == GLFW_MOUSE_BUTTON_RIGHT) {
-        m_GameState->CancelSelection();
+    }
+    
+   
+}
+
+void Application::HandleUIAction(UIAction action) {
+    switch (m_AppState) {
+        case AppState::MainMenu:
+            switch (action) {
+                case UIAction::StartGame:
+                    m_AppState = AppState::GameSubMenu; break;
+                case UIAction::Options:
+                    m_AppState = AppState::OptionsScreen; break;
+                case UIAction::Credits:
+                    m_AppState = AppState::CreditsScreen; break;
+                case UIAction::ExitApp:
+                    m_AppState = AppState::Exiting; break;
+                default:
+                    break;
+            }
+            break;
+
+        case AppState::GameSubMenu:
+            switch (action) {
+                case UIAction::SelectPlay:
+                    m_AppState = AppState::InGame;
+                    m_GameState->Reset(); // Start a new standard game
+                    m_GameState->SetPlayAgainstEngine(true); // Example: Default to play vs engine
+                    m_GameState->SetEngineAnalyzing(true); // Not in pure analysis mode
+                    // Set bot color/depth if needed
+                    // printf("App: Selected Play, transitioning to InGame\n");
+                    break;
+                case UIAction::SelectAnalyze:
+                    m_AppState = AppState::InGame; // Or AppState::AnalyzeState if distinct
+                    m_GameState->Reset(); // Reset board to start position for analysis
+                    m_GameState->SetPlayAgainstEngine(false); // No player vs engine game
+                    m_GameState->SetEngineAnalyzing(true); // Turn on engine analysis
+                    // printf("App: Selected Analyze, transitioning to InGame (Analysis)\n");
+                    break;
+                case UIAction::SelectQuiz:
+                    // m_appState = AppState::QuizScreen; // Example new state
+                    // Load quiz data, initialize quiz state
+                    // printf("App: Selected Quiz, transitioning to Quiz state\n");
+                    break;
+                case UIAction::BackToMainMenu:
+                    m_AppState = AppState::MainMenu;
+                    // Optional: Perform actions related to exiting GameSubMenu
+                    break;
+                default:
+                    break; // Ignore unrelated actions
+            }
+            break;
+
+        case AppState::InGame:
+             // Actions triggered *from within* the InGame UI (e.g., buttons on a control panel)
+             switch(action) {
+                case UIAction::BackFromGame:
+                     m_AppState = AppState::MainMenu; // Go back to menu
+                     // Optional: Reset or save game state
+                     m_GameState->Reset(); // Example: Reset game when leaving
+                     break;
+                 /*case UIAction::ShowSettings:
+                      m_UI->ShowSettingsPanel(true); // Tell UIManager to show the panel
+                      break;
+                 case UIAction::ShowFEN:
+                      m_UI->ShowFENPanel(true);
+                      break;
+                  case UIAction::ShowEngine:
+                      m_UI->ShowEnginePanel(true);
+                      break;
+                  case UIAction::ShowGameControl:
+                      m_UI->ShowGameControlPanel(true);
+                      break;
+                  case UIAction::ShowDatabase:
+                      m_UI->ShowDatabasePanel(true);
+                      break;*/
+                 // Handle Undo, Redo, New Game etc. actions if they come via UIAction
+                case UIAction::UndoMove: m_GameState->StepBackwards(); break;
+                case UIAction::RedoMove: m_GameState->StepForwards(); break;
+                case UIAction::NewGame: m_GameState->Reset(); break;
+                
+                default:
+                    // Ignore actions not relevant to InGame state
+                    break;
+             }
+             // If GameState::IsGameOver() becomes true during GameState::Update(),
+             // the AppState could be changed here or just before rendering.
+             // We added the check after LeftMouseUp, could add it after GSM->Update() too.
+            break;
+
+        case AppState::OptionsScreen:
+            switch(action) {
+                case UIAction::BackFromOptions: m_AppState = AppState::MainMenu; break;
+                // case UIAction::ApplySettings: m_SettingsManager->Apply(...); break; // Example
+                default: break;
+            }
+            break;
+
+        case AppState::CreditsScreen:
+             switch(action) {
+                case UIAction::BackFromCredits: m_AppState = AppState::MainMenu; break;
+                default: break;
+            }
+            break;
+
+        case AppState::GameOverScreen:
+            switch(action) {
+                case UIAction::CloseGameOverDialog:
+                    m_AppState = AppState::MainMenu; // Return to main menu after closing dialog
+                    m_GameState->Reset(); // Reset the game state
+                    break;
+                 // Maybe allow "Play Again" action?
+                default:
+                    // Keep showing dialog until CloseGameOverDialog is received
+                    break;
+            }
+            break;
+
+        case AppState::Initializing:
+             // Maybe handle a "Skip Loading" action?
+            break;
+        case AppState::Exiting:
+            // No actions expected here, just waiting for the loop to end.
+            break;
+        default:
+            // Handle unexpected states
+            break;
     }
 }
 

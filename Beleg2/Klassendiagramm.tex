@@ -1,0 +1,409 @@
+\documentclass{article}
+\usepackage[ngerman]{babel}
+\usepackage{graphicx} % Required for inserting images
+%\usepackage{multirow}
+\usepackage{multicol}
+%\usepackage{todonotes}
+\graphicspath{ {./images/} }
+\usepackage[colorlinks=true,linkcolor=blue]{hyperref}
+\usepackage{caption}
+\usepackage{float}
+
+
+%for UML diagramms
+\usepackage[T1]{fontenc}
+\usepackage[utf8x]{inputenc}
+\usepackage{tikz}
+\usepackage[simplified]{pgf-umlcd}
+
+
+
+\title{Film Datenbank}
+
+\author{Knut Haskamp, Nymeria Becker}
+
+\date{\today}
+
+\begin{document}
+    
+    \maketitle
+    
+    \thispagestyle{empty}
+    
+    \vfill
+    
+    \tableofcontents
+    
+    \break
+    \section{Beschreibung}
+    % Anwendung Beschreibung
+    % Aus Nutzersicht -> an wen richtet sich die DB
+    % Welche Unterschiede, Neuheiten gibt es im Vergleich zur IMDb
+    Ziel des Projekts ist es, Filmdaten übersichtlich aufzubereiten und verschihalten.
+    \newline\newline
+    Außerdem bietet diese Filmdatenbank den langfristigen und nachhaltigen Erhalt der Daten, sodass kommende Generationen einfachen und komfortablen Zugriff darauf haben.
+    
+    
+    \section{Datenbeschaffung}
+    % Was sind das für Daten
+    % öffentliche Filmdaten
+    % 7x .tar.gz -> csf
+    Als grundlegende Datenbasis des Projekts werden  \newline\newline
+    Die Daten beinhalten Informationen über Film- und Seriennamen, Erscheinungsjahre, Schauspieler, Nutzerbewertungen, Crews, etc.
+    \newline\newline
+    Die Quelldaten werden als tab-separated-values (TSV) bereitgestellt.
+    \newline\newline
+    Zur besseren Übersicht wurden die Tabellen der Quelldaten folgend umbenannt:
+    
+    
+    \begin{table}[h!]
+        \centering
+        \begin{tabular}{|c|c|}
+            \hline
+            \textbf{Name Quelle} & \textbf{Name Tabelle } \\ \hline
+            title.akas.tsv.gz & Alternative Title   \\ \hline
+            title.basics.tsv.gz & Movies    \\ \hline
+            title.crew.tsv.gz & Crew    \\ \hline
+            title.episode.tsv.gz & Is Episode    \\ \hline
+            title.principals.tsv.gz & Principals    \\ \hline
+            title.ratings.tsv.gz & Ratings        \\ \hline
+            name.basics.tsv.gz & Participants    \\ \hline
+        \end{tabular}
+        \caption{Quelldaten und Tabellennamen}
+        \label{tab:example}
+    \end{table}
+    
+    Der gesamte Datensatz umfasst über 11,5 Mio. Filmeinträge und enthält etwa 200 Mio. Zeilen. Aufgrund dieser Größe könnte es notwendig werden, den Datensatz im Verlauf des Projekts zu kürzen.
+    
+    \section{Kozeptionelles DB-Modell}
+    
+    
+    \begin{small}
+        \begin{tikzpicture}
+            
+            \begin{class}[text width = 4cm ]{Alternetive Title}{4 ,5}
+                \attribute{\underline{titleId} : string}
+                \attribute{ordering : uInt}
+                \attribute{title : string}
+                \attribute{region : contryCode}
+                \attribute{language : contryCode}
+                \attribute{types : altTypes}
+                \attribute{attributes : ?}
+                \attribute{isOriginalTitle : bool}
+            \end{class}
+            
+            \begin{class}[text width = 4cm ]{Ratings}{-1 ,3}
+                \attribute{\_movie\_movieID : string}
+                \attribute{averageRating : float}
+                \attribute{numVotes : uInt}
+            \end{class}
+            
+            \begin{class}[text width = 4cm ]{Is Episode}{9 ,3}
+                \attribute{\_movie\_epesiodeID : string}
+                \attribute{\_movie\_seriesID : string}
+                \attribute{seasonNumber : uInt}
+                \attribute{episodeNumber : uInt}
+            \end{class}
+            
+            \begin{class}[text width = 4cm ]{Movie}{4 ,0}
+                \attribute{\underline{movieID} : string}
+                \attribute{titleType : titleType}
+                \attribute{primaryTitle : String}
+                \attribute{originalTitle : String}
+                \attribute{isAdult : bool}
+                \attribute{endYear : year}
+                \attribute{runtime : uInt}
+                \attribute{genres : genres}
+            \end{class}
+            
+            \begin{class}[text width = 4cm ]{Crew}{-1 ,-3}
+                \attribute{\_movie\_movieID : string}
+                \attribute{\_participants\_directors : string Array}
+                \attribute{\_participants\_writers : string Array}
+            \end{class}
+            
+            \begin{class}[text width = 4cm ]{Principals}{9 ,-3}
+                \attribute{\_movie\_movieID : string}
+                \attribute{ordering : uInt}
+                \attribute{\_participants : string}
+                \attribute{category : pricipalsCategory}
+                \attribute{job : pricipalsJob}
+                \attribute{characters : string}
+            \end{class}
+            
+            \begin{class}[text width = 4cm ]{Participents}{4 , -6}
+                \attribute{\underline{pID} : string}
+                \attribute{primaryName : string}
+                \attribute{birthYear : year}
+                \attribute{deathYear : year}
+                \attribute{primaryProfession : proffessions Array}
+                \attribute{\_movie\_knownForTitles : string Arry}
+            \end{class}
+            
+            
+            %Associations
+            \association{Ratings}{}{0,1}{Movie}{}{1}
+            \association{Is Episode}{0,1}{}{Movie}{2}{}
+            \association{Alternetive Title}{n}{}{Movie}{0,1}{}
+            \association{Crew}{}{1}{Movie}{}{1}
+            \association{Principals}{n}{}{Movie}{m}{}
+            
+            \association{Crew}{}{n}{Participents}{}{m}
+            \association{Principals}{n}{}{Participents}{m}{}
+            
+            
+            %            \association{first}{above}{below}{second}{above}{below}
+            %            \unidirectionalAssociation{from}{ above }{below}{to}
+            
+        \end{tikzpicture}
+        
+        \break
+        
+        \begin{tikzpicture}
+            
+            \renewcommand{\umlfillcolor}{lightgray}
+            
+            \begin{object}[text width = 6cm]{ENUM : titleType}{0, 0}
+                \attribute{short, ...}
+            \end{object}
+            
+            \begin{object}[text width = 6cm]{ENUM : genre}{0, 1.5}
+                \attribute{Documentary, Short, Animation, ...}
+            \end{object}
+            
+            \begin{object}[text width = 6cm]{ENUM : proffessions}{0, 3}
+                \attribute{actor, producer, miscellaneous, ...}
+            \end{object}
+            
+            \begin{object}[text width = 6cm]{ENUM : titleType}{0, 4.5}
+                \attribute{original, ...}
+            \end{object}
+            
+            \begin{object}[text width = 6cm]{ENUM : contryCode}{0, 6}
+                \attribute{DE, ...}
+            \end{object}
+            
+            \begin{object}[text width = 6cm]{ENUM : pricipalsCategory}{0, 7.5}
+                \attribute{actor, director, writer, self, ...}
+            \end{object}
+            
+            \begin{object}[text width = 6cm]{ENUM : pricipalsJob}{0, 9}
+                \attribute{director, screenplay, pnatomime, ...}
+            \end{object}
+            
+            \begin{object}[text width = 6cm]{ENUM : titleAtrebutes}{0, 10.5}
+                \attribute{literal title, informal alternative title, ...}
+            \end{object}
+            
+        \end{tikzpicture}
+        
+    \end{small}
+    
+    
+    
+\end{document}
+
+
+%%
+%%
+%%
+%%
+%%
+%%
+%%
+%%
+%%
+%%
+%%
+%%
+%%
+%%
+%%
+%%
+%%
+%%
+%%
+
+
+
+\iffalse
+\begin{verbatim}
+    <code>
+\end{verbatim}
+
+\begin{multicols}{2}
+    <authomatic miulticollums>
+    
+    %table in multicols
+    \begin{center}
+        \centering
+        \begin{tabular}{|c|c|}
+            \hline
+            \multicolumn{2}{|c|}{Table 7: Serial nr. counter} \\
+            \hline
+            Field & Type  \\
+            \hline
+            Counter & int, auto increment \\
+            \hline
+            
+        \end{tabular}
+        \label{tab:db_konzept_t7}
+        %no caption!!!!
+    \end{center}
+    
+\end{multicols}
+
+\begin{itemize}
+    \item
+\end{itemize}
+
+%fixed table
+\begin{table}[H]
+    \centering
+    \begin{tabular}{c|c}
+        Höchster Abschluss & Abitur  \\
+        \cline{2-2}        %underlinse cell spread
+        \multicolumn{2}{|c|}{astar} \\
+        \hline
+        \multirow{2}{*}{Programmiersprachen} & C (gut), C++ (gut), LaTex (gut),\\
+        & Python (m"a\ss ig), Java (rusty), Nix (m"a\ss ig)\\
+        Sprachkenntnisse & Englisch (B2/C1[Abitur])\\
+        \multirow{4}{*}{EDV-Kenntnisse} & Linux, Linux CLI, Open-Office, Zehnfinger-Tippen (Neo2), \\
+        & Reparatur von elektrischen Geräten und Kleinstgeräten,\\
+        & Reparatur von Fahrrädern, Bedienung von vielen Werkstatt-Maschienen,\\
+        & Löten, verschiedene hauswirtschaftlichen Skills
+        
+    \end{tabular}
+    \label{tab:my_label}
+\end{table}
+
+%fixed grapic
+\begin{figure}[h]
+    \centering
+    \includegraphics[width = 5cm]{images/nymeria_front.jpg}
+    \label{fig:profile_me}
+\end{figure}
+
+%praralel tables no individual caption or lables
+\begin{table}[!htb]
+    \begin{tiny}
+        \centering
+        \begin{tabular}{ cc }
+            \begin{tabular}{|l|l|}
+                \hline
+                \multicolumn{2}{|c|}{Assembly} \\
+                \hline
+                Field & Type  \\
+                \hline
+            \end{tabular}
+            
+            &
+            \begin{tabular}{|l|l|}
+                \hline
+                \multicolumn{2}{|c|}{Firmware Flash} \\
+                \hline
+                Field & Type  \\
+                \hline
+            \end{tabular}
+            
+            \\
+            %fix spacing
+            \\
+            \begin{tabular}{|l|l|}
+                \hline
+                \multicolumn{2}{|c|}{Calibration} \\
+                \hline
+                Field & Type  \\
+                \hline
+            \end{tabular}
+            
+            &
+            
+            \begin{tabular}{|l|l|}
+                \hline
+                \multicolumn{2}{|c|}{Finalcheckup} \\
+                \hline
+                Field & Type  \\
+                \hline
+            \end{tabular}
+            
+            \\
+            \begin{tabular}{|l|l|}
+                \hline
+                \multicolumn{2}{|c|}{Packaging} \\
+                \hline
+                Field & Type  \\
+                \hline
+                Id & int, auto increment \\
+                Timestamp & timestamp, auto generated \\
+                Sensor ID & int, required \\
+                Package weight & float, required \\
+                Package size & float, required \\
+                Order nr. & string, required \\
+                Order description & string, required \\
+                Delivery address & string, required \\
+                Transporter & string, required \\
+                User ID & string, required \\
+                Comment & string, optional \\
+                \hline
+            \end{tabular}
+            
+            &
+            
+            %signular class for the cell
+            \begin{minipage}{0.5\textwidth}
+                \centering
+                \begin{tabular}{|l|l|}
+                    \hline
+                    \multicolumn{2}{|c|}{MAC-address pool} \\
+                    \hline
+                    Field & Type  \\
+                    \hline
+                    Id & int, auto increment \\
+                    Timestamp & timestamp, auto generated \\
+                    MAC-address & string, required \\
+                    Used & bool, required \\
+                    \hline
+                \end{tabular}
+                
+                \vspace{.3cm}
+                
+                \begin{tabular}{|l|l|}
+                    \hline
+                    \multicolumn{2}{|c|}{Serial nr. counter} \\
+                    \hline
+                    Field & Type  \\
+                    \hline
+                    Counter & int, auto increment \\
+                    \hline
+                \end{tabular}
+            \end{minipage}
+            
+            
+            
+            
+        \end{tabular}
+        \caption{Übersicht DB-Konzept}
+        \label{tablesoverview}
+        
+    \end{tiny}
+\end{table}
+
+
+
+
+%font sizes
+\tiny
+\scriptsize
+\footnotesize
+\small
+\normalsize
+\large
+\Large
+\LARGE
+\huge
+\Huge
+
+\footnote
+
+\fi

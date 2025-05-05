@@ -19,6 +19,8 @@
 #include "GameStateManager.h"
 #include "UIManager.h"
 #include "ClockManager.h"
+
+#include "Enums.h"
 struct GLFWwindow;
 
 
@@ -348,6 +350,7 @@ private:
 
     void InitializeEngine();
 
+    void HandleUIAction(UIAction action);
     
 
 private:
@@ -492,5 +495,7 @@ private:
     std::unique_ptr<GameStateManager> m_GameState;
     std::unique_ptr<UIManager> m_UI;
     std::unique_ptr<ClockManager> m_Clock;
+
+    AppState m_AppState = AppState::Initializing;
     
 };

@@ -16,6 +16,9 @@ set(SOURCES
     "src/Application/UI/DatabasePanel.cpp"
     "src/Application/UI/FENPanel.cpp"
     "src/Application/UI/Menus.cpp"
+    "src/Application/UI/HomeMenu"
+
+    "src/Application/Enums.h"
     
     "src/Application/ClockManager.cpp"
     "src/Application/ClockManager.h"
