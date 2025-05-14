@@ -211,7 +211,7 @@ void UIManager::EngineUpdate(const Engine::BestContinuation& c){
 }
 
 void UIManager::OnSuccessfulMove() {
-    if(!m_lockRotate) m_rotate != m_rotate;
+    if(!m_lockRotate) m_rotate = !m_rotate;
 }
 
 

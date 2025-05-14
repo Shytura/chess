@@ -92,7 +92,10 @@ void Application::Init() {
 }
 
 
+
 void Application::InitializeEngine() {
+    #ifdef _WIN32
+    #else
     char exePath[PATH_MAX];
     ssize_t count = readlink("/proc/self/exe", exePath, PATH_MAX);
     std::filesystem::path executablePath;
@@ -134,7 +137,7 @@ void Application::InitializeEngine() {
         std::cerr << "Engine not found at: " << enginePath << "\n";
     }
     
-        
+    #endif
 }
 
 
