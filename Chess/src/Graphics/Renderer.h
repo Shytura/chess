@@ -1,113 +1,145 @@
+// Renderer.h
 #pragma once
 
-#include "SubTexture.h"
-#include "Texture.h"
-
+#include <memory>
+#include <string>
+#include <string_view>
+#include <unordered_map> // Include for map
 
 #include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
 
-class Renderer {
-public:
-    static void Init(const glm::mat4& projection, std::string_view vert, std::string_view frag);
+#include "Texture.h"     // Assuming Texture.h exists
+#include "SubTexture.h"  // Assuming SubTexture.h exists
 
-    static const char* GetOpenGLVersion();
+// Forward declarations if needed (if Texture/SubTexture are in the same namespace)
+// class Texture;
+// class SubTexture;
 
-    Renderer() = delete;
-    Renderer(const Renderer&) = delete;
-    Renderer(Renderer&&) = delete;
-    ~Renderer();
+namespace Renderer {
 
-    Renderer& operator=(const Renderer&) = delete;
-    Renderer& operator=(Renderer&&) = delete;
+    /**
+     * @brief Initializes the renderer.
+     * Must be called before any drawing operations.
+     * @param projection The projection matrix to use.
+     * @param vert Path or source for the vertex shader.
+     * @param frag Path or source for the fragment shader.
+     */
+    void Init(const glm::mat4& projection, std::string_view vert, std::string_view frag);
 
-    static const glm::mat4& GetProjectionMatrix();
+    /**
+     * @brief Cleans up renderer resources.
+     * Consider using RAII (unique_ptr) to manage resources automatically instead of manual cleanup.
+     * The current destructor handles heap allocations, smart pointers handle the rest.
+     */
+    // No explicit Shutdown needed if using smart pointers correctly,
+    // but the destructor handles the raw arrays.
+    // void Shutdown(); // Optional
+
+    // Destructor provided in the original code handles raw arrays
+    // ~Renderer(); // This seems wrong for a namespace, maybe make Renderer a class?
+                  // Assuming the original code meant this conceptually or it's managed elsewhere.
+
+    /**
+     * @brief Gets the current OpenGL version string.
+     */
+    const char* GetOpenGLVersion();
+
+    /**
+     * @brief Gets the current projection matrix.
+     */
+    const glm::mat4& GetProjectionMatrix();
 
     /**
      * @brief Updates the projection matrix used by the renderer.
-     * 
-     * A projection matrix scales coordinates of the chess board so 
-     * that it is displayed correctly in the window. This is essential 
-     * for ensuring that the rendered scene matches the expected 
-     * perspective and dimensions, providing a correct visual representation.
-     * 
-     * By updating the projection matrix, we can adapt to changes in the 
-     * window size or aspect ratio, ensuring that the chess board remains 
-     * properly scaled and centered. This is particularly important for 
-     * maintaining a consistent user experience across different screen 
-     * resolutions and window sizes.
-     * 
-     * @param projection The new projection matrix to be used.
+     * @param projection The new projection matrix.
      */
-    static void UpdateProjectionMatrix(const glm::mat4& projection);
+    void UpdateProjectionMatrix(const glm::mat4& projection);
 
-    /**
-     * @brief Draws a rectangle at specified position with the given size and color.
-     * 
-     * This function renders a rectangle at the specified position with the given size and colour.
-     * 
-     * @param position The position of the rectangle's bottom-left corner in 3D space.
-     * @param size The width and height of the rectangle.
-     * @param colour The colour of the rectangle in RGBA format.
-     */
-    static void DrawRect(const glm::vec3& position, const glm::vec2& size, const glm::vec4& colour);
-    /**
-     * @brief Draws a rectangle at the specified position with the given size and texture.
-     * 
-     * @param position The position of the rectangle in 3D space.
-     * @param size The size of the rectangle.
-     * @param texture A shared pointer to the texture to be applied to the rectangle.
-     */
-    static void DrawRect(const glm::vec3& position, const glm::vec2& size, const std::shared_ptr<Texture>& texture);
-    
-     /**
-     * @brief Draws a rectangle at the specified position with the given size and subtexture.
-     * 
-     * @param position The position of the rectangle in 3D space.
-     * @param size The size of the rectangle.
-     * @param texture A shared pointer to the subtexture to be applied to the rectangle.
-     */
-    static void DrawRect(const glm::vec3& position, const glm::vec2& size, const std::shared_ptr<SubTexture>& subTexture);
-
-    /**
-     * @brief Draws a rectangle with the specified transformation and color.
-     * 
-     * This static method renders a rectangle using the provided transformation matrix
-     * and color vector. The transformation matrix determines the position, rotation,
-     * and scale of the rectangle, while the color vector specifies the color in RGBA format.
-     * 
-     * @param transform A 4x4 matrix representing the transformation to be applied to the rectangle.
-     * @param colour A vector representing the color of the rectangle in RGBA format.
-     */
-    static void DrawRect(const glm::mat4& transform, const glm::vec4& colour);
-    /**
-     * @brief Draws a rectangle with the specified transformation, color, texture, and texture coordinates.
-     * 
-     * @param transform The transformation matrix to apply to the rectangle.
-     * @param colour The color to apply to the rectangle.
-     * @param texture The texture to apply to the rectangle.
-     * @param textureCoords The texture coordinates to apply to the rectangle.
-     */
-    static void DrawRect(const glm::mat4& transform, const glm::vec4& colour, const std::shared_ptr<Texture>& texture, const glm::vec2* textureCoords);
-
-    /**
-     * @brief Flushes the current rendering pipeline.
-     * 
-     * This function forces the renderer to process all pending commands
-     * and clear the current state. It is typically used to ensure that
-     * all rendering operations are completed and the output is up-to-date.
-     */
-    static void Flush();
-    
     /**
      * @brief Clears the screen with the specified colour.
-     * 
-     * This static method fills the entire screen with the given colour.
-     * 
-     * @param colour The RGBA colour value to clear the screen with. 
-     *               Each component should be in the range [0.0, 1.0].
+     * @param colour The clear colour (RGBA).
      */
-    static void ClearScreen(glm::vec4 colour);
+    void ClearScreen(glm::vec4 colour = { 0.1f, 0.1f, 0.1f, 1.0f });
 
-    static void InitFontAtlas(const std::string& fontTexturePath);
-    static void DrawChar(char c, const glm::vec3& position, const glm::vec4& color, float scale);
-};
+    /**
+     * @brief Flushes the current batch of draw calls.
+     * Sends queued geometry to the GPU. Automatically called when the batch is full.
+     */
+    void Flush();
+
+    /**
+     * @brief Draws a solid coloured rectangle.
+     * @param position The center position of the rectangle (x, y, z).
+     * @param size The width and height of the rectangle.
+     * @param colour The colour of the rectangle (RGBA).
+     */
+    void DrawRect(const glm::vec3& position, const glm::vec2& size, const glm::vec4& colour);
+
+    /**
+     * @brief Draws a textured rectangle.
+     * @param position The center position of the rectangle (x, y, z).
+     * @param size The width and height of the rectangle.
+     * @param texture The texture to apply.
+     */
+    void DrawRect(const glm::vec3& position, const glm::vec2& size, const std::shared_ptr<Texture>& texture);
+
+    /**
+     * @brief Draws a rectangle using a sub-region of a texture.
+     * @param position The center position of the rectangle (x, y, z).
+     * @param size The width and height of the rectangle.
+     * @param subTexture The sub-texture region to use.
+     */
+    void DrawRect(const glm::vec3& position, const glm::vec2& size, const std::shared_ptr<SubTexture>& subTexture);
+
+
+    /**
+     * @brief Draws a solid coloured rectangle using a transformation matrix.
+     * @param transform The transformation matrix (includes position, rotation, scale).
+     * @param colour The colour of the rectangle (RGBA).
+     */
+    void DrawRect(const glm::mat4& transform, const glm::vec4& colour);
+
+    /**
+     * @brief Draws a textured rectangle using a transformation matrix and custom texture coordinates.
+     * @param transform The transformation matrix.
+     * @param colour The tint colour (RGBA). Multiplied with texture colour.
+     * @param texture The texture to apply.
+     * @param textureCoords Pointer to an array of 4 glm::vec2 texture coordinates (bottom-left, bottom-right, top-right, top-left).
+     */
+    void DrawRect(const glm::mat4& transform, const glm::vec4& colour, const std::shared_ptr<Texture>& texture, const glm::vec2* textureCoords);
+
+    // --- Text Rendering Additions ---
+
+    /**
+     * @brief Initializes the font atlas for text rendering.
+     * @param fontTexturePath Path to the font atlas texture image.
+     * @param gridWidth Number of glyphs horizontally in the atlas grid.
+     * @param gridHeight Number of glyphs vertically in the atlas grid.
+     * @param characters A string containing all characters in the atlas, in grid order (left-to-right, top-to-bottom).
+     */
+    void InitFontAtlas(const uint8_t* atlasData, size_t atlasDataSize, int gridWidth, int gridHeight, const std::string& characters);
+
+    /**
+     * @brief Draws a single character.
+     * Requires InitFontAtlas to be called first.
+     * @param c The character to draw.
+     * @param position The bottom-left position of the character quad.
+     * @param color The color/tint of the character.
+     * @param scale The size multiplier for the character (default character quad is 1x1).
+     */
+    void DrawChar(char c, const glm::vec3& position, const glm::vec4& color, float scale = 1.0f);
+
+    /**
+     * @brief Draws a string of text.
+     * Requires InitFontAtlas to be called first.
+     * @param text The string to draw.
+     * @param position The bottom-left position of the first character.
+     * @param color The color/tint of the text.
+     * @param scale The size multiplier for the characters.
+     * @param kerning Spacing adjustment between characters (can be negative). Default assumes monospaced based on scale.
+     */
+    void DrawString(const std::string& text, glm::vec3 position, const glm::vec4& color, float scale = 1.0f, float kerning = 0.0f);
+
+
+} // namespace Renderer

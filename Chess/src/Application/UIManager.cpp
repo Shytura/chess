@@ -434,7 +434,7 @@ UIAction UIManager::DrawPlayAgainstEngineMenu() {
     UIAction requestedAction = UIAction::None;
     
     // Static variables to store the user's selections
-    static bool playAgainstEngine = false;
+    
     static int engineDifficulty = 3;  // Default to middle difficulty (1-5)
     static int selectedColor = 0;     // 0 = White, 1 = Black, 2 = Random
     
@@ -504,14 +504,13 @@ UIAction UIManager::DrawPlayAgainstEngineMenu() {
     if (ImGui::Button("Start Game", {120, 30})) {
         // Here you could store the selected options before starting the game
         // m_GameSettings.playAgainstEngine = playAgainstEngine;
-        m_GameStateManager->SetPlayAgainstEngine(playAgainstEngine);
         m_GameStateManager->Reset();
         Colour botColour = (selectedColor == 0) ? Colour::Black : Colour::White; //NEED RANDOMIZE
         m_GameStateManager->SetBotColour(botColour);
         m_GameStateManager->SetBotDepth(engineDifficulty);
         m_lockRotate = false;
-        m_rotate = (selectedColor == 1); // Rotate the board if the player is white
-        
+        m_rotate = (selectedColor == 1); // Rotate the board if the player is black
+        m_GameStateManager->SetPlayAgainstEngine(true);
         requestedAction = UIAction::StartGame;
     }
     

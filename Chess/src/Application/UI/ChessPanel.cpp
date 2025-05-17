@@ -47,9 +47,15 @@ void UIManager::RenderChessPanel() {
     //ImVec2 parentSize = ImGui::GetWindowSize();
     AdjustViewPortSize();
 
+    //ImGui::Text("HELLO");
     RenderBoard();
+    
+    //Renderer::DrawChar('D', {0.0f, -3.0f, 0.0f}, {1.0f, 1.0f, 0.0f, 1.0f}, 1.0f);
     RenderPieces();
+    //Renderer::DrawChar('H', {-7.0f, -1.0f, 0.0f},{0.0f, 0.0f, 0.0f, 1.0f}, 0.5f);
+    //Renderer::DrawString("0123456789\nabcdefghij\nklmnopqrst\nuvwxyz\nABCDEFGHIJ\nKLMNOPQRST\nUVWXYZ \n.,:;!?\"(){\n}<>_+-*/\\~\n=#$%&'@^äöüßÄÖÜ", {-7.0f, 4.0f, 0.0f},{0.0f, 0.0f, 0.0f, 1.0f}, 0.5f);
     if(m_GameStateManager->GetPromotionMode()) RenderPromotionOptions();
+    //ImGui::Text("WORLD");
     
     
    

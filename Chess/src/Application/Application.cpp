@@ -52,6 +52,17 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
         Resources::Shaders::VERTEX_SHADER,
         Resources::Shaders::FRAGMENT_SHADER
     );
+    
+    Renderer::InitFontAtlas(
+        Resources::Fontatlas::font_atlas_png,
+        sizeof(Resources::Fontatlas::font_atlas_png),
+        10,
+        10,
+        "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ .,:;!?\"(){}<>_+-*/\\~=#$%&'@^äöüßÄÖÜ"
+    );
+
+
+
 
     m_GameState = std::make_unique<GameStateManager>(m_Engine.get());
     m_UI = std::make_unique<UIManager>(m_WindowManager.get(), m_GameState.get(), m_Engine.get());
@@ -84,29 +95,15 @@ void Application::Run() {
         
         UIAction requestedAction = m_UI->Draw(m_AppState);
         HandleUIAction(requestedAction);
-
-       
-
         
-
-        
-
-        //m_UI->RenderFrame();
-        
-        if(m_AppState == AppState::InGame){
-            m_GameState->Update();
-        } else if (m_AppState == AppState::GameOverScreen){
-            //
-        } else if (m_AppState == AppState::Exiting){
-            m_Running = false;
-        }  
+        if(m_AppState == AppState::InGame) m_GameState->Update();
+        else if(m_AppState == AppState::GameOverScreen);
+        else if (m_AppState == AppState::Exiting) m_Running = false;
 
         m_WindowManager->SwapBuffers();
         m_WindowManager->PollEvents();
     }
 }
-
-
 
 void Application::Init() {
     
@@ -115,6 +112,11 @@ void Application::Init() {
 
 void Application::InitializeEngine() {
     char exePath[PATH_MAX];
+    
+    #ifdef _WIN32
+    
+    #else
+    
     ssize_t count = readlink("/proc/self/exe", exePath, PATH_MAX);
     std::filesystem::path executablePath;
     if (count != -1) {
@@ -126,7 +128,6 @@ void Application::InitializeEngine() {
         executablePath = std::filesystem::current_path();
     }
     
-
     std::filesystem::path enginePath = executablePath / "engines/stockfish";
     
     if(std::filesystem::exists(enginePath)){
@@ -157,7 +158,7 @@ void Application::InitializeEngine() {
         std::cerr << "Engine not found at: " << enginePath << "\n";
         m_Engine = nullptr;
     }
-    
+    #endif
         
 }
 
@@ -201,7 +202,6 @@ void Application::HandleUIAction(UIAction action) {
                 default: break;
             }
             break;
-
         case AppState::PlayMenu:
             switch (action) {
                 case UIAction::PlayAgainstHuman: m_AppState = AppState::PlayAgainstHumanScreen; break;
@@ -212,7 +212,6 @@ void Application::HandleUIAction(UIAction action) {
                 default: break;
             }
             break;
-        
         case AppState::OptionsScreen:
             switch(action) {
                 case UIAction::Back: m_AppState = AppState::MainMenu; break;
@@ -220,15 +219,12 @@ void Application::HandleUIAction(UIAction action) {
                 default: break;
             }
             break;
-
         case AppState::CreditsScreen:
             switch(action) {
                 case UIAction::Back: m_AppState = AppState::MainMenu; break;
                 default: break;
             }
             break;
-
-
         case AppState::PlayAgainstHumanScreen:
             switch(action) {
                 case UIAction::Back: m_AppState = AppState::PlayMenu; break;
@@ -236,7 +232,6 @@ void Application::HandleUIAction(UIAction action) {
                 default: break;
             }
             break;
-
         case AppState::PlayAgainstEngineScreen:
             switch(action) {
                 case UIAction::Back: m_AppState = AppState::PlayMenu; break;
@@ -244,25 +239,21 @@ void Application::HandleUIAction(UIAction action) {
                 default: break;
             }
             break;
-
         case AppState::QuizzesScreen:
             switch(action) {
                 case UIAction::Back: m_AppState = AppState::PlayMenu; break;
                 default: break;
             }
             break;
-
         case AppState::AnalyzeGamesScreen:
             switch(action) {
                 case UIAction::Back: m_AppState = AppState::PlayMenu; break;
                 default: break;
             }
             break;
-
-
         case AppState::InGame:
             switch(action) {
-                case UIAction::BackFromGame: m_AppState = AppState::MainMenu; m_GameState->Reset(); break;
+                case UIAction::Back: m_AppState = AppState::MainMenu; m_GameState->Reset(); break;
                 case UIAction::UndoMove: m_GameState->StepBackwards(); break;
                 case UIAction::RedoMove: m_GameState->StepForwards(); break;
                 case UIAction::NewGame: m_GameState->Reset(); break;
@@ -272,7 +263,6 @@ void Application::HandleUIAction(UIAction action) {
              // the AppState could be changed here or just before rendering.
              // We added the check after LeftMouseUp, could add it after GSM->Update() too.
             break;
-
         case AppState::GameOverScreen:
             switch(action) {
                 case UIAction::CloseGameOverDialog:
@@ -285,9 +275,6 @@ void Application::HandleUIAction(UIAction action) {
                     break;
             }
             break;
-
-
-
         case AppState::Initializing: break;
         case AppState::Exiting: break;
         default: break;
