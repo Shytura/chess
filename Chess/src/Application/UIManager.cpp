@@ -204,6 +204,8 @@ UIAction UIManager::Draw(AppState currentAppState) {
             case AppState::PlayAgainstHumanScreen: requestedAction = DrawPlayAgainstHumanMenu(); break;
             case AppState::PlayAgainstHumanLocalScreen: requestedAction = DrawPlayAgainstHumanLocalMenu(); break;
             case AppState::PlayAgainstHumanNetworkScreen: requestedAction = DrawPlayAgainstHumanNetworkMenu(); break;
+            case AppState::HostScreen: requestedAction = DrawHostMenu(); break;
+            case AppState::JoinScreen: requestedAction = DrawJoinMenu(); break;
             case AppState::QuizzesScreen: requestedAction = DrawQuizzesMenu(); break;
             case AppState::AnalyzeGamesScreen: requestedAction = DrawAnalyzeGamesMenu(); break;
             case AppState::OptionsScreen: requestedAction = DrawOptionsScreen(); break;
@@ -256,11 +258,16 @@ UIAction UIManager::DrawMainMenu()
     // --- Space for Logo (Top Center) ---
     float logo_width = 500.0f;
     float logo_height = 250.0f;
+    const char* sub_menu_title = "Main Menu";
+    ImVec2 title_size = ImGui::CalcTextSize(sub_menu_title);
+    //SetCursorForCenteredElement(logo_width, window_size);
+    SetCursorForCenteredElement(title_size.x, window_size);
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 100.0f); // Adjust vertical position
+    ImGui::TextUnformatted(sub_menu_title);
+    //ImGui::Dummy(ImVec2(logo_width, logo_height)); // Placeholder for logo image. Replace with ImGui::Image(...)
+    //ImGui::Spacing(); ImGui::Spacing(); ImGui::Spacing(); // Add space after logo area
 
-    SetCursorForCenteredElement(logo_width, window_size);
-
-    ImGui::Dummy(ImVec2(logo_width, logo_height)); // Placeholder for logo image. Replace with ImGui::Image(...)
-    ImGui::Spacing(); ImGui::Spacing(); ImGui::Spacing(); // Add space after logo area
+    ImGui::Spacing(); ImGui::Spacing(); ImGui::Spacing(); // Add space after title
 
     // --- Buttons (Centered Horizontally) ---
     float button_width = 250.0f;
@@ -472,27 +479,94 @@ UIAction UIManager::DrawPlayAgainstHumanNetworkMenu(){
     ImVec2 window_size = ImGui::GetWindowSize();
     UIAction requestedAction = UIAction::None;
 
-    
-    // Create a centered panel with adequate size
-    ImVec2 panelSize = {500, 400};
-    ImGui::SetCursorPos({(window_size.x - panelSize.x)*0.5f, (window_size.y - panelSize.y)*0.5f});
-    ImGui::BeginChild("##PlayOptionsMenu", panelSize, true);
-    
+    // --- Optional: Title for the Sub-Menu ---
+    const char* sub_menu_title = "Select Game Mode";
+    ImVec2 title_size = ImGui::CalcTextSize(sub_menu_title);
+    SetCursorForCenteredElement(title_size.x, window_size);
+    // Position title a bit lower from the top
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 100.0f); // Adjust vertical position
+    ImGui::TextUnformatted(sub_menu_title);
 
-    // Buttons at bottom
-    ImGui::SetCursorPos({20, panelSize.y - 50});
-    
-    if (ImGui::Button("Back", {120, 30})) {
-        requestedAction = UIAction::Back;
-    }
-    
+    ImGui::Spacing(); ImGui::Spacing(); ImGui::Spacing(); // Add space after title
+
+    // --- Buttons (Centered Horizontally) ---
+    float button_width = 250.0f;
+    float button_height = 60.0f;
+    float button_spacing_y = 15.0f;
+
    
+    SetCursorForCenteredElement(button_width, window_size);
+    if (ImGui::Button("Host", ImVec2(button_width, button_height))) requestedAction = UIAction::HostGame; // Report the action
     
-    ImGui::EndChild();
-    
-    return requestedAction;
-}
+    ImGui::Dummy(ImVec2(1.0f, button_spacing_y)); // Spacing
 
+    SetCursorForCenteredElement(button_width, window_size);
+    if (ImGui::Button("Client", ImVec2(button_width, button_height))) requestedAction = UIAction::JoinGame; // Report the action
+    
+    ImGui::Dummy(ImVec2(1.0f, button_spacing_y)); // Spacing
+
+    SetCursorForCenteredElement(button_width * 0.75f, window_size); // Back button might be smaller
+    if (ImGui::Button("Back", ImVec2(button_width * 0.75f, button_height * 0.75f))) requestedAction = UIAction::Back; // Report the action
+    
+
+    return requestedAction; // Return the action detected in this screen
+}
+UIAction UIManager::DrawHostMenu(){
+    ImVec2 window_size = ImGui::GetWindowSize();
+    UIAction requestedAction = UIAction::None;
+
+    // --- Optional: Title for the Sub-Menu ---
+    const char* sub_menu_title = "Host Game";
+    ImVec2 title_size = ImGui::CalcTextSize(sub_menu_title);
+    SetCursorForCenteredElement(title_size.x, window_size);
+    // Position title a bit lower from the top
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 100.0f); // Adjust vertical position
+    ImGui::TextUnformatted(sub_menu_title);
+
+    ImGui::Spacing(); ImGui::Spacing(); ImGui::Spacing(); // Add space after title
+
+    // --- Buttons (Centered Horizontally) ---
+    float button_width = 250.0f;
+    float button_height = 60.0f;
+    float button_spacing_y = 15.0f;
+
+   
+   
+
+    SetCursorForCenteredElement(button_width * 0.75f, window_size); // Back button might be smaller
+    if (ImGui::Button("Back", ImVec2(button_width * 0.75f, button_height * 0.75f))) requestedAction = UIAction::Back; // Report the action
+    
+
+    return requestedAction; // Return the action detected in this screen
+}
+UIAction UIManager::DrawJoinMenu(){
+    ImVec2 window_size = ImGui::GetWindowSize();
+    UIAction requestedAction = UIAction::None;
+
+    // --- Optional: Title for the Sub-Menu ---
+    const char* sub_menu_title = "Join Game";
+    ImVec2 title_size = ImGui::CalcTextSize(sub_menu_title);
+    SetCursorForCenteredElement(title_size.x, window_size);
+    // Position title a bit lower from the top
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 100.0f); // Adjust vertical position
+    ImGui::TextUnformatted(sub_menu_title);
+
+    ImGui::Spacing(); ImGui::Spacing(); ImGui::Spacing(); // Add space after title
+
+    // --- Buttons (Centered Horizontally) ---
+    float button_width = 250.0f;
+    float button_height = 60.0f;
+    float button_spacing_y = 15.0f;
+
+   
+   
+
+    SetCursorForCenteredElement(button_width * 0.75f, window_size); // Back button might be smaller
+    if (ImGui::Button("Back", ImVec2(button_width * 0.75f, button_height * 0.75f))) requestedAction = UIAction::Back; // Report the action
+    
+
+    return requestedAction; // Return the action detected in this screen
+}
 UIAction UIManager::DrawPlayAgainstEngineMenu() {
     ImVec2 window_size = ImGui::GetWindowSize();
     UIAction requestedAction = UIAction::None;

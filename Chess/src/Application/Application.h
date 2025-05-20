@@ -21,6 +21,11 @@
 #include "ClockManager.h"
 
 #include "Enums.h"
+
+
+#include "../Networking/NetworkManager.h"
+#include <memory> // Für std::unique_ptr
+
 struct GLFWwindow;
 
 
@@ -353,8 +358,13 @@ private:
     void HandleUIAction(UIAction action);
 
 
+    void HostNetworkGame(int port = 54321); // Port als optionalen Parameter
+    void JoinNetworkGame(const std::string& ipAddress, int port = 54321);
+    void SendNetworkMove(const std::string& move);
+    void DisconnectNetworkGame();
     
     
+    std::unique_ptr<NetworkManager> m_NetworkManager; 
 
 private:
     /**

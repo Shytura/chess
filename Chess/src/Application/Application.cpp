@@ -99,6 +99,12 @@ void Application::Run() {
         if(m_AppState == AppState::InGame) m_GameState->Update();
         else if(m_AppState == AppState::GameOverScreen);
         else if (m_AppState == AppState::Exiting) m_Running = false;
+        else if (m_AppState == AppState::HostScreen){
+
+        }
+        else if (m_AppState == AppState::JoinScreen){
+
+        }
 
         m_WindowManager->SwapBuffers();
         m_WindowManager->PollEvents();
@@ -246,9 +252,27 @@ void Application::HandleUIAction(UIAction action) {
             }
             break;
 
+
+
         case AppState::PlayAgainstHumanNetworkScreen:
             switch(action) {
                 case UIAction::Back: m_AppState = AppState::PlayAgainstHumanScreen; break;
+                case UIAction::JoinGame: m_AppState = AppState::JoinScreen; break;
+                case UIAction::HostGame: m_AppState = AppState::HostScreen; break;
+                default: break;
+            }
+            break;
+        
+        case AppState::HostScreen:
+            switch(action) {
+                case UIAction::Back: m_AppState = AppState::PlayAgainstHumanNetworkScreen; break;
+                // case UIAction::StartGame: m_AppState = AppState::InGame; break;
+                default: break;
+            }
+            break;
+        case AppState::JoinScreen:
+            switch(action) {
+                case UIAction::Back: m_AppState = AppState::PlayAgainstHumanNetworkScreen; break;
                 // case UIAction::StartGame: m_AppState = AppState::InGame; break;
                 default: break;
             }

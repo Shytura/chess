@@ -13,6 +13,8 @@ enum class AppState
     PlayAgainstHumanScreen, // Showing options for playing against another human
     PlayAgainstHumanLocalScreen, // Showing options for local game
     PlayAgainstHumanNetworkScreen, // Showing options for network game
+    HostScreen, // Showing options for hosting a game
+    JoinScreen, // Showing options for joining a game
     PlayAgainstEngineScreen, // Showing options for playing against the engine
     QuizzesScreen,       // Showing options for quizzes
     AnalyzeGamesScreen,  // Showing options for analyzing games
@@ -65,7 +67,10 @@ enum class UIAction
     NewGame,
 
     LocalGame,
-    NetworkGame
+    NetworkGame,
+
+    HostGame,
+    JoinGame,
 
     
 };
