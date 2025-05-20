@@ -183,15 +183,18 @@ UIAction UIManager::Draw(AppState currentAppState) {
         ImGuiWindowFlags_NoResize |
         ImGuiWindowFlags_NoScrollbar |
         ImGuiWindowFlags_NoSavedSettings |
-        ImGuiWindowFlags_NoBringToFrontOnFocus;
+        ImGuiWindowFlags_NoBringToFrontOnFocus | 
+        ImGuiWindowFlags_MenuBar ;
 
-    
+    static bool first_time_dock_setup = true;
     // Begin the main application window. We won't allow closing it via a boolean pointer.
     // This window serves as the base layer and handles state-specific content drawing.
     if (ImGui::Begin("##ApplicationMainWindow", nullptr, window_flags))
     {
-        // --- Draw the content based on the current application state ---
         
+        
+
+
         switch (currentAppState)
         {
             case AppState::Initializing: break;
@@ -199,6 +202,8 @@ UIAction UIManager::Draw(AppState currentAppState) {
             case AppState::PlayMenu: requestedAction = DrawPlayMenu(); break;
             case AppState::PlayAgainstEngineScreen : requestedAction = DrawPlayAgainstEngineMenu(); break;
             case AppState::PlayAgainstHumanScreen: requestedAction = DrawPlayAgainstHumanMenu(); break;
+            case AppState::PlayAgainstHumanLocalScreen: requestedAction = DrawPlayAgainstHumanLocalMenu(); break;
+            case AppState::PlayAgainstHumanNetworkScreen: requestedAction = DrawPlayAgainstHumanNetworkMenu(); break;
             case AppState::QuizzesScreen: requestedAction = DrawQuizzesMenu(); break;
             case AppState::AnalyzeGamesScreen: requestedAction = DrawAnalyzeGamesMenu(); break;
             case AppState::OptionsScreen: requestedAction = DrawOptionsScreen(); break;
@@ -375,6 +380,42 @@ UIAction UIManager::DrawCreditsScreen() {
 UIAction UIManager::DrawPlayAgainstHumanMenu() {
     ImVec2 window_size = ImGui::GetWindowSize();
     UIAction requestedAction = UIAction::None;
+
+    // --- Optional: Title for the Sub-Menu ---
+    const char* sub_menu_title = "Select Game Mode";
+    ImVec2 title_size = ImGui::CalcTextSize(sub_menu_title);
+    SetCursorForCenteredElement(title_size.x, window_size);
+    // Position title a bit lower from the top
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 100.0f); // Adjust vertical position
+    ImGui::TextUnformatted(sub_menu_title);
+
+    ImGui::Spacing(); ImGui::Spacing(); ImGui::Spacing(); // Add space after title
+
+    // --- Buttons (Centered Horizontally) ---
+    float button_width = 250.0f;
+    float button_height = 60.0f;
+    float button_spacing_y = 15.0f;
+
+   
+    SetCursorForCenteredElement(button_width, window_size);
+    if (ImGui::Button("Local Game", ImVec2(button_width, button_height))) requestedAction = UIAction::LocalGame; // Report the action
+    
+    ImGui::Dummy(ImVec2(1.0f, button_spacing_y)); // Spacing
+
+    SetCursorForCenteredElement(button_width, window_size);
+    if (ImGui::Button("Network Game", ImVec2(button_width, button_height))) requestedAction = UIAction::NetworkGame; // Report the action
+    
+    ImGui::Dummy(ImVec2(1.0f, button_spacing_y)); // Spacing
+
+    SetCursorForCenteredElement(button_width * 0.75f, window_size); // Back button might be smaller
+    if (ImGui::Button("Back", ImVec2(button_width * 0.75f, button_height * 0.75f))) requestedAction = UIAction::Back; // Report the action
+    
+
+    return requestedAction; // Return the action detected in this screen
+}
+UIAction UIManager::DrawPlayAgainstHumanLocalMenu() {
+    ImVec2 window_size = ImGui::GetWindowSize();
+    UIAction requestedAction = UIAction::None;
     
     // Static variables to store the user's selections
     static char playerWhiteName[32] = "";
@@ -427,7 +468,30 @@ UIAction UIManager::DrawPlayAgainstHumanMenu() {
     
     return requestedAction;
 }
+UIAction UIManager::DrawPlayAgainstHumanNetworkMenu(){
+    ImVec2 window_size = ImGui::GetWindowSize();
+    UIAction requestedAction = UIAction::None;
 
+    
+    // Create a centered panel with adequate size
+    ImVec2 panelSize = {500, 400};
+    ImGui::SetCursorPos({(window_size.x - panelSize.x)*0.5f, (window_size.y - panelSize.y)*0.5f});
+    ImGui::BeginChild("##PlayOptionsMenu", panelSize, true);
+    
+
+    // Buttons at bottom
+    ImGui::SetCursorPos({20, panelSize.y - 50});
+    
+    if (ImGui::Button("Back", {120, 30})) {
+        requestedAction = UIAction::Back;
+    }
+    
+   
+    
+    ImGui::EndChild();
+    
+    return requestedAction;
+}
 
 UIAction UIManager::DrawPlayAgainstEngineMenu() {
     ImVec2 window_size = ImGui::GetWindowSize();
@@ -633,6 +697,8 @@ void UIManager::RenderFrame(){
     //RenderHomeMenu();
     //RenderMainMenu();
     RenderChessPanel();
+    bool show = true;
+    //RenderFENPanel(&show);
     //RenderGameControlPanel(&s_ShowGameControlWindow);
     //RenderFENPanel(&s_ShowFENWindow);
     //RenderDatabasePanel(&s_ShowDatabaseWindow);

@@ -11,6 +11,8 @@ enum class AppState
     CreditsScreen,  // Showing credits
     Exiting,        // App is shutting down
     PlayAgainstHumanScreen, // Showing options for playing against another human
+    PlayAgainstHumanLocalScreen, // Showing options for local game
+    PlayAgainstHumanNetworkScreen, // Showing options for network game
     PlayAgainstEngineScreen, // Showing options for playing against the engine
     QuizzesScreen,       // Showing options for quizzes
     AnalyzeGamesScreen,  // Showing options for analyzing games
@@ -60,6 +62,10 @@ enum class UIAction
 
     UndoMove,
     RedoMove,
-    NewGame
+    NewGame,
+
+    LocalGame,
+    NetworkGame
+
     
 };

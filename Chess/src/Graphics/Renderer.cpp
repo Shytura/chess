@@ -432,6 +432,7 @@ void Renderer::DrawChar(char c, const glm::vec3& position, const glm::vec4& colo
 
     // Draw the character using the textured quad function
     DrawRect(transform, color, s_FontTexture, charTexCoords);
+    //DrawRect(position, {scale, scale}, color);
 }
 
 void Renderer::DrawString(const std::string& text, glm::vec3 position, const glm::vec4& color, float scale, float kerning) {

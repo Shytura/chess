@@ -75,6 +75,8 @@ private:
 
     //DRAW FUNCTION OF THE PLAY MENU
     UIAction DrawPlayAgainstHumanMenu();
+    UIAction DrawPlayAgainstHumanLocalMenu();
+    UIAction DrawPlayAgainstHumanNetworkMenu();
     UIAction DrawPlayAgainstEngineMenu(); // Draws the play against engine options
     UIAction DrawQuizzesMenu(); // Draws the quizzes options
     UIAction DrawAnalyzeGamesMenu(); // Draws the analyze games options

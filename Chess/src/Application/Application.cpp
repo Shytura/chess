@@ -111,6 +111,8 @@ void Application::Init() {
 
 
 void Application::InitializeEngine() {
+
+    
     char exePath[PATH_MAX];
     
     #ifdef _WIN32
@@ -158,7 +160,9 @@ void Application::InitializeEngine() {
         std::cerr << "Engine not found at: " << enginePath << "\n";
         m_Engine = nullptr;
     }
+
     #endif
+
         
 }
 
@@ -227,8 +231,25 @@ void Application::HandleUIAction(UIAction action) {
             break;
         case AppState::PlayAgainstHumanScreen:
             switch(action) {
+                case UIAction::LocalGame: m_AppState = AppState::PlayAgainstHumanLocalScreen; break;
+                case UIAction::NetworkGame: m_AppState = AppState::PlayAgainstHumanNetworkScreen; break;
                 case UIAction::Back: m_AppState = AppState::PlayMenu; break;
+                default: break;
+            }
+            break;
+
+        case AppState::PlayAgainstHumanLocalScreen:
+            switch(action) {
+                case UIAction::Back: m_AppState = AppState::PlayAgainstHumanScreen; break;
                 case UIAction::StartGame: m_AppState = AppState::InGame; break;
+                default: break;
+            }
+            break;
+
+        case AppState::PlayAgainstHumanNetworkScreen:
+            switch(action) {
+                case UIAction::Back: m_AppState = AppState::PlayAgainstHumanScreen; break;
+                // case UIAction::StartGame: m_AppState = AppState::InGame; break;
                 default: break;
             }
             break;
