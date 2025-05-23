@@ -335,8 +335,15 @@ void Application::HandleUIAction(UIAction action) {
             break;
         case AppState::OptionsScreen:
             switch(action) {
-                case UIAction::Back: m_AppState = AppState::MainMenu; break;
-                // case UIAction::ApplySettings: m_SettingsManager->Apply(...); break; // Example
+                case UIAction::Back: 
+                case UIAction::BackFromOptions: 
+                    m_AppState = AppState::MainMenu; 
+                    break;
+                case UIAction::ApplySettings: 
+                    // Settings are already applied in real-time through the UI
+                    // Could add additional logic here if needed (save to file, etc.)
+                    std::cout << "Settings applied!" << std::endl;
+                    break;
                 default: break;
             }
             break;
