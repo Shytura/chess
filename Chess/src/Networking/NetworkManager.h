@@ -41,14 +41,21 @@ public:
     
     bool isConnected() const;
     bool isServer() const;
+    
+    // Get connected client IP (for server)
+    std::string getConnectedClientIP() const { return m_connectedClientIP; }
 
 private:
     ENetHost* m_host;
     ENetPeer* m_peer;
     bool m_isServer;
     bool m_isConnected;
+    std::string m_connectedClientIP; // Store connected client IP address
     
     static bool s_enetInitialized;
+
+    // Helper function to get local IP address
+    std::string getLocalIPAddress();
 
     // Prevent copying
     NetworkManager(const NetworkManager&) = delete;

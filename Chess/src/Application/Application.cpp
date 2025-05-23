@@ -4,6 +4,7 @@
 #include "Graphics/DebugContext.h"
 #include "Graphics/Renderer.h"
 #include "Graphics/Texture.h"
+#include "../Networking/NetworkManager.h"
 
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
@@ -112,9 +113,15 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
             
             m_NetworkManager->onStatusUpdate = [this](const std::string& message, bool isError) {
                 std::cout << "Network status: " << message << std::endl;
-                // Update UI status
+                // Update UI status - use server status for server messages, regular status for client messages
                 if (m_UI) {
-                    m_UI->UpdateNetworkStatus(message, isError);
+                    if (m_NetworkManager->isServer() && message.find("Server started on") != std::string::npos) {
+                        // This is a server startup message - use separate server status
+                        m_UI->UpdateServerStatus(message, isError);
+                    } else {
+                        // This is a regular network status message
+                        m_UI->UpdateNetworkStatus(message, isError);
+                    }
                 }
             };
             
@@ -123,7 +130,11 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
                 // Update UI connection state
                 if (m_UI) {
                     m_UI->SetNetworkConnected(true);
-                    m_UI->UpdateNetworkStatus("Connected successfully", false);
+                    // For server: don't override the "Server started on [IP]" message
+                    // For client: show connected message
+                    if (!m_NetworkManager->isServer()) {
+                        m_UI->UpdateNetworkStatus("Connected successfully", false);
+                    }
                 }
             };
             
@@ -132,7 +143,11 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
                 // Update UI connection state
                 if (m_UI) {
                     m_UI->SetNetworkConnected(false);
-                    m_UI->UpdateNetworkStatus("Disconnected", false);
+                    // For server: preserve the server status, just update connection status
+                    // For client: show disconnected message
+                    if (!m_NetworkManager->isServer()) {
+                        m_UI->UpdateNetworkStatus("Disconnected", false);
+                    }
                 }
             };
             
@@ -146,18 +161,20 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
                     // Set player colors - host is white, client is black (temporary solution)
                     m_GameState->SetPlayAgainstEngine(false);
                     
-                    // Set board rotation based on player role
-                    if (m_NetworkManager->isServer()) {
-                        // Host plays as white (no board rotation)
-                        m_UI->SetBoardRotation(false);
-                    } else {
-                        // Client plays as black (board rotated)
-                        m_UI->SetBoardRotation(true);
+                    // Determine board rotation based on role
+                    bool shouldRotate = false; // Default for host (white)
+                    if (m_AppState == AppState::JoinScreen) {
+                        shouldRotate = true; // Client plays as black
                     }
+                    
+                    m_UI->SetBoardRotation(shouldRotate);
                     
                     m_AppState = AppState::InGame;
                 }
             };
+            
+            // Set NetworkManager reference in UIManager for accessing client IP
+            m_UI->SetNetworkManager(m_NetworkManager.get());
         }
     }
 
@@ -334,8 +351,15 @@ void Application::HandleUIAction(UIAction action) {
             break;
         case AppState::OptionsScreen:
             switch(action) {
-                case UIAction::Back: m_AppState = AppState::MainMenu; break;
-                // case UIAction::ApplySettings: m_SettingsManager->Apply(...); break; // Example
+                case UIAction::Back: 
+                case UIAction::BackFromOptions: 
+                    m_AppState = AppState::MainMenu; 
+                    break;
+                case UIAction::ApplySettings: 
+                    // Settings are already applied in real-time through the UI
+                    // Could add additional logic here if needed (save to file, etc.)
+                    std::cout << "Settings applied!" << std::endl;
+                    break;
                 default: break;
             }
             break;

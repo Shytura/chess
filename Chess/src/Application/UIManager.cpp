@@ -9,6 +9,7 @@
 #include "Resources.h"
 #include "GameStateManager.h"
 #include "WindowManager.h"
+#include "Networking/NetworkManager.h"
 
 #include <glm/glm.hpp>
 #include <glm/gtc/type_ptr.hpp>
@@ -101,30 +102,95 @@ void UIManager::Init() {
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
     
     // ImGui Font
-    ImFontConfig fontConfig; // Create a font configuration object
-    fontConfig.FontDataOwnedByAtlas = false; // Specify that the font data is not owned by the ImGui font atlas
-    void* font = (void*)Resources::Fonts::Roboto::ROBOTO_REGULAR; // Get a pointer to the Roboto Regular font data
-    int32_t fontSize = sizeof(Resources::Fonts::Roboto::ROBOTO_REGULAR); // Get the size of the Roboto Regular font data
-    io.FontDefault = io.Fonts->AddFontFromMemoryTTF(font, fontSize, 20.0f, &fontConfig); // Add the font to ImGui and set it as the default font
+    ImFontConfig fontConfig;
+    fontConfig.FontDataOwnedByAtlas = false;
+    void* font = (void*)Resources::Fonts::Roboto::ROBOTO_REGULAR;
+    int32_t fontSize = sizeof(Resources::Fonts::Roboto::ROBOTO_REGULAR);
+    io.FontDefault = io.Fonts->AddFontFromMemoryTTF(font, fontSize, 18.0f, &fontConfig);
 
     // ImGui Konfigurationsdatei
     if (!std::filesystem::exists("imgui.ini")){
-        // If the settings file does not exist, load default settings from memory
         ImGui::LoadIniSettingsFromMemory(Resources::DEFAULT_IMGUI_INI);
     }
       
-
-    // ImGui Style
+    // Modern Clean Style
     ImGui::StyleColorsDark();
     ImGuiStyle& style = ImGui::GetStyle();
-    style.WindowMenuButtonPosition = ImGuiDir_None; // Remove the menu button from the window title bar
-    style.GrabRounding = 4.0f; // Set the rounding radius for grab corners
-    style.WindowRounding = 4.0f; // Set the rounding radius for window corners
-    style.FrameRounding = 4.0f; // Set the rounding radius for frame corners
-    style.WindowBorderSize = 0.0f; // Set the border size for windows to 0 (no border)
-    style.PopupBorderSize = 0.0f; // Set the border size for popups to 0 (no border)
-    style.ChildBorderSize = 0.0f; // Set the border size for child windows to 0 (no border)
-    style.WindowMinSize = { 200.0f, 200.0f }; // Set the minimum size for windows
+    
+    // Window styling
+    style.WindowMenuButtonPosition = ImGuiDir_None;
+    style.WindowRounding = 12.0f;
+    style.WindowBorderSize = 0.0f;
+    style.WindowPadding = ImVec2(20.0f, 20.0f);
+    style.WindowMinSize = ImVec2(300.0f, 200.0f);
+    
+    // Frame styling
+    style.FrameRounding = 8.0f;
+    style.FrameBorderSize = 0.0f;
+    style.FramePadding = ImVec2(12.0f, 8.0f);
+    
+    // Item styling
+    style.ItemSpacing = ImVec2(12.0f, 8.0f);
+    style.ItemInnerSpacing = ImVec2(8.0f, 6.0f);
+    style.IndentSpacing = 25.0f;
+    
+    // Button styling
+    style.GrabRounding = 6.0f;
+    style.GrabMinSize = 12.0f;
+    
+    // Popup styling
+    style.PopupRounding = 10.0f;
+    style.PopupBorderSize = 0.0f;
+    
+    // Child window styling
+    style.ChildRounding = 8.0f;
+    style.ChildBorderSize = 0.0f;
+    
+    // Scrollbar styling
+    style.ScrollbarRounding = 8.0f;
+    style.ScrollbarSize = 14.0f;
+    
+    // Tab styling
+    style.TabRounding = 6.0f;
+    
+    // Modern color scheme
+    ImVec4* colors = style.Colors;
+    
+    // Background colors
+    colors[ImGuiCol_ChildBg] = ImVec4(0.10f, 0.10f, 0.12f, 1.00f);
+    colors[ImGuiCol_PopupBg] = ImVec4(0.08f, 0.08f, 0.10f, 0.95f);
+    colors[ImGuiCol_FrameBg] = ImVec4(0.16f, 0.16f, 0.18f, 1.00f);
+    colors[ImGuiCol_FrameBgHovered] = ImVec4(0.20f, 0.20f, 0.22f, 1.00f);
+    colors[ImGuiCol_FrameBgActive] = ImVec4(0.24f, 0.24f, 0.26f, 1.00f);
+    
+    // Text colors
+    colors[ImGuiCol_Text] = ImVec4(0.95f, 0.95f, 0.95f, 1.00f);
+    colors[ImGuiCol_TextDisabled] = ImVec4(0.50f, 0.50f, 0.50f, 1.00f);
+    
+    // Button colors - Modern blue accent
+    colors[ImGuiCol_Button] = ImVec4(0.20f, 0.25f, 0.35f, 1.00f);
+    colors[ImGuiCol_ButtonHovered] = ImVec4(0.25f, 0.35f, 0.50f, 1.00f);
+    colors[ImGuiCol_ButtonActive] = ImVec4(0.30f, 0.45f, 0.65f, 1.00f);
+    
+    // Header colors
+    colors[ImGuiCol_Header] = ImVec4(0.20f, 0.25f, 0.35f, 0.80f);
+    colors[ImGuiCol_HeaderHovered] = ImVec4(0.25f, 0.35f, 0.50f, 0.80f);
+    colors[ImGuiCol_HeaderActive] = ImVec4(0.30f, 0.45f, 0.65f, 1.00f);
+    
+    // Separator
+    colors[ImGuiCol_Separator] = ImVec4(0.25f, 0.25f, 0.27f, 1.00f);
+    colors[ImGuiCol_SeparatorHovered] = ImVec4(0.35f, 0.40f, 0.50f, 1.00f);
+    colors[ImGuiCol_SeparatorActive] = ImVec4(0.45f, 0.55f, 0.70f, 1.00f);
+    
+    // Check mark
+    colors[ImGuiCol_CheckMark] = ImVec4(0.45f, 0.70f, 0.95f, 1.00f);
+    
+    // Slider colors
+    colors[ImGuiCol_SliderGrab] = ImVec4(0.45f, 0.70f, 0.95f, 1.00f);
+    colors[ImGuiCol_SliderGrabActive] = ImVec4(0.50f, 0.75f, 1.00f, 1.00f);
+    
+    // Navigation
+    colors[ImGuiCol_NavHighlight] = ImVec4(0.45f, 0.70f, 0.95f, 1.00f);
     
     // Platform/Renderer backends
     ImGui_ImplGlfw_InitForOpenGL(m_WindowManager->GetGLFWWindow(), true);
@@ -147,7 +213,7 @@ void UIManager::Init() {
     m_DarkSquareColour = HexToColour(0x532A00FF); // Set the color for dark squares on the chessboard
     m_LightSquareColour = HexToColour(0xFFB160FF); // Set the color for light squares on the chessboard
     m_LegalMoveColour = { 1.0f, 0.0f, 1.0f, 0.5f }; // Set the color for legal move indicators
-    m_BackgroundColour = { 0.2f, 0.2f, 0.2f, 1.0f }; // Set the background color for the application
+    m_BackgroundColour = { 0.06f, 0.06f, 0.08f, 1.0f }; // Darker, more modern background
     m_KingCheckColour = { 1.0f, 0.0f, 0.0f, 0.5f }; // Set the check color to red
 
     s_ShowSettingsWindow = false; // Boolean flag to show/hide the settings window
@@ -256,16 +322,11 @@ UIAction UIManager::DrawMainMenu()
     UIAction requestedAction = UIAction::None;
 
     // --- Space for Logo (Top Center) ---
-    float logo_width = 500.0f;
-    float logo_height = 250.0f;
     const char* sub_menu_title = "Main Menu";
     ImVec2 title_size = ImGui::CalcTextSize(sub_menu_title);
-    //SetCursorForCenteredElement(logo_width, window_size);
     SetCursorForCenteredElement(title_size.x, window_size);
     ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 100.0f); // Adjust vertical position
     ImGui::TextUnformatted(sub_menu_title);
-    //ImGui::Dummy(ImVec2(logo_width, logo_height)); // Placeholder for logo image. Replace with ImGui::Image(...)
-    //ImGui::Spacing(); ImGui::Spacing(); ImGui::Spacing(); // Add space after logo area
 
     ImGui::Spacing(); ImGui::Spacing(); ImGui::Spacing(); // Add space after title
 
@@ -274,22 +335,20 @@ UIAction UIManager::DrawMainMenu()
     float button_height = 60.0f;
     float button_spacing_y = 15.0f;
 
-   
     SetCursorForCenteredElement(button_width, window_size);
-    if (ImGui::Button("Play", ImVec2(button_width, button_height))) requestedAction = UIAction::Play; // Report the action
-    ImGui::Dummy(ImVec2(1.0f, button_spacing_y)); // Spacing
+    if (ImGui::Button("Play", ImVec2(button_width, button_height))) requestedAction = UIAction::Play;
+    ImGui::Dummy(ImVec2(1.0f, button_spacing_y));
 
     SetCursorForCenteredElement(button_width, window_size);
-    if (ImGui::Button("Options", ImVec2(button_width, button_height))) requestedAction = UIAction::Options; // Report the action
-    ImGui::Dummy(ImVec2(1.0f, button_spacing_y)); // Spacing
+    if (ImGui::Button("Options", ImVec2(button_width, button_height))) requestedAction = UIAction::Options;
+    ImGui::Dummy(ImVec2(1.0f, button_spacing_y));
 
     SetCursorForCenteredElement(button_width, window_size);
-    if (ImGui::Button("Credits", ImVec2(button_width, button_height))) requestedAction = UIAction::Credits; // Report the action
-    ImGui::Dummy(ImVec2(1.0f, button_spacing_y)); // Spacing
+    if (ImGui::Button("Credits", ImVec2(button_width, button_height))) requestedAction = UIAction::Credits;
+    ImGui::Dummy(ImVec2(1.0f, button_spacing_y));
 
     SetCursorForCenteredElement(button_width, window_size);
-    if (ImGui::Button("Exit", ImVec2(button_width, button_height))) requestedAction = UIAction::ExitApp; // Report the action
-    
+    if (ImGui::Button("Exit", ImVec2(button_width, button_height))) requestedAction = UIAction::ExitApp;
 
     return requestedAction; // Return the action detected in this screen
 }
@@ -300,67 +359,170 @@ UIAction UIManager::DrawPlayMenu()
     ImVec2 window_size = ImGui::GetWindowSize();
     UIAction requestedAction = UIAction::None;
 
-    // --- Optional: Title for the Sub-Menu ---
+    // Clean centered layout without panels
     const char* sub_menu_title = "Select Game Mode";
     ImVec2 title_size = ImGui::CalcTextSize(sub_menu_title);
     SetCursorForCenteredElement(title_size.x, window_size);
-    // Position title a bit lower from the top
-    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 100.0f); // Adjust vertical position
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 100.0f);
     ImGui::TextUnformatted(sub_menu_title);
 
-    ImGui::Spacing(); ImGui::Spacing(); ImGui::Spacing(); // Add space after title
+    ImGui::Spacing(); ImGui::Spacing(); ImGui::Spacing();
 
-    // --- Buttons (Centered Horizontally) ---
+    // Centered buttons
     float button_width = 250.0f;
     float button_height = 60.0f;
     float button_spacing_y = 15.0f;
 
-   
     SetCursorForCenteredElement(button_width, window_size);
-    if (ImGui::Button("Play Against Human", ImVec2(button_width, button_height))) requestedAction = UIAction::PlayAgainstHuman; // Report the action
-    
-    ImGui::Dummy(ImVec2(1.0f, button_spacing_y)); // Spacing
+    if (ImGui::Button("Play Against Human", ImVec2(button_width, button_height))) requestedAction = UIAction::PlayAgainstHuman;
+    ImGui::Dummy(ImVec2(1.0f, button_spacing_y));
 
     SetCursorForCenteredElement(button_width, window_size);
-    if (ImGui::Button("Play Against Bot", ImVec2(button_width, button_height))) requestedAction = UIAction::PlayAgainstEngine; // Report the action
-    
-    ImGui::Dummy(ImVec2(1.0f, button_spacing_y)); // Spacing
+    if (ImGui::Button("Play Against Bot", ImVec2(button_width, button_height))) requestedAction = UIAction::PlayAgainstEngine;
+    ImGui::Dummy(ImVec2(1.0f, button_spacing_y));
 
     SetCursorForCenteredElement(button_width, window_size);
-    if (ImGui::Button("Quizzes", ImVec2(button_width, button_height))) requestedAction = UIAction::Quizzes; // Report the action
-    
-    ImGui::Dummy(ImVec2(1.0f, button_spacing_y)); // Spacing
+    if (ImGui::Button("Quizzes", ImVec2(button_width, button_height))) requestedAction = UIAction::Quizzes;
+    ImGui::Dummy(ImVec2(1.0f, button_spacing_y));
 
     SetCursorForCenteredElement(button_width, window_size);
-    if (ImGui::Button("Analyze Games", ImVec2(button_width, button_height))) requestedAction = UIAction::AnalyzeGames; // Report the action
-    
-    ImGui::Dummy(ImVec2(1.0f, button_spacing_y * 2.0f)); // More space before Back
+    if (ImGui::Button("Analyze Games", ImVec2(button_width, button_height))) requestedAction = UIAction::AnalyzeGames;
+    ImGui::Dummy(ImVec2(1.0f, button_spacing_y * 2.0f));
 
-    SetCursorForCenteredElement(button_width * 0.75f, window_size); // Back button might be smaller
-    if (ImGui::Button("Back", ImVec2(button_width * 0.75f, button_height * 0.75f))) requestedAction = UIAction::Back; // Report the action
-    
+    // Back button
+    SetCursorForCenteredElement(button_width * 0.75f, window_size);
+    if (ImGui::Button("Back", ImVec2(button_width * 0.75f, button_height * 0.75f))) requestedAction = UIAction::Back;
 
-    return requestedAction; // Return the action detected in this screen
+    return requestedAction;
 }
 UIAction UIManager::DrawOptionsScreen() {
     ImVec2 window_size = ImGui::GetWindowSize();
     UIAction requestedAction = UIAction::None;
 
-    ImGui::SetCursorPos({(window_size.x - 200)*0.5f, (window_size.y - 300)*0.5f});
-    ImGui::BeginChild("##OptionsMenu", {200, 300}, true);
-    ImGui::Text("Options Screen");
+    // Center the settings panel
+    ImVec2 panelSize = {600, 500};
+    ImGui::SetCursorPos({(window_size.x - panelSize.x)*0.5f, (window_size.y - panelSize.y)*0.5f});
+    ImGui::BeginChild("##OptionsPanel", panelSize, true);
+
+    // Add internal padding
+    const float padding = 20.0f;
+    ImGui::SetCursorPos({padding, padding});
+    ImGui::BeginChild("##OptionsContent", {panelSize.x - 2*padding, panelSize.y - 2*padding}, false);
+
+    // Title
+    ImGui::TextColored(ImVec4(1, 1, 0.5f, 1), "Settings & Options");
     ImGui::Separator();
-    // Add your options controls here (sliders, checkboxes etc.)
+    ImGui::Spacing();
 
-    if (ImGui::Button("Apply")) {
-        requestedAction = UIAction::ApplySettings; // Example action
+    ImGuiColorEditFlags colourEditFlags = ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel | ImGuiColorEditFlags_AlphaBar;
+
+    // Header section
+    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.45f, 0.70f, 0.95f, 1.00f));
+    ImGui::TextUnformatted("Appearance & Themes");
+    ImGui::PopStyleColor();
+    ImGui::Spacing();
+
+    static int currentTheme = 0;
+    static const char* themes[] = { "Dark", "Light", "Classic" };
+
+    // Theme selection with modern styling
+    ImGui::Text("Interface Theme:");
+    ImGui::SameLine(150);
+    ImGui::SetNextItemWidth(200);
+    if (ImGui::Combo("##Theme", &currentTheme, themes, sizeof(themes) / sizeof(const char*))) {
+        switch (currentTheme) {
+            case 0: ImGui::StyleColorsDark(); break;
+            case 1: ImGui::StyleColorsLight(); break;
+            case 2: ImGui::StyleColorsClassic(); break;
+        }
+        // Reapply our custom styling after theme change
+        ImGuiStyle& style = ImGui::GetStyle();
+        style.WindowRounding = 12.0f;
+        style.FrameRounding = 8.0f;
+        style.GrabRounding = 6.0f;
+        style.PopupRounding = 10.0f;
+        style.ScrollbarRounding = 8.0f;
+        style.TabRounding = 6.0f;
     }
+
+    ImGui::Spacing();
+    ImGui::Separator();
+    ImGui::Spacing();
+
+    // Board colors section
+    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.45f, 0.70f, 0.95f, 1.00f));
+    ImGui::TextUnformatted("Board Appearance");
+    ImGui::PopStyleColor();
+    ImGui::Spacing();
+
+    if (ImGui::BeginTable("ColorsTable", 2, ImGuiTableFlags_SizingFixedSame | ImGuiTableFlags_PadOuterX)) {
+        ImGui::TableSetupColumn("Label", ImGuiTableColumnFlags_WidthFixed, 180.0f);
+        ImGui::TableSetupColumn("Color", ImGuiTableColumnFlags_WidthFixed, 80.0f);
+
+        // Modern color picker rows
+        auto RenderColorRow = [&](const char* label, const char* icon, glm::vec4& color) {
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::AlignTextToFramePadding();
+            ImGui::Text("%s %s", icon, label);
+            ImGui::TableNextColumn();
+            ImGui::ColorEdit4(("##" + std::string(label)).c_str(), glm::value_ptr(color), colourEditFlags);
+        };
+
+        RenderColorRow("Background", "*", m_BackgroundColour);
+        RenderColorRow("Dark Squares", "#", m_DarkSquareColour);
+        RenderColorRow("Light Squares", "o", m_LightSquareColour);
+        RenderColorRow("Legal Moves", "+", m_LegalMoveColour);
+        RenderColorRow("King in Check", "!", m_KingCheckColour);
+
+        ImGui::EndTable();
+    }
+
+    ImGui::Spacing();
+    ImGui::Separator();
+    ImGui::Spacing();
+
+    // Action buttons at bottom - position them manually with padding
+    float contentHeight = panelSize.y - 2*padding;
+    ImGui::SetCursorPos({0, contentHeight - 30});
+    
+    if (ImGui::Button("Back", {120, 30})) {
+        requestedAction = UIAction::Back;
+    }
+    
     ImGui::SameLine();
-    if (ImGui::Button("Back")) {
-        requestedAction = UIAction::BackFromOptions;
+    
+    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.20f, 0.60f, 0.20f, 1.00f));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.25f, 0.70f, 0.25f, 1.00f));
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.30f, 0.80f, 0.30f, 1.00f));
+    
+    if (ImGui::Button("Apply Settings", {120, 30})) {
+        requestedAction = UIAction::ApplySettings;
     }
+    
+    ImGui::PopStyleColor(3);
+    
+    ImGui::SameLine();
+    
+    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.60f, 0.20f, 0.20f, 1.00f));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.70f, 0.25f, 0.25f, 1.00f));
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.80f, 0.30f, 0.30f, 1.00f));
+    
+    if (ImGui::Button("Reset", {80, 30})) {
+        // Reset to defaults - need to add HexToColour function or use hardcoded values
+        m_DarkSquareColour = { 0.325f, 0.165f, 0.0f, 1.0f };  // Equivalent to HexToColour(0x532A00FF)
+        m_LightSquareColour = { 1.0f, 0.694f, 0.376f, 1.0f }; // Equivalent to HexToColour(0xFFB160FF)
+        m_LegalMoveColour = { 1.0f, 0.0f, 1.0f, 0.5f };
+        m_BackgroundColour = { 0.06f, 0.06f, 0.08f, 1.0f };
+        m_KingCheckColour = { 1.0f, 0.0f, 0.0f, 0.5f };
+        currentTheme = 0; // Reset to Dark theme
+        ImGui::StyleColorsDark();
+    }
+    
+    ImGui::PopStyleColor(3);
 
-    ImGui::EndChild();
+    ImGui::EndChild(); // End content child
+    ImGui::EndChild(); // End panel child
 
     return requestedAction;
 }
@@ -368,17 +530,45 @@ UIAction UIManager::DrawCreditsScreen() {
     ImVec2 window_size = ImGui::GetWindowSize();
     UIAction requestedAction = UIAction::None;
 
-    ImGui::SetCursorPos({(window_size.x - 200)*0.5f, (window_size.y - 300)*0.5f});
-     ImGui::BeginChild("##CreditsMenu", {200, 300}, true);
-    ImGui::Text("Credits Screen");
+    // Create a centered panel
+    ImVec2 panelSize = {400, 300};
+    ImGui::SetCursorPos({(window_size.x - panelSize.x)*0.5f, (window_size.y - panelSize.y)*0.5f});
+    ImGui::BeginChild("##CreditsMenu", panelSize, true);
+    
+    // Add internal padding
+    const float padding = 20.0f;
+    ImGui::SetCursorPos({padding, padding});
+    ImGui::BeginChild("##CreditsContent", {panelSize.x - 2*padding, panelSize.y - 2*padding}, false);
+    
+    // Title
+    ImGui::TextColored(ImVec4(1, 1, 0.5f, 1), "Credits");
     ImGui::Separator();
-    // Add your credits text here
+    ImGui::Spacing();
 
-    if (ImGui::Button("Back")) {
-        requestedAction = UIAction::BackFromCredits;
+    // Credits content
+    ImGui::Text("Chess Application");
+    ImGui::Spacing();
+    ImGui::Text("Developed with ImGui, OpenGL & C++");
+    ImGui::Spacing();
+    ImGui::Separator();
+    ImGui::Spacing();
+    
+    // Add more credits here as needed
+    ImGui::Text("Libraries Used:");
+    ImGui::BulletText("Dear ImGui - Immediate Mode GUI");
+    ImGui::BulletText("OpenGL - Graphics Rendering");
+    ImGui::BulletText("GLFW - Window Management");
+    ImGui::BulletText("GLM - Mathematics Library");
+
+    // Back button at bottom - position manually with padding
+    float contentHeight = panelSize.y - 2*padding;
+    ImGui::SetCursorPos({0, contentHeight - 30});
+    if (ImGui::Button("Back", {120, 30})) {
+        requestedAction = UIAction::Back;
     }
 
-    ImGui::EndChild();
+    ImGui::EndChild(); // End content child
+    ImGui::EndChild(); // End panel child
 
     return requestedAction;
 }
@@ -388,37 +578,33 @@ UIAction UIManager::DrawPlayAgainstHumanMenu() {
     ImVec2 window_size = ImGui::GetWindowSize();
     UIAction requestedAction = UIAction::None;
 
-    // --- Optional: Title for the Sub-Menu ---
-    const char* sub_menu_title = "Select Game Mode";
+    // Clean centered layout without panels
+    const char* sub_menu_title = "Play Against Human";
     ImVec2 title_size = ImGui::CalcTextSize(sub_menu_title);
     SetCursorForCenteredElement(title_size.x, window_size);
-    // Position title a bit lower from the top
-    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 100.0f); // Adjust vertical position
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 100.0f);
     ImGui::TextUnformatted(sub_menu_title);
 
-    ImGui::Spacing(); ImGui::Spacing(); ImGui::Spacing(); // Add space after title
+    ImGui::Spacing(); ImGui::Spacing(); ImGui::Spacing();
 
-    // --- Buttons (Centered Horizontally) ---
+    // Centered buttons
     float button_width = 250.0f;
     float button_height = 60.0f;
     float button_spacing_y = 15.0f;
 
-   
     SetCursorForCenteredElement(button_width, window_size);
-    if (ImGui::Button("Local Game", ImVec2(button_width, button_height))) requestedAction = UIAction::LocalGame; // Report the action
-    
-    ImGui::Dummy(ImVec2(1.0f, button_spacing_y)); // Spacing
+    if (ImGui::Button("Local Game", ImVec2(button_width, button_height))) requestedAction = UIAction::LocalGame;
+    ImGui::Dummy(ImVec2(1.0f, button_spacing_y));
 
     SetCursorForCenteredElement(button_width, window_size);
-    if (ImGui::Button("Network Game", ImVec2(button_width, button_height))) requestedAction = UIAction::NetworkGame; // Report the action
-    
-    ImGui::Dummy(ImVec2(1.0f, button_spacing_y)); // Spacing
+    if (ImGui::Button("Network Game", ImVec2(button_width, button_height))) requestedAction = UIAction::NetworkGame;
+    ImGui::Dummy(ImVec2(1.0f, button_spacing_y * 2.0f));
 
-    SetCursorForCenteredElement(button_width * 0.75f, window_size); // Back button might be smaller
-    if (ImGui::Button("Back", ImVec2(button_width * 0.75f, button_height * 0.75f))) requestedAction = UIAction::Back; // Report the action
-    
+    // Back button
+    SetCursorForCenteredElement(button_width * 0.75f, window_size);
+    if (ImGui::Button("Back", ImVec2(button_width * 0.75f, button_height * 0.75f))) requestedAction = UIAction::Back;
 
-    return requestedAction; // Return the action detected in this screen
+    return requestedAction;
 }
 UIAction UIManager::DrawPlayAgainstHumanLocalMenu() {
     ImVec2 window_size = ImGui::GetWindowSize();
@@ -428,19 +614,22 @@ UIAction UIManager::DrawPlayAgainstHumanLocalMenu() {
     static char playerWhiteName[32] = "";
     static char playerBlackName[32] = "";
 
-    
     // Create a centered panel with adequate size
     ImVec2 panelSize = {500, 400};
     ImGui::SetCursorPos({(window_size.x - panelSize.x)*0.5f, (window_size.y - panelSize.y)*0.5f});
     ImGui::BeginChild("##PlayOptionsMenu", panelSize, true);
     
+    // Add internal padding
+    const float padding = 20.0f;
+    ImGui::SetCursorPos({padding, padding});
+    ImGui::BeginChild("##LocalGameContent", {panelSize.x - 2*padding, panelSize.y - 2*padding}, false);
+    
     // Title
-    ImGui::SetCursorPosY(20);
     ImGui::TextColored(ImVec4(1, 1, 0.5f, 1), "Human vs Human Game");
     ImGui::Separator();
     ImGui::Spacing();
     
-    
+    // Player name inputs
     ImGui::Text("Player White: ");
     ImGui::SameLine();
     ImGui::InputText("##PlayerWhiteName", playerWhiteName, IM_ARRAYSIZE(playerWhiteName));
@@ -452,26 +641,30 @@ UIAction UIManager::DrawPlayAgainstHumanLocalMenu() {
     ImGui::SameLine();
     ImGui::InputText("##PlayerBlackName", playerBlackName, IM_ARRAYSIZE(playerBlackName));
     
-    
+    ImGui::Spacing();
+    ImGui::Separator();
+    ImGui::Spacing();
 
-    // Buttons at bottom
-    ImGui::SetCursorPos({20, panelSize.y - 50});
+    // Buttons at bottom - position manually with padding
+    float contentHeight = panelSize.y - 2*padding;
+    ImGui::SetCursorPos({0, contentHeight - 30});
     
     if (ImGui::Button("Back", {120, 30})) {
         requestedAction = UIAction::Back;
     }
     
-    ImGui::SameLine(panelSize.x - 140);
+    ImGui::SameLine();
+    ImGui::SetCursorPosX(ImGui::GetContentRegionAvail().x - 120);
     if (ImGui::Button("Start Game", {120, 30})) {
-        // Store the player settings in member variables for later retrieval
         m_GameStateManager->Reset();
         m_GameStateManager->SetPlayAgainstEngine(false);
         m_lockRotate = false;
         
-        requestedAction = UIAction::StartGame; // Add this to Enums.h
+        requestedAction = UIAction::StartGame;
     }
     
-    ImGui::EndChild();
+    ImGui::EndChild(); // End content child
+    ImGui::EndChild(); // End panel child
     
     return requestedAction;
 }
@@ -479,37 +672,33 @@ UIAction UIManager::DrawPlayAgainstHumanNetworkMenu(){
     ImVec2 window_size = ImGui::GetWindowSize();
     UIAction requestedAction = UIAction::None;
 
-    // --- Optional: Title for the Sub-Menu ---
-    const char* sub_menu_title = "Select Game Mode";
+    // Clean centered layout without panels
+    const char* sub_menu_title = "Network Game";
     ImVec2 title_size = ImGui::CalcTextSize(sub_menu_title);
     SetCursorForCenteredElement(title_size.x, window_size);
-    // Position title a bit lower from the top
-    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 100.0f); // Adjust vertical position
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 100.0f);
     ImGui::TextUnformatted(sub_menu_title);
 
-    ImGui::Spacing(); ImGui::Spacing(); ImGui::Spacing(); // Add space after title
+    ImGui::Spacing(); ImGui::Spacing(); ImGui::Spacing();
 
-    // --- Buttons (Centered Horizontally) ---
+    // Centered buttons
     float button_width = 250.0f;
     float button_height = 60.0f;
     float button_spacing_y = 15.0f;
 
-   
     SetCursorForCenteredElement(button_width, window_size);
-    if (ImGui::Button("Host", ImVec2(button_width, button_height))) requestedAction = UIAction::HostGame; // Report the action
-    
-    ImGui::Dummy(ImVec2(1.0f, button_spacing_y)); // Spacing
+    if (ImGui::Button("Host", ImVec2(button_width, button_height))) requestedAction = UIAction::HostGame;
+    ImGui::Dummy(ImVec2(1.0f, button_spacing_y));
 
     SetCursorForCenteredElement(button_width, window_size);
-    if (ImGui::Button("Client", ImVec2(button_width, button_height))) requestedAction = UIAction::JoinGame; // Report the action
-    
-    ImGui::Dummy(ImVec2(1.0f, button_spacing_y)); // Spacing
+    if (ImGui::Button("Client", ImVec2(button_width, button_height))) requestedAction = UIAction::JoinGame;
+    ImGui::Dummy(ImVec2(1.0f, button_spacing_y * 2.0f));
 
-    SetCursorForCenteredElement(button_width * 0.75f, window_size); // Back button might be smaller
-    if (ImGui::Button("Back", ImVec2(button_width * 0.75f, button_height * 0.75f))) requestedAction = UIAction::Back; // Report the action
-    
+    // Back button
+    SetCursorForCenteredElement(button_width * 0.75f, window_size);
+    if (ImGui::Button("Back", ImVec2(button_width * 0.75f, button_height * 0.75f))) requestedAction = UIAction::Back;
 
-    return requestedAction; // Return the action detected in this screen
+    return requestedAction;
 }
 UIAction UIManager::DrawHostMenu(){
     ImVec2 window_size = ImGui::GetWindowSize();
@@ -524,37 +713,51 @@ UIAction UIManager::DrawHostMenu(){
     // Store port value for Application access
     m_NetworkPort = std::atoi(port);
 
-    // Create a centered panel
-    ImVec2 panelSize = {500, 400};
+    // Create a smaller centered panel
+    ImVec2 panelSize = {350, 400};
     ImGui::SetCursorPos({(window_size.x - panelSize.x)*0.5f, (window_size.y - panelSize.y)*0.5f});
     ImGui::BeginChild("##HostGameMenu", panelSize, true);
     
+    // Add internal padding
+    const float padding = 20.0f;
+    float contentWidth = panelSize.x - 2*padding;
+    ImGui::SetCursorPos({padding, padding});
+    ImGui::BeginChild("##HostContent", {contentWidth, panelSize.y - 2*padding}, false);
+    
     // Title
-    ImGui::SetCursorPosY(20);
     ImGui::TextColored(ImVec4(1, 1, 0.5f, 1), "Host Network Game");
     ImGui::Separator();
     ImGui::Spacing();
     
-    // Port input
-    ImGui::Text("Port:");
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(100);
-    ImGui::InputText("##Port", port, IM_ARRAYSIZE(port), ImGuiInputTextFlags_CharsDecimal);
+    // Use a table for consistent alignment
+    if (ImGui::BeginTable("##HostInputTable", 2, ImGuiTableFlags_SizingFixedFit)) {
+        ImGui::TableSetupColumn("Label", ImGuiTableColumnFlags_WidthFixed, 120.0f);
+        ImGui::TableSetupColumn("Input", ImGuiTableColumnFlags_WidthStretch);
+        
+        // Port input row
+        ImGui::TableNextRow();
+        ImGui::TableNextColumn();
+        ImGui::AlignTextToFramePadding();
+        ImGui::Text("Port:");
+        ImGui::TableNextColumn();
+        ImGui::SetNextItemWidth(-1); // Use full available column width
+        ImGui::InputText("##Port", port, IM_ARRAYSIZE(port), ImGuiInputTextFlags_CharsDecimal);
+        
+        ImGui::EndTable();
+    }
     
     ImGui::Spacing();
     
-    // Host/Stop button
+    // Host/Stop button - spans full content width
     if (!serverStarted) {
-        if (ImGui::Button("Start Server", {150, 40})) {
-            // Signal to Application to start hosting
+        if (ImGui::Button("Start Server", {contentWidth, 40})) {
             requestedAction = UIAction::StartServer;
             serverStarted = true;
             statusMessage = "Starting server...";
             statusIsError = false;
         }
     } else {
-        if (ImGui::Button("Stop Server", {150, 40})) {
-            // Signal to Application to stop hosting
+        if (ImGui::Button("Stop Server", {contentWidth, 40})) {
             requestedAction = UIAction::StopServer;
             serverStarted = false;
             statusMessage = "Server stopped";
@@ -566,51 +769,86 @@ UIAction UIManager::DrawHostMenu(){
     ImGui::Separator();
     ImGui::Spacing();
     
-    // Status display
+    // Calculate available height for status area (leave more space for buttons at bottom)
+    float contentHeight = panelSize.y - 2*padding;
+    float buttonAreaHeight = 60.0f; // Increased from 50px for more breathing room
+    float currentY = ImGui::GetCursorPosY();
+    float availableStatusHeight = contentHeight - currentY - buttonAreaHeight;
+    
+    // Status display with constrained height - only show scrollbar when needed
     ImGui::Text("Status:");
-    if (!statusMessage.empty()) {
-        ImVec4 color = statusIsError ? ImVec4(1, 0.4f, 0.4f, 1) : ImVec4(0.4f, 1, 0.4f, 1);
-        ImGui::TextColored(color, "%s", statusMessage.c_str());
+    ImGui::BeginChild("##StatusArea", {contentWidth, availableStatusHeight}, false, ImGuiWindowFlags_None);
+    
+    // Add top padding
+    ImGui::Dummy(ImVec2(0.0f, 8.0f));
+    
+    // Server status display - use separate server and connection status
+    if (!serverStarted) {
+        ImGui::TextColored(ImVec4(1, 0.4f, 0.4f, 1), "Server stopped");
+    } else {
+        // Always show server status if we have it (this never gets overwritten)
+        if (!m_ServerStatusMessage.empty()) {
+            ImVec4 serverColor = m_ServerStatusIsError ? ImVec4(1, 0.4f, 0.4f, 1) : ImVec4(0.4f, 1, 0.4f, 1);
+            ImGui::TextColored(serverColor, "%s", m_ServerStatusMessage.c_str());
+        } else {
+            // Fallback if no server status yet
+            ImGui::Text("Server starting...");
+        }
+        
+        // Always show connection status on second line when server is started
+        if (m_NetworkConnected) {
+            if (m_NetworkManager && m_NetworkManager->isServer()) {
+                std::string clientIP = m_NetworkManager->getConnectedClientIP();
+                if (!clientIP.empty()) {
+                    ImGui::TextColored(ImVec4(0.4f, 1, 0.4f, 1), "Connected to %s", clientIP.c_str());
+                } else {
+                    ImGui::TextColored(ImVec4(0.4f, 1, 0.4f, 1), "Connected to client");
+                }
+            }
+        } else {
+            // This should now properly display in RED when disconnected
+            ImGui::TextColored(ImVec4(1, 0.4f, 0.4f, 1), "Disconnected");
+        }
     }
     
-    // Show network status from Application
-    if (!m_NetworkStatusMessage.empty()) {
-        ImVec4 color = m_NetworkStatusIsError ? ImVec4(1, 0.4f, 0.4f, 1) : ImVec4(0.4f, 1, 0.4f, 1);
+    // Show additional network error messages if any
+    if (!m_NetworkStatusMessage.empty() && m_NetworkStatusIsError) {
+        ImVec4 color = ImVec4(1, 0.4f, 0.4f, 1);
         ImGui::TextColored(color, "%s", m_NetworkStatusMessage.c_str());
     }
     
-    // Connection info when server is running
-    if (serverStarted && !statusIsError) {
-        ImGui::Spacing();
-        ImGui::Text("Server running on port %s", port);
-        ImGui::Text("Waiting for client to connect...");
-        ImGui::Text("Share this information with your opponent:");
-        ImGui::Text("IP: [Your IP Address]");
-        ImGui::Text("Port: %s", port);
-    }
+
     
-    // Buttons at bottom
-    ImGui::SetCursorPos({20, panelSize.y - 50});
+    // Add bottom padding
+    ImGui::Dummy(ImVec2(0.0f, 8.0f));
+    
+    ImGui::EndChild(); // End status area
+    
+    // Buttons at bottom - position manually with padding
+    ImGui::SetCursorPos({0, contentHeight - 30});
     if (ImGui::Button("Back", {120, 30})) {
+        // Always send Back action - let Application handle server cleanup
+        requestedAction = UIAction::Back;
+        // Update local UI state for immediate feedback
         if (serverStarted) {
-            requestedAction = UIAction::StopServer;
-        }
-        // Will also need to signal back action
-        if (requestedAction == UIAction::None) {
-            requestedAction = UIAction::Back;
+            serverStarted = false;
+            statusMessage = "Server stopped";
+            statusIsError = false;
         }
     }
     
-    // Start game button (only when connected)
-    // This would be enabled when a client connects
-    ImGui::SameLine(panelSize.x - 140);
-    ImGui::BeginDisabled(!m_NetworkConnected); // Enable when client connects
-    if (ImGui::Button("Start Game", {120, 30})) {
+    // Start game button positioned at the rightmost edge
+    ImGui::SameLine();
+    float startButtonWidth = 120.0f;
+    ImGui::SetCursorPosX(contentWidth - startButtonWidth);
+    ImGui::BeginDisabled(!m_NetworkConnected);
+    if (ImGui::Button("Start Game", {startButtonWidth, 30})) {
         requestedAction = UIAction::StartNetworkGame;
     }
     ImGui::EndDisabled();
     
-    ImGui::EndChild();
+    ImGui::EndChild(); // End content child
+    ImGui::EndChild(); // End panel child
     
     return requestedAction;
 }
@@ -622,60 +860,63 @@ UIAction UIManager::DrawJoinMenu(){
     // Static variables to store connection settings
     static char ipAddress[64] = "127.0.0.1";
     static char port[16] = "54321";
-    static bool connecting = false;
-    static bool connected = false;
-    static std::string statusMessage = "";
-    static bool statusIsError = false;
 
     // Store values for Application access
     m_NetworkIP = std::string(ipAddress);
     m_NetworkPort = std::atoi(port);
 
-    // Create a centered panel
-    ImVec2 panelSize = {500, 400};
+    // Create a smaller centered panel to match host menu
+    ImVec2 panelSize = {380, 400};
     ImGui::SetCursorPos({(window_size.x - panelSize.x)*0.5f, (window_size.y - panelSize.y)*0.5f});
     ImGui::BeginChild("##JoinGameMenu", panelSize, true);
     
+    // Add internal padding
+    const float padding = 20.0f;
+    float contentWidth = panelSize.x - 2*padding;
+    ImGui::SetCursorPos({padding, padding});
+    ImGui::BeginChild("##JoinContent", {contentWidth, panelSize.y - 2*padding}, false);
+    
     // Title
-    ImGui::SetCursorPosY(20);
     ImGui::TextColored(ImVec4(1, 1, 0.5f, 1), "Join Network Game");
     ImGui::Separator();
     ImGui::Spacing();
     
-    // IP Address input
-    ImGui::Text("Host IP Address:");
-    ImGui::SetNextItemWidth(200);
-    ImGui::InputText("##IPAddress", ipAddress, IM_ARRAYSIZE(ipAddress));
+    // Use a table for consistent alignment
+    if (ImGui::BeginTable("##JoinInputTable", 2, ImGuiTableFlags_SizingFixedFit)) {
+        ImGui::TableSetupColumn("Label", ImGuiTableColumnFlags_WidthFixed, 120.0f);
+        ImGui::TableSetupColumn("Input", ImGuiTableColumnFlags_WidthStretch);
+        
+        // IP Address input row
+        ImGui::TableNextRow();
+        ImGui::TableNextColumn();
+        ImGui::AlignTextToFramePadding();
+        ImGui::Text("Host IP Address:");
+        ImGui::TableNextColumn();
+        ImGui::SetNextItemWidth(-1); // Use full available column width
+        ImGui::InputText("##IPAddress", ipAddress, IM_ARRAYSIZE(ipAddress));
+        
+        // Port input row
+        ImGui::TableNextRow();
+        ImGui::TableNextColumn();
+        ImGui::AlignTextToFramePadding();
+        ImGui::Text("Port:");
+        ImGui::TableNextColumn();
+        ImGui::SetNextItemWidth(-1); // Use full available column width
+        ImGui::InputText("##Port", port, IM_ARRAYSIZE(port), ImGuiInputTextFlags_CharsDecimal);
+        
+        ImGui::EndTable();
+    }
     
     ImGui::Spacing();
     
-    // Port input
-    ImGui::Text("Port:");
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(100);
-    ImGui::InputText("##Port", port, IM_ARRAYSIZE(port), ImGuiInputTextFlags_CharsDecimal);
-    
-    ImGui::Spacing();
-    
-    // Connect/Disconnect button
-    if (!connected && !connecting) {
-        if (ImGui::Button("Connect", {150, 40})) {
+    // Connect/Disconnect button - spans full content width
+    if (!m_NetworkConnected) {
+        if (ImGui::Button("Connect", {contentWidth, 40})) {
             requestedAction = UIAction::ConnectToServer;
-            connecting = true;
-            statusMessage = "Connecting...";
-            statusIsError = false;
         }
-    } else if (connecting) {
-        ImGui::BeginDisabled();
-        ImGui::Button("Connecting...", {150, 40});
-        ImGui::EndDisabled();
     } else {
-        if (ImGui::Button("Disconnect", {150, 40})) {
+        if (ImGui::Button("Disconnect", {contentWidth, 40})) {
             requestedAction = UIAction::DisconnectFromServer;
-            connected = false;
-            connecting = false;
-            statusMessage = "Disconnected";
-            statusIsError = false;
         }
     }
     
@@ -683,45 +924,69 @@ UIAction UIManager::DrawJoinMenu(){
     ImGui::Separator();
     ImGui::Spacing();
     
-    // Status display
+    // Calculate available height for status area (leave more space for buttons at bottom)
+    float contentHeight = panelSize.y - 2*padding;
+    float buttonAreaHeight = 60.0f; // Increased from 50px for more breathing room
+    float currentY = ImGui::GetCursorPosY();
+    float availableStatusHeight = contentHeight - currentY - buttonAreaHeight;
+    
+    // Status display with constrained height - only show scrollbar when needed
     ImGui::Text("Status:");
-    if (!statusMessage.empty()) {
-        ImVec4 color = statusIsError ? ImVec4(1, 0.4f, 0.4f, 1) : ImVec4(0.4f, 1, 0.4f, 1);
-        ImGui::TextColored(color, "%s", statusMessage.c_str());
+    ImGui::BeginChild("##StatusArea", {contentWidth, availableStatusHeight}, false, ImGuiWindowFlags_None);
+    
+    // Add top padding
+    ImGui::Dummy(ImVec2(0.0f, 8.0f));
+    
+    // Client connection status display - use the same approach as host menu
+    if (!m_NetworkConnected) {
+        // Check if we have a connecting status message (but not "Connected")
+        if (!m_NetworkStatusMessage.empty() && !m_NetworkStatusIsError && 
+            (m_NetworkStatusMessage.find("Connecting") != std::string::npos && 
+             m_NetworkStatusMessage.find("Connected") == std::string::npos)) {
+            ImGui::TextColored(ImVec4(1, 1, 0, 1), "Connecting...");
+        } else {
+            ImGui::TextColored(ImVec4(1, 0.4f, 0.4f, 1), "Disconnected");
+        }
+    } else {
+        // Connected - show green status with IP
+        if (m_NetworkManager && !m_NetworkManager->isServer()) {
+            ImGui::TextColored(ImVec4(0.4f, 1, 0.4f, 1), "Connected to %s", ipAddress);
+        } else {
+            ImGui::TextColored(ImVec4(0.4f, 1, 0.4f, 1), "Connected");
+        }
     }
     
-    // Show network status from Application
-    if (!m_NetworkStatusMessage.empty()) {
-        ImVec4 color = m_NetworkStatusIsError ? ImVec4(1, 0.4f, 0.4f, 1) : ImVec4(0.4f, 1, 0.4f, 1);
+    // Show additional network status from Application if there are errors
+    if (!m_NetworkStatusMessage.empty() && m_NetworkStatusIsError) {
+        ImVec4 color = ImVec4(1, 0.4f, 0.4f, 1);
         ImGui::TextColored(color, "%s", m_NetworkStatusMessage.c_str());
     }
     
-    if (m_NetworkConnected) {
-        ImGui::Spacing();
-        ImGui::Text("Connected to %s:%s", ipAddress, port);
-        ImGui::Text("Waiting for host to start the game...");
-    }
     
-    // Buttons at bottom
-    ImGui::SetCursorPos({20, panelSize.y - 50});
+    // Add bottom padding
+    ImGui::Dummy(ImVec2(0.0f, 8.0f));
+    
+    ImGui::EndChild(); // End status area
+    
+    // Buttons at bottom - position manually with padding
+    ImGui::SetCursorPos({0, contentHeight - 30});
     if (ImGui::Button("Back", {120, 30})) {
-        if (connected || connecting) {
-            requestedAction = UIAction::DisconnectFromServer;
-        }
-        if (requestedAction == UIAction::None) {
-            requestedAction = UIAction::Back;
-        }
+        // Always send Back action - let Application handle client cleanup
+        requestedAction = UIAction::Back;
     }
     
-    // Ready button (only when connected)
-    ImGui::SameLine(panelSize.x - 140);
+    // Start game button positioned at the rightmost edge
+    ImGui::SameLine();
+    float startButtonWidth = 120.0f;
+    ImGui::SetCursorPosX(contentWidth - startButtonWidth);
     ImGui::BeginDisabled(!m_NetworkConnected);
-    if (ImGui::Button("Start Game", {120, 30})) {
+    if (ImGui::Button("Start Game", {startButtonWidth, 30})) {
         requestedAction = UIAction::StartNetworkGame;
     }
     ImGui::EndDisabled();
     
-    ImGui::EndChild();
+    ImGui::EndChild(); // End content child
+    ImGui::EndChild(); // End panel child
     
     return requestedAction;
 }
@@ -730,125 +995,190 @@ UIAction UIManager::DrawPlayAgainstEngineMenu() {
     UIAction requestedAction = UIAction::None;
     
     // Static variables to store the user's selections
-    
     static int engineDifficulty = 3;  // Default to middle difficulty (1-5)
     static int selectedColor = 0;     // 0 = White, 1 = Black, 2 = Random
     
-    // Create a centered panel with adequate size
-    ImVec2 panelSize = {400, 400};
+    // Create a centered panel with adequate size - increased width and height
+    ImVec2 panelSize = {550, 450}; // Increased from {400, 400}
     ImGui::SetCursorPos({(window_size.x - panelSize.x)*0.5f, (window_size.y - panelSize.y)*0.5f});
     ImGui::BeginChild("##PlayOptionsMenu", panelSize, true);
     
+    // Add internal padding
+    const float padding = 20.0f;
+    ImGui::SetCursorPos({padding, padding});
+    ImGui::BeginChild("##BotGameContent", {panelSize.x - 2*padding, panelSize.y - 2*padding}, false);
+    
     // Title
-    //ImGui::SeparatorText("Play Options");
-    ImGui::Spacing();
-    
-    // Color selection
-    ImGui::Text("Select your color:");
-    ImGui::Indent(20);
-    
-    ImGui::RadioButton("White", &selectedColor, 0);
-    ImGui::SameLine(150);
-    ImGui::RadioButton("Black", &selectedColor, 1);
-    ImGui::SameLine(300);
-    ImGui::RadioButton("Random", &selectedColor, 2);
-    
-    ImGui::Unindent(20);
-    ImGui::Spacing();
+    ImGui::TextColored(ImVec4(1, 1, 0.5f, 1), "Play Against Bot");
     ImGui::Separator();
     ImGui::Spacing();
     
-    // Engine opponent option
-    
-    
-    // Engine difficulty slider (only shown if playing against engine)
-    
+    // Color selection - evenly distributed across full width
+    ImGui::Text("Select your color:");
     ImGui::Spacing();
-    ImGui::Text("Engine depth:");
-    ImGui::SliderInt("##EngineDifficulty", &engineDifficulty, 1, 5, "%d");
     
-    // Show difficulty level description
-    ImGui::SameLine();
-    ImGui::TextDisabled("(?)");
-    if (ImGui::IsItemHovered()) {
-        ImGui::BeginTooltip();
-        ImGui::Text("1: Beginner");
-        ImGui::Text("3: Intermediate");
-        ImGui::Text("5: Advanced");
-        ImGui::EndTooltip();
+    // Calculate available width for radio buttons
+    float availableWidth = panelSize.x - 2*padding;
+    
+    // Use a table to evenly distribute the radio buttons with proper alignment
+    if (ImGui::BeginTable("##ColorSelection", 3, ImGuiTableFlags_SizingStretchSame | ImGuiTableFlags_NoClip)) {
+        ImGui::TableNextRow();
+        
+        // White (left aligned)
+        ImGui::TableNextColumn();
+        ImGui::RadioButton("White", &selectedColor, 0);
+        
+        // Black (center aligned)
+        ImGui::TableNextColumn();
+        float blackTextWidth = ImGui::CalcTextSize("Black").x + ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x;
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (ImGui::GetContentRegionAvail().x - blackTextWidth) * 0.5f);
+        ImGui::RadioButton("Black", &selectedColor, 1);
+        
+        // Random (right aligned)
+        ImGui::TableNextColumn();
+        float randomTextWidth = ImGui::CalcTextSize("Random").x + ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x;
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - randomTextWidth);
+        ImGui::RadioButton("Random", &selectedColor, 2);
+        
+        ImGui::EndTable();
     }
     
+    ImGui::Spacing();
+    ImGui::Separator();
+    ImGui::Spacing();
+    
+    // Engine difficulty slider - full width of the panel
+    ImGui::Text("Engine depth:");
+    float sliderWidth = panelSize.x - 2*padding; // Full width minus padding
+    ImGui::SetNextItemWidth(sliderWidth);
+    ImGui::SliderInt("##EngineDifficulty", &engineDifficulty, 1, 5, "%d");
+    
+    // Show difficulty level descriptions evenly distributed across full width
+    if (ImGui::BeginTable("##DifficultyLabels", 5, ImGuiTableFlags_SizingStretchSame | ImGuiTableFlags_NoClip)) {
+        ImGui::TableNextRow();
+        
+        // Level 1: Beginner (left aligned)
+        ImGui::TableNextColumn();
+        ImGui::TextDisabled("1: Beginner");
+        
+        // Level 2 (left-center aligned)
+        ImGui::TableNextColumn();
+        const char* level2Text = "2: Easy";
+        float level2Width = ImGui::CalcTextSize(level2Text).x;
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (ImGui::GetContentRegionAvail().x - level2Width) * 0.5f);
+        ImGui::TextDisabled(level2Text);
+        
+        // Level 3: Intermediate (center aligned)
+        ImGui::TableNextColumn();
+        const char* intermediateText = "3: Intermediate";
+        float intermediateWidth = ImGui::CalcTextSize(intermediateText).x;
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (ImGui::GetContentRegionAvail().x - intermediateWidth) * 0.5f);
+        ImGui::TextDisabled(intermediateText);
+        
+        // Level 4 (right-center aligned)
+        ImGui::TableNextColumn();
+        const char* level4Text = "4: Hard";
+        float level4Width = ImGui::CalcTextSize(level4Text).x;
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (ImGui::GetContentRegionAvail().x - level4Width) * 0.5f);
+        ImGui::TextDisabled(level4Text);
+        
+        // Level 5: Advanced (right aligned)
+        ImGui::TableNextColumn();
+        const char* advancedText = "5: Advanced";
+        float advancedWidth = ImGui::CalcTextSize(advancedText).x;
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - advancedWidth);
+        ImGui::TextDisabled(advancedText);
+        
+        ImGui::EndTable();
+    }
     
     ImGui::Spacing();
     ImGui::Separator();
     ImGui::Spacing();
     
-    // Additional time control options could be added here
-    // ImGui::Text("Time control:");
-    // static int timeControl = 0;
-    // ImGui::Combo("##TimeControl", &timeControl, "Blitz\0Rapid\0Classical\0\0");
-    
-    // Buttons at bottom
-    ImGui::Spacing();
-    ImGui::SetCursorPos({20, panelSize.y - 50});
+    // Buttons at bottom - position manually with proper spacing
+    float contentHeight = panelSize.y - 2*padding;
+    ImGui::SetCursorPos({0, contentHeight - 30});
     
     if (ImGui::Button("Back", {120, 30})) {
         requestedAction = UIAction::Back;
     }
     
-    ImGui::SameLine(panelSize.x - 140);
-    if (ImGui::Button("Start Game", {120, 30})) {
-        // Here you could store the selected options before starting the game
-        // m_GameSettings.playAgainstEngine = playAgainstEngine;
+    // Proper spacing for Start Game button - use content region instead of panel size
+    ImGui::SameLine();
+    availableWidth = ImGui::GetContentRegionAvail().x;
+    float startGameButtonWidth = 120.0f;
+    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + availableWidth - startGameButtonWidth);
+    if (ImGui::Button("Start Game", {startGameButtonWidth, 30})) {
         m_GameStateManager->Reset();
         Colour botColour = (selectedColor == 0) ? Colour::Black : Colour::White; //NEED RANDOMIZE
         m_GameStateManager->SetBotColour(botColour);
         m_GameStateManager->SetBotDepth(engineDifficulty);
-        m_lockRotate = false;
+        m_lockRotate = true;
         m_rotate = (selectedColor == 1); // Rotate the board if the player is black
         m_GameStateManager->SetPlayAgainstEngine(true);
+        m_GameStateManager->SetGameStarted(true); // FIX: Enable game logic to run
         requestedAction = UIAction::StartGame;
     }
     
-    ImGui::EndChild();
+    ImGui::EndChild(); // End content child
+    ImGui::EndChild(); // End panel child
     
     return requestedAction;
 }
 UIAction UIManager::DrawQuizzesMenu() {
-    // Placeholder for Quizzes Menu drawing
     ImVec2 window_size = ImGui::GetWindowSize();
     UIAction requestedAction = UIAction::None;
 
-    ImGui::SetCursorPos({(window_size.x - 200)*0.5f, (window_size.y - 300)*0.5f});
-    ImGui::BeginChild("##QuizzesMenu", {200, 300}, true);
-    ImGui::Text("Quizzes Menu");
-    ImGui::Separator();
-    // Add your quizzes controls here (e.g., quiz selection)
+    // Clean centered layout without panels
+    const char* sub_menu_title = "Quizzes";
+    ImVec2 title_size = ImGui::CalcTextSize(sub_menu_title);
+    SetCursorForCenteredElement(title_size.x, window_size);
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 100.0f);
+    ImGui::TextUnformatted(sub_menu_title);
 
-    if (ImGui::Button("Start Quiz")) requestedAction = UIAction::None; // Example action
-    ImGui::SameLine();
-    if (ImGui::Button("Back")) requestedAction = UIAction::Back;
+    ImGui::Spacing(); ImGui::Spacing(); ImGui::Spacing();
 
-    ImGui::EndChild();
+    // Add your quizzes controls here
+    float button_width = 200.0f;
+    float button_height = 45.0f;
+    float button_spacing_y = 15.0f;
+
+    SetCursorForCenteredElement(button_width, window_size);
+    if (ImGui::Button("Start Quiz", ImVec2(button_width, button_height))) requestedAction = UIAction::None;
+    ImGui::Dummy(ImVec2(1.0f, button_spacing_y * 2.0f));
+
+    // Back button
+    SetCursorForCenteredElement(button_width * 0.9f, window_size);
+    if (ImGui::Button("Back", ImVec2(button_width * 0.9f, button_height))) requestedAction = UIAction::Back;
 
     return requestedAction;
 }
 UIAction UIManager::DrawAnalyzeGamesMenu() {
-    // Placeholder for Analyze Games Menu drawing
     ImVec2 window_size = ImGui::GetWindowSize();
     UIAction requestedAction = UIAction::None;
 
-    ImGui::SetCursorPos({(window_size.x - 200)*0.5f, (window_size.y - 300)*0.5f});
-    ImGui::BeginChild("##AnalyzeGamesMenu", {200, 300}, true);
-    ImGui::Text("Analyze Games Menu");
-    ImGui::Separator();
-    // Add your analyze games controls here (e.g., game selection)
+    // Clean centered layout without panels
+    const char* sub_menu_title = "Analyze Games";
+    ImVec2 title_size = ImGui::CalcTextSize(sub_menu_title);
+    SetCursorForCenteredElement(title_size.x, window_size);
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 100.0f);
+    ImGui::TextUnformatted(sub_menu_title);
 
-    if (ImGui::Button("Start Analysis")) requestedAction = UIAction::None; // Example action
-    ImGui::SameLine();
-    if (ImGui::Button("Back")) requestedAction = UIAction::Back;
+    ImGui::Spacing(); ImGui::Spacing(); ImGui::Spacing();
 
-    ImGui::EndChild();
+    // Add your analyze games controls here
+    float button_width = 200.0f;
+    float button_height = 45.0f;
+    float button_spacing_y = 15.0f;
+
+    SetCursorForCenteredElement(button_width, window_size);
+    if (ImGui::Button("Start Analysis", ImVec2(button_width, button_height))) requestedAction = UIAction::None;
+    ImGui::Dummy(ImVec2(1.0f, button_spacing_y * 2.0f));
+
+    // Back button
+    SetCursorForCenteredElement(button_width * 0.9f, window_size);
+    if (ImGui::Button("Back", ImVec2(button_width * 0.9f, button_height))) requestedAction = UIAction::Back;
 
     return requestedAction;
 }

@@ -3,69 +3,93 @@
 #include "../Application.h"
 
 void UIManager::RenderMainMenu() {
-    //Fullscreen stuff
+    // Fullscreen docking window
     const ImGuiViewport* viewport = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(viewport->WorkPos);
     ImGui::SetNextWindowSize(viewport->WorkSize);
     ImGui::SetNextWindowViewport(viewport->ID);
+    
+    // Modern window styling
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
 
-    // We are using the ImGuiWindowFlags_NoDocking flag to make the parent window not dockable into,
-    // because it would be confusing to have two docking targets within each others.
     ImGuiWindowFlags window_flags = ImGuiWindowFlags_MenuBar | ImGuiWindowFlags_NoDocking;
     window_flags |= ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize;
     window_flags |= ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNavFocus;
 
-    // When using ImGuiDockNodeFlags_PassthruCentralNode, DockSpace() will render our background
-    // and handle the pass-thru hole, so we ask Begin() to not render a background.
-    window_flags |= ImGuiWindowFlags_NoBackground;
-
-    // Important: note that we proceed even if Begin() returns false (aka window is collapsed).
-    // This is because we want to keep our DockSpace() active. If a DockSpace() is inactive,
-    // all active windows docked into it will lose their parent and become undocked.
-    // We cannot preserve the docking relationship between an active window and an inactive docking, otherwise
-    // any change of dockspace/settings would lead to windows being stuck in limbo and never being visible.
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
-    ImGui::Begin("DockSpace Demo", nullptr, window_flags);
-    ImGui::PopStyleVar();
-    ImGui::PopStyleVar(2);
-
-    // Submit the DockSpace
-    static ImGuiDockNodeFlags dockspaceFlags = ImGuiDockNodeFlags_PassthruCentralNode;
-    ImGuiID dockspaceID = ImGui::GetID("MyDockSpace");
-    ImGui::DockSpace(dockspaceID, ImVec2(0.0f, 0.0f), dockspaceFlags);
-    
-    if (ImGui::BeginMenuBar()) {
-        if (ImGui::BeginMenu("File")) {
-            ImGui::MenuItem("New");
-
-            ImGui::Separator();
-
-            if (ImGui::MenuItem("Quit")){
-                Application::Get().m_Running = false;
-            }
-                //shouldquit
-
-            ImGui::EndMenu();
-        }
-        else if (ImGui::BeginMenu("View")) {
-            if (ImGui::MenuItem("Colours")) { s_ShowSettingsWindow = true; }
-            if (ImGui::MenuItem("FEN"))     { s_ShowFENWindow     = true; }
-            if (ImGui::MenuItem("Engine"))  { s_ShowEngineWindow  = true; }
-            if (ImGui::MenuItem("GameControl")) { s_ShowGameControlWindow = true;}
-            if (ImGui::MenuItem("Database")) { s_ShowDatabaseWindow = true;}
+    if (ImGui::Begin("MainMenu", nullptr, window_flags)) {
+        // Submit the DockSpace
+        static ImGuiDockNodeFlags dockspaceFlags = ImGuiDockNodeFlags_PassthruCentralNode;
+        ImGuiID dockspaceID = ImGui::GetID("ChessDockSpace");
+        ImGui::DockSpace(dockspaceID, ImVec2(0.0f, 0.0f), dockspaceFlags);
+        
+        // Modern menu bar
+        if (ImGui::BeginMenuBar()) {
+            // Apply modern styling for menu bar
+            ImGui::PushStyleColor(ImGuiCol_MenuBarBg, ImVec4(0.12f, 0.12f, 0.14f, 1.00f));
             
-            ImGui::EndMenu();
-        }
-        else if (ImGui::BeginMenu("About")) {
-            ImGui::Text("OpenGL Version: %s", Renderer::GetOpenGLVersion());
-            ImGui::EndMenu();
+            if (ImGui::BeginMenu("File")) {
+                if (ImGui::MenuItem("New Game", "Ctrl+N")) { 
+                    // Handle new game
+                }
+                ImGui::Separator();
+                if (ImGui::MenuItem("Load Game", "Ctrl+O")) {
+                    // Handle load game
+                }
+                if (ImGui::MenuItem("Save Game", "Ctrl+S")) {
+                    // Handle save game
+                }
+                ImGui::Separator();
+                if (ImGui::MenuItem("Exit", "Alt+F4")) {
+                    Application::Get().m_Running = false;
+                }
+                ImGui::EndMenu();
+            }
+            
+            if (ImGui::BeginMenu("View")) {
+                if (ImGui::MenuItem("Settings", nullptr, s_ShowSettingsWindow)) { 
+                    s_ShowSettingsWindow = !s_ShowSettingsWindow; 
+                }
+                if (ImGui::MenuItem("FEN Editor", nullptr, s_ShowFENWindow)) { 
+                    s_ShowFENWindow = !s_ShowFENWindow; 
+                }
+                if (ImGui::MenuItem("Engine Analysis", nullptr, s_ShowEngineWindow)) { 
+                    s_ShowEngineWindow = !s_ShowEngineWindow; 
+                }
+                if (ImGui::MenuItem("Game Control", nullptr, s_ShowGameControlWindow)) { 
+                    s_ShowGameControlWindow = !s_ShowGameControlWindow; 
+                }
+                if (ImGui::MenuItem("Database", nullptr, s_ShowDatabaseWindow)) { 
+                    s_ShowDatabaseWindow = !s_ShowDatabaseWindow; 
+                }
+                ImGui::EndMenu();
+            }
+            
+            if (ImGui::BeginMenu("Help")) {
+                ImGui::TextColored(ImVec4(0.7f, 0.7f, 0.7f, 1.0f), "Chess Application v1.0");
+                ImGui::Separator();
+                ImGui::Text("OpenGL Version: %s", Renderer::GetOpenGLVersion());
+                if (ImGui::MenuItem("About")) {
+                    // Show about dialog
+                }
+                ImGui::EndMenu();
+            }
+            
+            ImGui::PopStyleColor();
+            ImGui::EndMenuBar();
         }
         
-        ImGui::EndMenuBar();
+        // Render the settings panels if they are shown
+        if (s_ShowSettingsWindow) RenderSettingsPanel(&s_ShowSettingsWindow);
+        if (s_ShowFENWindow) RenderFENPanel(&s_ShowFENWindow);
+        if (s_ShowEngineWindow) RenderEnginePanel(&s_ShowEngineWindow);
+        if (s_ShowGameControlWindow) RenderGameControlPanel(&s_ShowGameControlWindow);
+        if (s_ShowDatabaseWindow) RenderDatabasePanel(&s_ShowDatabaseWindow);
     }
+    
     ImGui::End();
+    ImGui::PopStyleVar(3);
 }
 
 void UIManager::RenderGameOverDialog() {
