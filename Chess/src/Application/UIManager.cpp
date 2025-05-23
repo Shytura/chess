@@ -101,30 +101,96 @@ void UIManager::Init() {
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
     
     // ImGui Font
-    ImFontConfig fontConfig; // Create a font configuration object
-    fontConfig.FontDataOwnedByAtlas = false; // Specify that the font data is not owned by the ImGui font atlas
-    void* font = (void*)Resources::Fonts::Roboto::ROBOTO_REGULAR; // Get a pointer to the Roboto Regular font data
-    int32_t fontSize = sizeof(Resources::Fonts::Roboto::ROBOTO_REGULAR); // Get the size of the Roboto Regular font data
-    io.FontDefault = io.Fonts->AddFontFromMemoryTTF(font, fontSize, 20.0f, &fontConfig); // Add the font to ImGui and set it as the default font
+    ImFontConfig fontConfig;
+    fontConfig.FontDataOwnedByAtlas = false;
+    void* font = (void*)Resources::Fonts::Roboto::ROBOTO_REGULAR;
+    int32_t fontSize = sizeof(Resources::Fonts::Roboto::ROBOTO_REGULAR);
+    io.FontDefault = io.Fonts->AddFontFromMemoryTTF(font, fontSize, 18.0f, &fontConfig);
 
     // ImGui Konfigurationsdatei
     if (!std::filesystem::exists("imgui.ini")){
-        // If the settings file does not exist, load default settings from memory
         ImGui::LoadIniSettingsFromMemory(Resources::DEFAULT_IMGUI_INI);
     }
       
-
-    // ImGui Style
+    // Modern Clean Style
     ImGui::StyleColorsDark();
     ImGuiStyle& style = ImGui::GetStyle();
-    style.WindowMenuButtonPosition = ImGuiDir_None; // Remove the menu button from the window title bar
-    style.GrabRounding = 4.0f; // Set the rounding radius for grab corners
-    style.WindowRounding = 4.0f; // Set the rounding radius for window corners
-    style.FrameRounding = 4.0f; // Set the rounding radius for frame corners
-    style.WindowBorderSize = 0.0f; // Set the border size for windows to 0 (no border)
-    style.PopupBorderSize = 0.0f; // Set the border size for popups to 0 (no border)
-    style.ChildBorderSize = 0.0f; // Set the border size for child windows to 0 (no border)
-    style.WindowMinSize = { 200.0f, 200.0f }; // Set the minimum size for windows
+    
+    // Window styling
+    style.WindowMenuButtonPosition = ImGuiDir_None;
+    style.WindowRounding = 12.0f;
+    style.WindowBorderSize = 0.0f;
+    style.WindowPadding = ImVec2(20.0f, 20.0f);
+    style.WindowMinSize = ImVec2(300.0f, 200.0f);
+    
+    // Frame styling
+    style.FrameRounding = 8.0f;
+    style.FrameBorderSize = 0.0f;
+    style.FramePadding = ImVec2(12.0f, 8.0f);
+    
+    // Item styling
+    style.ItemSpacing = ImVec2(12.0f, 8.0f);
+    style.ItemInnerSpacing = ImVec2(8.0f, 6.0f);
+    style.IndentSpacing = 25.0f;
+    
+    // Button styling
+    style.GrabRounding = 6.0f;
+    style.GrabMinSize = 12.0f;
+    
+    // Popup styling
+    style.PopupRounding = 10.0f;
+    style.PopupBorderSize = 0.0f;
+    
+    // Child window styling
+    style.ChildRounding = 8.0f;
+    style.ChildBorderSize = 0.0f;
+    
+    // Scrollbar styling
+    style.ScrollbarRounding = 8.0f;
+    style.ScrollbarSize = 14.0f;
+    
+    // Tab styling
+    style.TabRounding = 6.0f;
+    
+    // Modern color scheme
+    ImVec4* colors = style.Colors;
+    
+    // Background colors
+    colors[ImGuiCol_WindowBg] = ImVec4(0.08f, 0.08f, 0.10f, 1.00f);
+    colors[ImGuiCol_ChildBg] = ImVec4(0.10f, 0.10f, 0.12f, 1.00f);
+    colors[ImGuiCol_PopupBg] = ImVec4(0.08f, 0.08f, 0.10f, 0.95f);
+    colors[ImGuiCol_FrameBg] = ImVec4(0.16f, 0.16f, 0.18f, 1.00f);
+    colors[ImGuiCol_FrameBgHovered] = ImVec4(0.20f, 0.20f, 0.22f, 1.00f);
+    colors[ImGuiCol_FrameBgActive] = ImVec4(0.24f, 0.24f, 0.26f, 1.00f);
+    
+    // Text colors
+    colors[ImGuiCol_Text] = ImVec4(0.95f, 0.95f, 0.95f, 1.00f);
+    colors[ImGuiCol_TextDisabled] = ImVec4(0.50f, 0.50f, 0.50f, 1.00f);
+    
+    // Button colors - Modern blue accent
+    colors[ImGuiCol_Button] = ImVec4(0.20f, 0.25f, 0.35f, 1.00f);
+    colors[ImGuiCol_ButtonHovered] = ImVec4(0.25f, 0.35f, 0.50f, 1.00f);
+    colors[ImGuiCol_ButtonActive] = ImVec4(0.30f, 0.45f, 0.65f, 1.00f);
+    
+    // Header colors
+    colors[ImGuiCol_Header] = ImVec4(0.20f, 0.25f, 0.35f, 0.80f);
+    colors[ImGuiCol_HeaderHovered] = ImVec4(0.25f, 0.35f, 0.50f, 0.80f);
+    colors[ImGuiCol_HeaderActive] = ImVec4(0.30f, 0.45f, 0.65f, 1.00f);
+    
+    // Separator
+    colors[ImGuiCol_Separator] = ImVec4(0.25f, 0.25f, 0.27f, 1.00f);
+    colors[ImGuiCol_SeparatorHovered] = ImVec4(0.35f, 0.40f, 0.50f, 1.00f);
+    colors[ImGuiCol_SeparatorActive] = ImVec4(0.45f, 0.55f, 0.70f, 1.00f);
+    
+    // Check mark
+    colors[ImGuiCol_CheckMark] = ImVec4(0.45f, 0.70f, 0.95f, 1.00f);
+    
+    // Slider colors
+    colors[ImGuiCol_SliderGrab] = ImVec4(0.45f, 0.70f, 0.95f, 1.00f);
+    colors[ImGuiCol_SliderGrabActive] = ImVec4(0.50f, 0.75f, 1.00f, 1.00f);
+    
+    // Navigation
+    colors[ImGuiCol_NavHighlight] = ImVec4(0.45f, 0.70f, 0.95f, 1.00f);
     
     // Platform/Renderer backends
     ImGui_ImplGlfw_InitForOpenGL(m_WindowManager->GetGLFWWindow(), true);
@@ -147,7 +213,7 @@ void UIManager::Init() {
     m_DarkSquareColour = HexToColour(0x532A00FF); // Set the color for dark squares on the chessboard
     m_LightSquareColour = HexToColour(0xFFB160FF); // Set the color for light squares on the chessboard
     m_LegalMoveColour = { 1.0f, 0.0f, 1.0f, 0.5f }; // Set the color for legal move indicators
-    m_BackgroundColour = { 0.2f, 0.2f, 0.2f, 1.0f }; // Set the background color for the application
+    m_BackgroundColour = { 0.06f, 0.06f, 0.08f, 1.0f }; // Darker, more modern background
     m_KingCheckColour = { 1.0f, 0.0f, 0.0f, 0.5f }; // Set the check color to red
 
     s_ShowSettingsWindow = false; // Boolean flag to show/hide the settings window
@@ -964,7 +1030,7 @@ void UIManager::EngineUpdate(const Engine::BestContinuation& c){
 }
 
 void UIManager::OnSuccessfulMove() {
-    if(!m_lockRotate) m_rotate != m_rotate;
+    if(!m_lockRotate) m_rotate = !m_rotate;
 }
 
 
