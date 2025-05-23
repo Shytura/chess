@@ -84,6 +84,9 @@ bool GameStateManager::PerformMove(Square destination, PieceType promotion, Squa
             
             if (start == INVALID_SQUARE) start = m_selectedPiece; // Use the selected piece as the default start square
 
+            // Store the move for network transmission
+            m_lastMove = Move(start, destination, promotion);
+            
             AlgebraicMove moveResult = m_Board.Move({ start, destination, promotion }); // move piece
             m_mate = (moveResult.Flags >> 7) & 1; //extracts bit that tells if move made a checkmate
             m_staleMate = (moveResult.Flags >> 8) & 1; //extracts bit that thells if move made a stalemate
@@ -244,4 +247,42 @@ void GameStateManager::Reset(){
 
     m_ClockManager.Reset();
     
+}
+
+void GameStateManager::ApplyNetworkMove(Square start, Square destination, PieceType promotion) {
+    // This method applies a move received from the network
+    if (start == INVALID_SQUARE || destination == INVALID_SQUARE) {
+        return;
+    }
+    
+    // Store the move for potential use later
+    m_lastMove = Move(start, destination, promotion);
+    
+    // Perform the move directly without checking for selection
+    AlgebraicMove moveResult = m_Board.Move({ start, destination, promotion });
+    
+    // Update game state
+    m_mate = (moveResult.Flags >> 7) & 1; // Check for checkmate
+    m_staleMate = (moveResult.Flags >> 8) & 1; // Check for stalemate
+    m_BoardFEN = m_Board.ToFEN();
+    
+    // Update move history
+    if (m_BoardFENprev.size() != m_BoardFENidx) {
+        m_BoardFENprev.resize(m_BoardFENidx + 1);
+    }
+    m_BoardFENprev.push_back(m_BoardFEN);
+    m_BoardFENidx++;
+    
+    // Start/update the game clock
+    m_gameStarted = true;
+    m_ClockManager.Start();
+    m_ClockManager.SwitchPlayer();
+    
+    // Update the engine if available
+    if (m_Engine) {
+        m_Engine->SetPosition(m_BoardFEN, m_botDepth);
+    }
+    
+    // Clear any selections
+    CancelSelection();
 }

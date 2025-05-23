@@ -68,6 +68,99 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
     m_UI = std::make_unique<UIManager>(m_WindowManager.get(), m_GameState.get(), m_Engine.get());
     m_UI->Init();
 
+    // Initialize NetworkManager
+    m_NetworkManager = std::make_unique<NetworkManager>();
+    if (!NetworkManager::initializeENet()) {
+        std::cerr << "Failed to initialize ENet for networking\n";
+        m_NetworkManager = nullptr;
+    } else {
+        // Set up network callbacks
+        if (m_NetworkManager) {
+            m_NetworkManager->onMoveReceived = [this](const std::string& moveStr) {
+                std::cout << "Received move from opponent: " << moveStr << std::endl;
+                
+                // Parse the move string (format like "e2e4" or "e7e8q" for promotion)
+                if (moveStr.length() < 4) {
+                    std::cerr << "Invalid move format received: " << moveStr << std::endl;
+                    return;
+                }
+                
+                // Extract start and destination squares
+                Square start = SquareFromAlgebraic(moveStr.substr(0, 2));
+                Square destination = SquareFromAlgebraic(moveStr.substr(2, 2));
+                
+                // Check for promotion
+                PieceType promotion = Queen; // Default promotion piece
+                if (moveStr.length() > 4) {
+                    char promChar = moveStr[4];
+                    switch(promChar) {
+                        case 'q': promotion = Queen; break;
+                        case 'r': promotion = Rook; break;
+                        case 'b': promotion = Bishop; break;
+                        case 'n': promotion = Knight; break;
+                        default: promotion = Queen; break;
+                    }
+                }
+                
+                // Apply the move to the game state
+                if (start != INVALID_SQUARE && destination != INVALID_SQUARE) {
+                    m_GameState->ApplyNetworkMove(start, destination, promotion);
+                } else {
+                    std::cerr << "Invalid squares in move: " << moveStr << std::endl;
+                }
+            };
+            
+            m_NetworkManager->onStatusUpdate = [this](const std::string& message, bool isError) {
+                std::cout << "Network status: " << message << std::endl;
+                // Update UI status
+                if (m_UI) {
+                    m_UI->UpdateNetworkStatus(message, isError);
+                }
+            };
+            
+            m_NetworkManager->onConnected = [this]() {
+                std::cout << "Network connected!" << std::endl;
+                // Update UI connection state
+                if (m_UI) {
+                    m_UI->SetNetworkConnected(true);
+                    m_UI->UpdateNetworkStatus("Connected successfully", false);
+                }
+            };
+            
+            m_NetworkManager->onDisconnected = [this]() {
+                std::cout << "Network disconnected!" << std::endl;
+                // Update UI connection state
+                if (m_UI) {
+                    m_UI->SetNetworkConnected(false);
+                    m_UI->UpdateNetworkStatus("Disconnected", false);
+                }
+            };
+            
+            // Add callback for when opponent starts game
+            m_NetworkManager->onGameStartReceived = [this]() {
+                std::cout << "Game start signal received!" << std::endl;
+                // The other player clicked "Start Game", so we should also start
+                if (m_AppState == AppState::HostScreen || m_AppState == AppState::JoinScreen) {
+                    m_GameState->Reset();
+                    
+                    // Set player colors - host is white, client is black (temporary solution)
+                    m_GameState->SetPlayAgainstEngine(false);
+                    
+                    // Set board rotation based on player role
+                    if (m_NetworkManager->isServer()) {
+                        // Host plays as white (no board rotation)
+                        m_UI->SetBoardRotation(false);
+                    } else {
+                        // Client plays as black (board rotated)
+                        m_UI->SetBoardRotation(true);
+                    }
+                    
+                    m_AppState = AppState::InGame;
+                }
+            };
+        }
+    }
+
     m_AppState  = AppState::MainMenu;
 
     
@@ -92,6 +185,10 @@ void Application::Run() {
     
     while (m_Running && !m_WindowManager->ShouldClose()) {
         
+        // Update network manager every frame
+        if (m_NetworkManager) {
+            m_NetworkManager->update();
+        }
         
         UIAction requestedAction = m_UI->Draw(m_AppState);
         HandleUIAction(requestedAction);
@@ -99,12 +196,6 @@ void Application::Run() {
         if(m_AppState == AppState::InGame) m_GameState->Update();
         else if(m_AppState == AppState::GameOverScreen);
         else if (m_AppState == AppState::Exiting) m_Running = false;
-        else if (m_AppState == AppState::HostScreen){
-
-        }
-        else if (m_AppState == AppState::JoinScreen){
-
-        }
 
         m_WindowManager->SwapBuffers();
         m_WindowManager->PollEvents();
@@ -180,6 +271,18 @@ void Application::OnMouseButton(int button, int action, int mods) {
     }*/
 
     if(m_AppState == AppState::InGame || m_AppState == AppState::Analyzing){
+        // In network game, check if it's this player's turn
+        if (m_NetworkManager && m_NetworkManager->isConnected()) {
+            Colour currentTurn = m_GameState->GetBoard().GetPlayerTurn();
+            bool isMyTurn = (m_NetworkManager->isServer() && currentTurn == Colour::White) || 
+                            (!m_NetworkManager->isServer() && currentTurn == Colour::Black);
+            
+            if (!isMyTurn) {
+                // Not this player's turn in network game
+                return;
+            }
+        }
+        
         if (button == GLFW_MOUSE_BUTTON_LEFT) {
             bool boardRotated = m_UI->IsBoardRotated();
             if (action == GLFW_PRESS) {
@@ -187,6 +290,14 @@ void Application::OnMouseButton(int button, int action, int mods) {
             } else if (action == GLFW_RELEASE) {
                 bool movePerformed = m_GameState->LeftMouseUp(m_BoardMousePosition, boardRotated);
                 if(movePerformed){
+                    // Send move over network if in a network game
+                    if (m_NetworkManager && m_NetworkManager->isConnected()) {
+                        // Get the last move from the game state and send it
+                        const Move& lastMove = m_GameState->GetLastMove();
+                        std::string moveStr = lastMove.ToString();
+                        m_NetworkManager->sendMove(moveStr);
+                    }
+                    
                     m_UI->OnSuccessfulMove();
                     if(m_GameState->IsGameOver()){
                         m_AppState = AppState::GameOverScreen;
@@ -265,15 +376,77 @@ void Application::HandleUIAction(UIAction action) {
         
         case AppState::HostScreen:
             switch(action) {
-                case UIAction::Back: m_AppState = AppState::PlayAgainstHumanNetworkScreen; break;
-                // case UIAction::StartGame: m_AppState = AppState::InGame; break;
+                case UIAction::Back: 
+                    if (m_NetworkManager && m_NetworkManager->isServer()) {
+                        m_NetworkManager->disconnect();
+                    }
+                    m_AppState = AppState::PlayAgainstHumanNetworkScreen; 
+                    break;
+                case UIAction::StartServer:
+                    if (m_NetworkManager) {
+                        int port = m_UI->m_NetworkPort; // Get port from UI
+                        m_NetworkManager->startServer(port);
+                    }
+                    break;
+                case UIAction::StopServer:
+                    if (m_NetworkManager) {
+                        m_NetworkManager->disconnect();
+                    }
+                    break;
+                case UIAction::StartNetworkGame:
+                    if (m_NetworkManager && m_NetworkManager->isConnected()) {
+                        // Send game start signal to client
+                        m_NetworkManager->sendGameStart();
+                        
+                        // Set up the game
+                        m_GameState->Reset();
+                        m_GameState->SetPlayAgainstEngine(false);
+                        
+                        // Set board rotation - host plays as white
+                        m_UI->SetBoardRotation(false);
+                        
+                        m_AppState = AppState::InGame;
+                    }
+                    break;
                 default: break;
             }
             break;
         case AppState::JoinScreen:
             switch(action) {
-                case UIAction::Back: m_AppState = AppState::PlayAgainstHumanNetworkScreen; break;
-                // case UIAction::StartGame: m_AppState = AppState::InGame; break;
+                case UIAction::Back: 
+                    if (m_NetworkManager && m_NetworkManager->isConnected()) {
+                        m_NetworkManager->disconnect();
+                    }
+                    m_AppState = AppState::PlayAgainstHumanNetworkScreen; 
+                    break;
+                case UIAction::ConnectToServer:
+                    if (m_NetworkManager) {
+                        std::string ip = m_UI->m_NetworkIP;     // Get IP from UI
+                        int port = m_UI->m_NetworkPort;         // Get port from UI
+                        m_NetworkManager->connectToServer(ip, port);
+                    }
+                    break;
+                case UIAction::DisconnectFromServer:
+                    if (m_NetworkManager) {
+                        m_NetworkManager->disconnect();
+                    }
+                    break;
+                case UIAction::StartNetworkGame:
+                    // Both host and client can start the game when ready
+                    if (m_NetworkManager && m_NetworkManager->isConnected()) {
+                        // Send game start signal to host
+                        m_NetworkManager->sendGameStart();
+                        
+                        // Set up the game
+                        m_GameState->Reset();
+                        m_GameState->SetPlayAgainstEngine(false);
+                        
+                        // Set board rotation - client plays as black
+                        m_UI->SetBoardRotation(true);
+                        
+                        m_AppState = AppState::InGame;
+                    }
+                    break;
                 default: break;
             }
             break;

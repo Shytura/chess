@@ -72,5 +72,10 @@ enum class UIAction
     HostGame,
     JoinGame,
 
-    
+    // Networking actions
+    StartServer,
+    StopServer,
+    ConnectToServer,
+    DisconnectFromServer,
+    StartNetworkGame,
 };

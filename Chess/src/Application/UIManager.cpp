@@ -514,58 +514,216 @@ UIAction UIManager::DrawPlayAgainstHumanNetworkMenu(){
 UIAction UIManager::DrawHostMenu(){
     ImVec2 window_size = ImGui::GetWindowSize();
     UIAction requestedAction = UIAction::None;
-
-    // --- Optional: Title for the Sub-Menu ---
-    const char* sub_menu_title = "Host Game";
-    ImVec2 title_size = ImGui::CalcTextSize(sub_menu_title);
-    SetCursorForCenteredElement(title_size.x, window_size);
-    // Position title a bit lower from the top
-    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 100.0f); // Adjust vertical position
-    ImGui::TextUnformatted(sub_menu_title);
-
-    ImGui::Spacing(); ImGui::Spacing(); ImGui::Spacing(); // Add space after title
-
-    // --- Buttons (Centered Horizontally) ---
-    float button_width = 250.0f;
-    float button_height = 60.0f;
-    float button_spacing_y = 15.0f;
-
-   
-   
-
-    SetCursorForCenteredElement(button_width * 0.75f, window_size); // Back button might be smaller
-    if (ImGui::Button("Back", ImVec2(button_width * 0.75f, button_height * 0.75f))) requestedAction = UIAction::Back; // Report the action
     
+    // Static variables to store network settings
+    static char port[16] = "54321";
+    static bool serverStarted = false;
+    static std::string statusMessage = "";
+    static bool statusIsError = false;
 
-    return requestedAction; // Return the action detected in this screen
+    // Store port value for Application access
+    m_NetworkPort = std::atoi(port);
+
+    // Create a centered panel
+    ImVec2 panelSize = {500, 400};
+    ImGui::SetCursorPos({(window_size.x - panelSize.x)*0.5f, (window_size.y - panelSize.y)*0.5f});
+    ImGui::BeginChild("##HostGameMenu", panelSize, true);
+    
+    // Title
+    ImGui::SetCursorPosY(20);
+    ImGui::TextColored(ImVec4(1, 1, 0.5f, 1), "Host Network Game");
+    ImGui::Separator();
+    ImGui::Spacing();
+    
+    // Port input
+    ImGui::Text("Port:");
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(100);
+    ImGui::InputText("##Port", port, IM_ARRAYSIZE(port), ImGuiInputTextFlags_CharsDecimal);
+    
+    ImGui::Spacing();
+    
+    // Host/Stop button
+    if (!serverStarted) {
+        if (ImGui::Button("Start Server", {150, 40})) {
+            // Signal to Application to start hosting
+            requestedAction = UIAction::StartServer;
+            serverStarted = true;
+            statusMessage = "Starting server...";
+            statusIsError = false;
+        }
+    } else {
+        if (ImGui::Button("Stop Server", {150, 40})) {
+            // Signal to Application to stop hosting
+            requestedAction = UIAction::StopServer;
+            serverStarted = false;
+            statusMessage = "Server stopped";
+            statusIsError = false;
+        }
+    }
+    
+    ImGui::Spacing();
+    ImGui::Separator();
+    ImGui::Spacing();
+    
+    // Status display
+    ImGui::Text("Status:");
+    if (!statusMessage.empty()) {
+        ImVec4 color = statusIsError ? ImVec4(1, 0.4f, 0.4f, 1) : ImVec4(0.4f, 1, 0.4f, 1);
+        ImGui::TextColored(color, "%s", statusMessage.c_str());
+    }
+    
+    // Show network status from Application
+    if (!m_NetworkStatusMessage.empty()) {
+        ImVec4 color = m_NetworkStatusIsError ? ImVec4(1, 0.4f, 0.4f, 1) : ImVec4(0.4f, 1, 0.4f, 1);
+        ImGui::TextColored(color, "%s", m_NetworkStatusMessage.c_str());
+    }
+    
+    // Connection info when server is running
+    if (serverStarted && !statusIsError) {
+        ImGui::Spacing();
+        ImGui::Text("Server running on port %s", port);
+        ImGui::Text("Waiting for client to connect...");
+        ImGui::Text("Share this information with your opponent:");
+        ImGui::Text("IP: [Your IP Address]");
+        ImGui::Text("Port: %s", port);
+    }
+    
+    // Buttons at bottom
+    ImGui::SetCursorPos({20, panelSize.y - 50});
+    if (ImGui::Button("Back", {120, 30})) {
+        if (serverStarted) {
+            requestedAction = UIAction::StopServer;
+        }
+        // Will also need to signal back action
+        if (requestedAction == UIAction::None) {
+            requestedAction = UIAction::Back;
+        }
+    }
+    
+    // Start game button (only when connected)
+    // This would be enabled when a client connects
+    ImGui::SameLine(panelSize.x - 140);
+    ImGui::BeginDisabled(!m_NetworkConnected); // Enable when client connects
+    if (ImGui::Button("Start Game", {120, 30})) {
+        requestedAction = UIAction::StartNetworkGame;
+    }
+    ImGui::EndDisabled();
+    
+    ImGui::EndChild();
+    
+    return requestedAction;
 }
+
 UIAction UIManager::DrawJoinMenu(){
     ImVec2 window_size = ImGui::GetWindowSize();
     UIAction requestedAction = UIAction::None;
-
-    // --- Optional: Title for the Sub-Menu ---
-    const char* sub_menu_title = "Join Game";
-    ImVec2 title_size = ImGui::CalcTextSize(sub_menu_title);
-    SetCursorForCenteredElement(title_size.x, window_size);
-    // Position title a bit lower from the top
-    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 100.0f); // Adjust vertical position
-    ImGui::TextUnformatted(sub_menu_title);
-
-    ImGui::Spacing(); ImGui::Spacing(); ImGui::Spacing(); // Add space after title
-
-    // --- Buttons (Centered Horizontally) ---
-    float button_width = 250.0f;
-    float button_height = 60.0f;
-    float button_spacing_y = 15.0f;
-
-   
-   
-
-    SetCursorForCenteredElement(button_width * 0.75f, window_size); // Back button might be smaller
-    if (ImGui::Button("Back", ImVec2(button_width * 0.75f, button_height * 0.75f))) requestedAction = UIAction::Back; // Report the action
     
+    // Static variables to store connection settings
+    static char ipAddress[64] = "127.0.0.1";
+    static char port[16] = "54321";
+    static bool connecting = false;
+    static bool connected = false;
+    static std::string statusMessage = "";
+    static bool statusIsError = false;
 
-    return requestedAction; // Return the action detected in this screen
+    // Store values for Application access
+    m_NetworkIP = std::string(ipAddress);
+    m_NetworkPort = std::atoi(port);
+
+    // Create a centered panel
+    ImVec2 panelSize = {500, 400};
+    ImGui::SetCursorPos({(window_size.x - panelSize.x)*0.5f, (window_size.y - panelSize.y)*0.5f});
+    ImGui::BeginChild("##JoinGameMenu", panelSize, true);
+    
+    // Title
+    ImGui::SetCursorPosY(20);
+    ImGui::TextColored(ImVec4(1, 1, 0.5f, 1), "Join Network Game");
+    ImGui::Separator();
+    ImGui::Spacing();
+    
+    // IP Address input
+    ImGui::Text("Host IP Address:");
+    ImGui::SetNextItemWidth(200);
+    ImGui::InputText("##IPAddress", ipAddress, IM_ARRAYSIZE(ipAddress));
+    
+    ImGui::Spacing();
+    
+    // Port input
+    ImGui::Text("Port:");
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(100);
+    ImGui::InputText("##Port", port, IM_ARRAYSIZE(port), ImGuiInputTextFlags_CharsDecimal);
+    
+    ImGui::Spacing();
+    
+    // Connect/Disconnect button
+    if (!connected && !connecting) {
+        if (ImGui::Button("Connect", {150, 40})) {
+            requestedAction = UIAction::ConnectToServer;
+            connecting = true;
+            statusMessage = "Connecting...";
+            statusIsError = false;
+        }
+    } else if (connecting) {
+        ImGui::BeginDisabled();
+        ImGui::Button("Connecting...", {150, 40});
+        ImGui::EndDisabled();
+    } else {
+        if (ImGui::Button("Disconnect", {150, 40})) {
+            requestedAction = UIAction::DisconnectFromServer;
+            connected = false;
+            connecting = false;
+            statusMessage = "Disconnected";
+            statusIsError = false;
+        }
+    }
+    
+    ImGui::Spacing();
+    ImGui::Separator();
+    ImGui::Spacing();
+    
+    // Status display
+    ImGui::Text("Status:");
+    if (!statusMessage.empty()) {
+        ImVec4 color = statusIsError ? ImVec4(1, 0.4f, 0.4f, 1) : ImVec4(0.4f, 1, 0.4f, 1);
+        ImGui::TextColored(color, "%s", statusMessage.c_str());
+    }
+    
+    // Show network status from Application
+    if (!m_NetworkStatusMessage.empty()) {
+        ImVec4 color = m_NetworkStatusIsError ? ImVec4(1, 0.4f, 0.4f, 1) : ImVec4(0.4f, 1, 0.4f, 1);
+        ImGui::TextColored(color, "%s", m_NetworkStatusMessage.c_str());
+    }
+    
+    if (m_NetworkConnected) {
+        ImGui::Spacing();
+        ImGui::Text("Connected to %s:%s", ipAddress, port);
+        ImGui::Text("Waiting for host to start the game...");
+    }
+    
+    // Buttons at bottom
+    ImGui::SetCursorPos({20, panelSize.y - 50});
+    if (ImGui::Button("Back", {120, 30})) {
+        if (connected || connecting) {
+            requestedAction = UIAction::DisconnectFromServer;
+        }
+        if (requestedAction == UIAction::None) {
+            requestedAction = UIAction::Back;
+        }
+    }
+    
+    // Ready button (only when connected)
+    ImGui::SameLine(panelSize.x - 140);
+    ImGui::BeginDisabled(!m_NetworkConnected);
+    if (ImGui::Button("Start Game", {120, 30})) {
+        requestedAction = UIAction::StartNetworkGame;
+    }
+    ImGui::EndDisabled();
+    
+    ImGui::EndChild();
+    
+    return requestedAction;
 }
 UIAction UIManager::DrawPlayAgainstEngineMenu() {
     ImVec2 window_size = ImGui::GetWindowSize();

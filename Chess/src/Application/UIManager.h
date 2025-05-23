@@ -22,6 +22,8 @@ public:
     void LeftMouseClick(bool down, Square boardSquare);
 
     bool IsBoardRotated() const { return m_rotate; }
+    
+    void SetBoardRotation(bool rotate) { m_rotate = rotate; }
 
     void OnSuccessfulMove();
 
@@ -34,8 +36,20 @@ public:
     void ShowGameControlPanel(bool show) { s_ShowGameControlWindow = show; }
     void ShowDatabasePanel(bool show) { s_ShowDatabaseWindow = show; }
     
+    // Network status update methods
+    void UpdateNetworkStatus(const std::string& message, bool isError) {
+        m_NetworkStatusMessage = message;
+        m_NetworkStatusIsError = isError;
+    }
     
+    void SetNetworkConnected(bool connected) {
+        m_NetworkConnected = connected;
+    }
 
+    // Public access to network settings
+    std::string m_NetworkIP = "";
+    int m_NetworkPort = 54321;
+    
 private:
     WindowManager *m_WindowManager;
     GameStateManager *m_GameStateManager;
@@ -63,6 +77,11 @@ private:
 
     Engine::BestContinuation m_BestContinuation;
     std::string m_bestContinuationAlgebraicMoves;
+
+    // Networking state variables for UI
+    bool m_NetworkConnected = false;
+    std::string m_NetworkStatusMessage = "";
+    bool m_NetworkStatusIsError = false;
 
     
     //main menu 

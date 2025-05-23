@@ -130,6 +130,33 @@ inline constexpr Square FileOf(Square s) { return s & 0b00000111; } //Column
 
 inline constexpr Square FlipPerspective(Square s, Colour c) { return s ^ (c * 0b00111000); }
 
+/**
+ * @brief Converts an algebraic notation string to a square index.
+ * 
+ * This function takes a string in algebraic notation (e.g., "e4", "a1") and converts 
+ * it to the corresponding square index. The input must be a valid 2-character 
+ * algebraic notation with the first character being a file ('a' to 'h') and the 
+ * second character being a rank ('1' to '8').
+ * 
+ * @param algebraic The algebraic notation string (e.g., "e4", "a1").
+ * @return Square The converted square index, or INVALID_SQUARE if the input is invalid.
+ */
+inline Square SquareFromAlgebraic(const std::string& algebraic) {
+    if (algebraic.length() != 2) {
+        return INVALID_SQUARE;
+    }
+    
+    char file = algebraic[0];
+    char rank = algebraic[1];
+    
+    // Validate file and rank
+    if (file < 'a' || file > 'h' || rank < '1' || rank > '8') {
+        return INVALID_SQUARE;
+    }
+    
+    return ToSquare(file, rank);
+}
+
 struct LongAlgebraicMove {
     Square SourceSquare = 0;
     Square DestinationSquare = 0;
@@ -216,3 +243,40 @@ inline std::ostream& operator<<(std::ostream& os, AlgebraicMove m) {
     os << m.ToString();
     return os;
 }
+
+// Simple Move structure used for network communication
+struct Move {
+    Square start;
+    Square destination;
+    PieceType promotion;
+    
+    Move() : start(INVALID_SQUARE), destination(INVALID_SQUARE), promotion(Queen) {}
+    
+    Move(Square s, Square d, PieceType p = Queen) 
+        : start(s), destination(d), promotion(p) {}
+    
+    std::string ToString() const {
+        std::string result;
+        
+        // Convert start square
+        result += 'a' + FileOf(start);
+        result += '1' + RankOf(start);
+        
+        // Convert destination square
+        result += 'a' + FileOf(destination);
+        result += '1' + RankOf(destination);
+        
+        // Add promotion piece if needed
+        if (promotion != Queen) {
+            switch (promotion) {
+                case Knight: result += 'n'; break;
+                case Bishop: result += 'b'; break;
+                case Rook:   result += 'r'; break;
+                case Queen:  result += 'q'; break;
+                default: break;
+            }
+        }
+        
+        return result;
+    }
+};

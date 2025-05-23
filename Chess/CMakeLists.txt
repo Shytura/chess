@@ -63,6 +63,9 @@ set(SOURCES
     "src/Graphics/VertexArray.h"
     "src/Graphics/VertexArray.cpp"
 
+    "src/Networking/NetworkManager.h"
+    "src/Networking/NetworkManager.cpp"
+
     "src/Utility/FileDialog.h"
     "src/Utility/StringParser.h"
     "src/Utility/Timer.h"
@@ -118,6 +121,9 @@ add_subdirectory(tests)
 
 # ---------- DEPENDENCIES ----------
 
+# ENet
+add_subdirectory(dependencies/enet)
+
 # GLFW
 set(BUILD_SHARED_LIBS OFF)
 set(GLFW_BUILD_EXAMPLES OFF)
@@ -137,9 +143,10 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     glfw
     ${OPENGL_LIBRARY}
     glad
+    enet
 )
 
-set_target_properties(glfw update_mappings glad PROPERTIES FOLDER "DEPENDENCIES/")
+set_target_properties(glfw update_mappings glad enet PROPERTIES FOLDER "DEPENDENCIES/")
 
 target_include_directories(${PROJECT_NAME}
     PRIVATE
