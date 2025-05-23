@@ -9,6 +9,7 @@
 #include "Resources.h"
 #include "GameStateManager.h"
 #include "WindowManager.h"
+#include "Networking/NetworkManager.h"
 
 #include <glm/glm.hpp>
 #include <glm/gtc/type_ptr.hpp>
@@ -156,7 +157,6 @@ void UIManager::Init() {
     ImVec4* colors = style.Colors;
     
     // Background colors
-    colors[ImGuiCol_WindowBg] = ImVec4(0.08f, 0.08f, 0.10f, 1.00f);
     colors[ImGuiCol_ChildBg] = ImVec4(0.10f, 0.10f, 0.12f, 1.00f);
     colors[ImGuiCol_PopupBg] = ImVec4(0.08f, 0.08f, 0.10f, 0.95f);
     colors[ImGuiCol_FrameBg] = ImVec4(0.16f, 0.16f, 0.18f, 1.00f);
@@ -769,38 +769,71 @@ UIAction UIManager::DrawHostMenu(){
     ImGui::Separator();
     ImGui::Spacing();
     
-    // Status display
+    // Calculate available height for status area (leave more space for buttons at bottom)
+    float contentHeight = panelSize.y - 2*padding;
+    float buttonAreaHeight = 60.0f; // Increased from 50px for more breathing room
+    float currentY = ImGui::GetCursorPosY();
+    float availableStatusHeight = contentHeight - currentY - buttonAreaHeight;
+    
+    // Status display with constrained height - only show scrollbar when needed
     ImGui::Text("Status:");
-    if (!statusMessage.empty()) {
-        ImVec4 color = statusIsError ? ImVec4(1, 0.4f, 0.4f, 1) : ImVec4(0.4f, 1, 0.4f, 1);
-        ImGui::TextColored(color, "%s", statusMessage.c_str());
+    ImGui::BeginChild("##StatusArea", {contentWidth, availableStatusHeight}, false, ImGuiWindowFlags_None);
+    
+    // Add top padding
+    ImGui::Dummy(ImVec2(0.0f, 8.0f));
+    
+    // Server status display - use separate server and connection status
+    if (!serverStarted) {
+        ImGui::TextColored(ImVec4(1, 0.4f, 0.4f, 1), "Server stopped");
+    } else {
+        // Always show server status if we have it (this never gets overwritten)
+        if (!m_ServerStatusMessage.empty()) {
+            ImVec4 serverColor = m_ServerStatusIsError ? ImVec4(1, 0.4f, 0.4f, 1) : ImVec4(0.4f, 1, 0.4f, 1);
+            ImGui::TextColored(serverColor, "%s", m_ServerStatusMessage.c_str());
+        } else {
+            // Fallback if no server status yet
+            ImGui::Text("Server starting...");
+        }
+        
+        // Always show connection status on second line when server is started
+        if (m_NetworkConnected) {
+            if (m_NetworkManager && m_NetworkManager->isServer()) {
+                std::string clientIP = m_NetworkManager->getConnectedClientIP();
+                if (!clientIP.empty()) {
+                    ImGui::TextColored(ImVec4(0.4f, 1, 0.4f, 1), "Connected to %s", clientIP.c_str());
+                } else {
+                    ImGui::TextColored(ImVec4(0.4f, 1, 0.4f, 1), "Connected to client");
+                }
+            }
+        } else {
+            // This should now properly display in RED when disconnected
+            ImGui::TextColored(ImVec4(1, 0.4f, 0.4f, 1), "Disconnected");
+        }
     }
     
-    // Show network status from Application
-    if (!m_NetworkStatusMessage.empty()) {
-        ImVec4 color = m_NetworkStatusIsError ? ImVec4(1, 0.4f, 0.4f, 1) : ImVec4(0.4f, 1, 0.4f, 1);
+    // Show additional network error messages if any
+    if (!m_NetworkStatusMessage.empty() && m_NetworkStatusIsError) {
+        ImVec4 color = ImVec4(1, 0.4f, 0.4f, 1);
         ImGui::TextColored(color, "%s", m_NetworkStatusMessage.c_str());
     }
     
-    // Connection info when server is running
-    if (serverStarted && !statusIsError) {
-        ImGui::Spacing();
-        ImGui::Text("Server running on port %s", port);
-        ImGui::Text("Waiting for client to connect...");
-        ImGui::Text("Share this information with your opponent:");
-        ImGui::Text("IP: [Your IP Address]");
-        ImGui::Text("Port: %s", port);
-    }
+
+    
+    // Add bottom padding
+    ImGui::Dummy(ImVec2(0.0f, 8.0f));
+    
+    ImGui::EndChild(); // End status area
     
     // Buttons at bottom - position manually with padding
-    float contentHeight = panelSize.y - 2*padding;
     ImGui::SetCursorPos({0, contentHeight - 30});
     if (ImGui::Button("Back", {120, 30})) {
+        // Always send Back action - let Application handle server cleanup
+        requestedAction = UIAction::Back;
+        // Update local UI state for immediate feedback
         if (serverStarted) {
-            requestedAction = UIAction::StopServer;
-        }
-        if (requestedAction == UIAction::None) {
-            requestedAction = UIAction::Back;
+            serverStarted = false;
+            statusMessage = "Server stopped";
+            statusIsError = false;
         }
     }
     
@@ -827,10 +860,6 @@ UIAction UIManager::DrawJoinMenu(){
     // Static variables to store connection settings
     static char ipAddress[64] = "127.0.0.1";
     static char port[16] = "54321";
-    static bool connecting = false;
-    static bool connected = false;
-    static std::string statusMessage = "";
-    static bool statusIsError = false;
 
     // Store values for Application access
     m_NetworkIP = std::string(ipAddress);
@@ -881,24 +910,13 @@ UIAction UIManager::DrawJoinMenu(){
     ImGui::Spacing();
     
     // Connect/Disconnect button - spans full content width
-    if (!connected && !connecting) {
+    if (!m_NetworkConnected) {
         if (ImGui::Button("Connect", {contentWidth, 40})) {
             requestedAction = UIAction::ConnectToServer;
-            connecting = true;
-            statusMessage = "Connecting...";
-            statusIsError = false;
         }
-    } else if (connecting) {
-        ImGui::BeginDisabled();
-        ImGui::Button("Connecting...", {contentWidth, 40});
-        ImGui::EndDisabled();
     } else {
         if (ImGui::Button("Disconnect", {contentWidth, 40})) {
             requestedAction = UIAction::DisconnectFromServer;
-            connected = false;
-            connecting = false;
-            statusMessage = "Disconnected";
-            statusIsError = false;
         }
     }
     
@@ -906,35 +924,55 @@ UIAction UIManager::DrawJoinMenu(){
     ImGui::Separator();
     ImGui::Spacing();
     
-    // Status display
+    // Calculate available height for status area (leave more space for buttons at bottom)
+    float contentHeight = panelSize.y - 2*padding;
+    float buttonAreaHeight = 60.0f; // Increased from 50px for more breathing room
+    float currentY = ImGui::GetCursorPosY();
+    float availableStatusHeight = contentHeight - currentY - buttonAreaHeight;
+    
+    // Status display with constrained height - only show scrollbar when needed
     ImGui::Text("Status:");
-    if (!statusMessage.empty()) {
-        ImVec4 color = statusIsError ? ImVec4(1, 0.4f, 0.4f, 1) : ImVec4(0.4f, 1, 0.4f, 1);
-        ImGui::TextColored(color, "%s", statusMessage.c_str());
+    ImGui::BeginChild("##StatusArea", {contentWidth, availableStatusHeight}, false, ImGuiWindowFlags_None);
+    
+    // Add top padding
+    ImGui::Dummy(ImVec2(0.0f, 8.0f));
+    
+    // Client connection status display - use the same approach as host menu
+    if (!m_NetworkConnected) {
+        // Check if we have a connecting status message (but not "Connected")
+        if (!m_NetworkStatusMessage.empty() && !m_NetworkStatusIsError && 
+            (m_NetworkStatusMessage.find("Connecting") != std::string::npos && 
+             m_NetworkStatusMessage.find("Connected") == std::string::npos)) {
+            ImGui::TextColored(ImVec4(1, 1, 0, 1), "Connecting...");
+        } else {
+            ImGui::TextColored(ImVec4(1, 0.4f, 0.4f, 1), "Disconnected");
+        }
+    } else {
+        // Connected - show green status with IP
+        if (m_NetworkManager && !m_NetworkManager->isServer()) {
+            ImGui::TextColored(ImVec4(0.4f, 1, 0.4f, 1), "Connected to %s", ipAddress);
+        } else {
+            ImGui::TextColored(ImVec4(0.4f, 1, 0.4f, 1), "Connected");
+        }
     }
     
-    // Show network status from Application
-    if (!m_NetworkStatusMessage.empty()) {
-        ImVec4 color = m_NetworkStatusIsError ? ImVec4(1, 0.4f, 0.4f, 1) : ImVec4(0.4f, 1, 0.4f, 1);
+    // Show additional network status from Application if there are errors
+    if (!m_NetworkStatusMessage.empty() && m_NetworkStatusIsError) {
+        ImVec4 color = ImVec4(1, 0.4f, 0.4f, 1);
         ImGui::TextColored(color, "%s", m_NetworkStatusMessage.c_str());
     }
     
-    if (connected) {
-        ImGui::Spacing();
-        ImGui::Text("Connected to %s:%s", ipAddress, port);
-        ImGui::Text("Waiting for host to start the game...");
-    }
+    
+    // Add bottom padding
+    ImGui::Dummy(ImVec2(0.0f, 8.0f));
+    
+    ImGui::EndChild(); // End status area
     
     // Buttons at bottom - position manually with padding
-    float contentHeight = panelSize.y - 2*padding;
     ImGui::SetCursorPos({0, contentHeight - 30});
     if (ImGui::Button("Back", {120, 30})) {
-        if (connected || connecting) {
-            requestedAction = UIAction::DisconnectFromServer;
-        }
-        if (requestedAction == UIAction::None) {
-            requestedAction = UIAction::Back;
-        }
+        // Always send Back action - let Application handle client cleanup
+        requestedAction = UIAction::Back;
     }
     
     // Start game button positioned at the rightmost edge
@@ -1079,6 +1117,7 @@ UIAction UIManager::DrawPlayAgainstEngineMenu() {
         m_lockRotate = true;
         m_rotate = (selectedColor == 1); // Rotate the board if the player is black
         m_GameStateManager->SetPlayAgainstEngine(true);
+        m_GameStateManager->SetGameStarted(true); // FIX: Enable game logic to run
         requestedAction = UIAction::StartGame;
     }
     

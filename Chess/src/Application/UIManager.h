@@ -42,8 +42,19 @@ public:
         m_NetworkStatusIsError = isError;
     }
     
+    // Separate method for server status that should never be overwritten
+    void UpdateServerStatus(const std::string& message, bool isError) {
+        m_ServerStatusMessage = message;
+        m_ServerStatusIsError = isError;
+    }
+    
     void SetNetworkConnected(bool connected) {
         m_NetworkConnected = connected;
+    }
+    
+    // Set NetworkManager reference (called after construction)
+    void SetNetworkManager(class NetworkManager* networkManager) {
+        m_NetworkManager = networkManager;
     }
 
     // Public access to network settings
@@ -55,6 +66,7 @@ private:
     GameStateManager *m_GameStateManager;
     Engine *m_Engine;
     ClockManager *m_ClockManager;
+    class NetworkManager *m_NetworkManager = nullptr; // Reference to NetworkManager for getting client IP
 
     std::shared_ptr<SubTexture> m_PieceTextures[12]; // Für alle Schachfiguren
 
@@ -82,6 +94,10 @@ private:
     bool m_NetworkConnected = false;
     std::string m_NetworkStatusMessage = "";
     bool m_NetworkStatusIsError = false;
+    
+    // Separate server status that should never be overwritten
+    std::string m_ServerStatusMessage = "";
+    bool m_ServerStatusIsError = false;
 
     
     //main menu 

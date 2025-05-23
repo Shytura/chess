@@ -87,6 +87,7 @@ void UIManager::RenderEnginePanel(bool* show) {
                         m_Engine->SetPosition(m_GameStateManager->GetCurrentFEN(),m_GameStateManager->GetBotDepth());
                         m_GameStateManager->SetPlayAgainstEngine(true);
                         m_GameStateManager->SetEngineAnalyzing(true);
+                        m_GameStateManager->SetGameStarted(true); // FIX: Enable game logic to run
                     }
                     catch (EngineCreationFailure&) {
                         ImGui::OpenPopup("Failed to create engine");
