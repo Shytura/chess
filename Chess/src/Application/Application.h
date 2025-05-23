@@ -19,6 +19,13 @@
 #include "GameStateManager.h"
 #include "UIManager.h"
 #include "ClockManager.h"
+
+#include "Enums.h"
+
+
+#include "../Networking/NetworkManager.h"
+#include <memory> // Für std::unique_ptr
+
 struct GLFWwindow;
 
 
@@ -348,7 +355,16 @@ private:
 
     void InitializeEngine();
 
+    void HandleUIAction(UIAction action);
+
+
+    void HostNetworkGame(int port = 54321); // Port als optionalen Parameter
+    void JoinNetworkGame(const std::string& ipAddress, int port = 54321);
+    void SendNetworkMove(const std::string& move);
+    void DisconnectNetworkGame();
     
+    
+    std::unique_ptr<NetworkManager> m_NetworkManager; 
 
 private:
     /**
@@ -492,5 +508,7 @@ private:
     std::unique_ptr<GameStateManager> m_GameState;
     std::unique_ptr<UIManager> m_UI;
     std::unique_ptr<ClockManager> m_Clock;
+
+    AppState m_AppState = AppState::Initializing;
     
 };

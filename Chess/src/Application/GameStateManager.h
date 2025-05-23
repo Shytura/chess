@@ -69,6 +69,9 @@ public:
     bool GetDatabaseGame() const{return m_DatabaseGame;}
     void SetDatabaseGame(bool databaseGame) {m_DatabaseGame = databaseGame;}
     
+    // Network game methods
+    Move GetLastMove() const { return m_lastMove; }
+    void ApplyNetworkMove(Square start, Square destination, PieceType promotion = Queen);
 
 
 private:
@@ -105,6 +108,7 @@ private:
     BitBoard m_legalMoves = 0;
     BitBoard m_KingCheck = 0;
 
+    Move m_lastMove;
     
 
 };

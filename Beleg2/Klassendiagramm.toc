@@ -1,0 +1,4 @@
+\babel@toc {ngerman}{}\relax 
+\contentsline {section}{\numberline {1}Beschreibung}{2}{section.1}%
+\contentsline {section}{\numberline {2}Datenbeschaffung}{2}{section.2}%
+\contentsline {section}{\numberline {3}Kozeptionelles DB-Modell}{3}{section.3}%

@@ -21,29 +21,41 @@ GameStateManager::GameStateManager(Engine* engine) {
     m_BoardFENprev.push_back(m_BoardFEN);
     m_BoardFENidx = 0;
 
-    m_Engine = engine;
+   
     m_Board = Board();
     m_ClockManager = ClockManager();
+
+    m_Engine = engine;
+    if(m_Engine) m_Engine->SetPosition(m_BoardFEN,m_botDepth);
 }
 
 
 
 void GameStateManager::Update() {
-    m_ClockManager.Update();
+    
+    if(!m_gameStarted) return;
+    
+    if(!IsGameOver()){
+        m_ClockManager.Update();
 
-    if (!m_mate && !m_staleMate ) { //game not over
-        if(m_playAgainstEngine && m_botColour == m_Board.GetPlayerTurn()){ //bot turn
-            if(m_Engine != nullptr && !m_Engine->m_BestMove.empty()){ //engine available an move ready calculated
-                auto now = std::chrono::steady_clock::now();
-                auto lastSwitch = m_ClockManager.GetLastSwitch();
-                auto elapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(now - lastSwitch).count();
-                if(elapsedMs > ENGINE_WAIT_TIME) BotMove();
-            }
-        } 
+        if (!m_mate && !m_staleMate ) { //game not over
+            if(m_playAgainstEngine && m_botColour == m_Board.GetPlayerTurn()){ //bot turn
+                if(m_Engine != nullptr && !m_Engine->m_BestMove.empty()){ //engine available an move ready calculated
+                    auto now = std::chrono::steady_clock::now();
+                    auto lastSwitch = m_ClockManager.GetLastSwitch();
+                    auto elapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(now - lastSwitch).count();
+                    if(elapsedMs > ENGINE_WAIT_TIME) BotMove();
+                    //m_mate = m_Board.IsMate()
+                    //m_staleMate = m_Board.IsStaleMate()
+                }
+            } 
+        }
     }
+    
 }
 
 void GameStateManager::BotMove() {
+    if(!m_Engine) return ;
     std::string bestMove = m_Engine->m_BestMove;
     
     m_BoardFEN = m_Engine->GetResultingFen(m_BoardFEN, bestMove);
@@ -72,6 +84,9 @@ bool GameStateManager::PerformMove(Square destination, PieceType promotion, Squa
             
             if (start == INVALID_SQUARE) start = m_selectedPiece; // Use the selected piece as the default start square
 
+            // Store the move for network transmission
+            m_lastMove = Move(start, destination, promotion);
+            
             AlgebraicMove moveResult = m_Board.Move({ start, destination, promotion }); // move piece
             m_mate = (moveResult.Flags >> 7) & 1; //extracts bit that tells if move made a checkmate
             m_staleMate = (moveResult.Flags >> 8) & 1; //extracts bit that thells if move made a stalemate
@@ -198,6 +213,11 @@ bool GameStateManager::LeftMouseUp(glm::vec2 mousePosition, bool boardRotated) {
     return movePerformed;
 }
 void GameStateManager::LeftMouseDown(glm::vec2 mousePosition, bool boardRotated) {
+    if (m_playAgainstEngine && m_botColour == m_Board.GetPlayerTurn()) {
+        CancelSelection(); // Cannot select bot's pieces
+        return;
+    }
+    
     Square clickedSquare = GetBoardSquareFromMousePosition(mousePosition, boardRotated);
     if(clickedSquare != INVALID_SQUARE){
         if(!m_promotionMode){
@@ -227,4 +247,42 @@ void GameStateManager::Reset(){
 
     m_ClockManager.Reset();
     
+}
+
+void GameStateManager::ApplyNetworkMove(Square start, Square destination, PieceType promotion) {
+    // This method applies a move received from the network
+    if (start == INVALID_SQUARE || destination == INVALID_SQUARE) {
+        return;
+    }
+    
+    // Store the move for potential use later
+    m_lastMove = Move(start, destination, promotion);
+    
+    // Perform the move directly without checking for selection
+    AlgebraicMove moveResult = m_Board.Move({ start, destination, promotion });
+    
+    // Update game state
+    m_mate = (moveResult.Flags >> 7) & 1; // Check for checkmate
+    m_staleMate = (moveResult.Flags >> 8) & 1; // Check for stalemate
+    m_BoardFEN = m_Board.ToFEN();
+    
+    // Update move history
+    if (m_BoardFENprev.size() != m_BoardFENidx) {
+        m_BoardFENprev.resize(m_BoardFENidx + 1);
+    }
+    m_BoardFENprev.push_back(m_BoardFEN);
+    m_BoardFENidx++;
+    
+    // Start/update the game clock
+    m_gameStarted = true;
+    m_ClockManager.Start();
+    m_ClockManager.SwitchPlayer();
+    
+    // Update the engine if available
+    if (m_Engine) {
+        m_Engine->SetPosition(m_BoardFEN, m_botDepth);
+    }
+    
+    // Clear any selections
+    CancelSelection();
 }
