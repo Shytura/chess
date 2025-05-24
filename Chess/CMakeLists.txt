@@ -16,7 +16,7 @@ set(SOURCES
     "src/Application/UI/DatabasePanel.cpp"
     "src/Application/UI/FENPanel.cpp"
     "src/Application/UI/Menus.cpp"
-    "src/Application/UI/HomeMenu"
+    "src/Application/UI/HomeMenu.cpp" 
 
     "src/Application/Enums.h"
     
@@ -105,7 +105,7 @@ endif()
 
 set_target_properties(${PROJECT_NAME} PROPERTIES
     CXX_STANDARD 17
-    FOLDER "THINGS/"
+    FOLDER "THINGS/" 
 )
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
@@ -113,11 +113,11 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 target_include_directories(${PROJECT_NAME}
     PRIVATE
     "src/"
+    
 )
 
 # ------------- TESTS -------------
-add_subdirectory(tests)
-
+add_subdirectory(tests) 
 
 # ---------- DEPENDENCIES ----------
 
@@ -141,12 +141,17 @@ add_subdirectory(dependencies/glad)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
     glfw
-    ${OPENGL_LIBRARY}
-    glad
-    enet
+    OpenGL::GL 
+    glad     
+    enet     
 )
 
-set_target_properties(glfw update_mappings glad enet PROPERTIES FOLDER "DEPENDENCIES/")
+
+if(WIN32)
+    target_link_libraries(${PROJECT_NAME} PRIVATE iphlpapi ws2_32 winmm)
+endif()
+
+set_target_properties(glfw update_mappings glad enet PROPERTIES FOLDER "DEPENDENCIES/") 
 
 target_include_directories(${PROJECT_NAME}
     PRIVATE

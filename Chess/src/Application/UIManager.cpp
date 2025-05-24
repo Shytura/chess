@@ -1066,28 +1066,28 @@ UIAction UIManager::DrawPlayAgainstEngineMenu() {
         const char* level2Text = "2: Easy";
         float level2Width = ImGui::CalcTextSize(level2Text).x;
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (ImGui::GetContentRegionAvail().x - level2Width) * 0.5f);
-        ImGui::TextDisabled(level2Text);
+        ImGui::TextDisabled("%s",level2Text);
         
         // Level 3: Intermediate (center aligned)
         ImGui::TableNextColumn();
         const char* intermediateText = "3: Intermediate";
         float intermediateWidth = ImGui::CalcTextSize(intermediateText).x;
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (ImGui::GetContentRegionAvail().x - intermediateWidth) * 0.5f);
-        ImGui::TextDisabled(intermediateText);
+        ImGui::TextDisabled("%s",intermediateText);
         
         // Level 4 (right-center aligned)
         ImGui::TableNextColumn();
         const char* level4Text = "4: Hard";
         float level4Width = ImGui::CalcTextSize(level4Text).x;
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (ImGui::GetContentRegionAvail().x - level4Width) * 0.5f);
-        ImGui::TextDisabled(level4Text);
+        ImGui::TextDisabled("%s",level4Text);
         
         // Level 5: Advanced (right aligned)
         ImGui::TableNextColumn();
         const char* advancedText = "5: Advanced";
         float advancedWidth = ImGui::CalcTextSize(advancedText).x;
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - advancedWidth);
-        ImGui::TextDisabled(advancedText);
+        ImGui::TextDisabled("%s",advancedText);
         
         ImGui::EndTable();
     }
