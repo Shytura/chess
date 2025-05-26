@@ -31,7 +31,18 @@ Or on MSVC (Visual Studio), to build release:
 ```
 cmake --build build --config Release
 ```
-
+Install Make on MSYS2
+```
+pacman -S make
+```
+with json.settings
+```
+{
+    "cmake.sourceDirectory": "C:/Users/example/chess/Chess",
+    "cmake.generator": "Unix Makefiles",
+    "cmake.buildDirectory": "${workspaceFolder}/build"
+}
+```
 Note: If you modify the resources in the resources/ directory,
 run `python embed_resources.py` to regenerate the resource file.
 
