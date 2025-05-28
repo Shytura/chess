@@ -72,12 +72,12 @@
 	%/////////////HIER ANFANG///////////////////////////////////////////////////
 	Die bestehende Schach-GUI ist eine grafische Benutzeroberfläche, mit der Nutzer Schachpartien spielen, gegen eine Schach-Engine antreten und Partien analysieren können. Außerdem kann man auch eine gespeicherte Partie wiedergeben lassen und analysieren.
 	
-	Im Rahmen dieses Projekts wird die Anwendung um eine Datenbankanbindung erweitert. Ziel ist es, Schachpartien – beispielsweise aus Turnieren oder Weltmeisterschaften – strukturiert zu speichern und effizient verwalten zu können. Dadurch erhalten Nutzer die Möglichkeit, auf eine umfangreiche Sammlung relevanter Partien zuzugreifen, diese zu durchsuchen und für eigene Analysen zu nutzen. Die Schach-GUI wird somit um zentrale Funktionen zur Datenspeicherung und -auswertung ergänzt.\\
+	Im Rahmen dieses Projekts wird die Anwendung um eine Datenbankanbindung erweitert. Ziel ist es, Schachpartien aus Turnieren oder Weltmeisterschaften analysieren zu können bzw. bestimmte Informationen aus den Spielen zu extrahieren. Beispielsweise kann der Nutzer sehen, in welchen Spielen große Patzer entstanden sind oder welche Eröffnungen am meisten gespielt wurden. Dadurch erhalten Nutzer die Möglichkeit, auf eine umfangreiche Sammlung relevanter Partien zuzugreifen, diese zu durchsuchen und für eigene Analysen zu nutzen. Außerdem erhalten sie interessante Informationen bzw. Statistiken über die Spiele. Die Schach-GUI wird somit um zentrale Funktionen zur Datenspeicherung und -auswertung ergänzt.\\
 	%/////////////HIER ENDE/////////////////////////////////////////////////////
 	
 	\subsection{Nutzerrollen}
 	%/////////////HIER ANFANG///////////////////////////////////////////////////
-	Allgemein wird die Schach-Benutzeroberfläche von Personen genutzt, die selbst Schach spielen möchten. Der Spieler nutzt das Programm primär, um Schach zu spielen und seine Schachfähigkeiten zu schärfen. Dabei interagiert er mit den virtuellen Schachfiguren, wobei das Ausüben des Schachspiels, sei es gegen einen menschlichen Gegner oder gegen die künstliche Intelligenz des Programms, seine Motivation ist. Unabhängig von seinem Können oder seinen spezifischen Beweggründen steht der Spieler im Mittelpunkt der Funktionalität des Schachprogramms, da die Möglichkeit, Schach zu spielen, den Kern dessen ausmacht. Er ist der Akteur, der Entscheidungen trifft und durch seine Interaktion die Spielzüge auf dem virtuellen Brett realisiert.
+	Allgemein wird die Schach-Benutzeroberfläche von Personen genutzt, die selbst Schach spielen möchten. Der Spieler nutzt das Programm primär, um Schach zu spielen und seine Schachfähigkeiten zu schärfen. Dabei interagiert er mit den virtuellen Schachfiguren, wobei das Ausüben des Schachspiels, sei es gegen einen menschlichen Gegner oder gegen die künstliche Intelligenz des Programms, seine Motivation ist. 
 	%/////////////HIER ENDE/////////////////////////////////////////////////////
 	\newpage
 	\subsection{Zweck und Funktionalität}
@@ -90,7 +90,7 @@
 	
 	\section{Konzept für die Datenbeschaffung}
 	%/////////////HIER ANFANG///////////////////////////////////////////////////
-	Eine der für dieses Projekt voraussichtlich wichtigsten Websites ist „The Week in Chess“. Der Betreiber der Seite sammelt seit Jahrzehnten wöchentlich PGN-Dateien von Turnieren weltweit, darunter fast alle wichtigen FIDE-Veranstaltungen. Hieraus resultieren hohe Qualität und Aktualität sowie die kostenlose Möglichkeit, zahlreiche Partien gebündelt in einer PGN-Datei herunterzuladen.
+	Eine der für dieses Projekt voraussichtlich wichtigsten Websites ist „The Week in Chess“. Der Betreiber der Seite sammelt seit Jahrzehnten wöchentlich PGN-Dateien von Turnieren weltweit, darunter fast alle wichtigen FIDE - Veranstaltungen. Hieraus resultieren hohe Qualität und Aktualität sowie die kostenlose Möglichkeit, zahlreiche Partien gebündelt in einer PGN-Datei herunterzuladen.
 	\newline
 	Eine weitere wichtige Ressource sind die frei verfügbaren PGN-Downloads der Website „Lichess“. Auch hier erfolgen die Downloads als monatlich gebündelte PGN-Dateien. Insgesamt ermöglichen sie den Zugriff auf mehrere Milliarden gespielte Partien. Dabei handelt es sich primär um Online-Partien, die auf der Plattform ausgetragen wurden. Der Fokus liegt somit nicht auf FIDE-Spielen, sondern auf der großen Anzahl an Partien, die sich hervorragend für Analysezwecke eignen.
 	\newline
@@ -234,12 +234,15 @@
 	\label{sec:ex58}
 	\caption{Klassendiagramm der Entitäten}
 	\end{figure}
-
-
-	
-	
 	%/////////////HIER ENDE/////////////////////////////////////////////////////
 	\newpage
+	\section{Relationales DB-Modell}
+	\section{Umsetzung Datenbank in SQL}
+	\section{Umsetzung Datenbeschaffung}
+	Die Daten werden händisch in die Datenbank eingefügt.
+	\section{Wireframe-Modell}
+	
+	
 	\section{Quellen}
 	%/////////////HIER ANFANG///////////////////////////////////////////////////
 	https://github.com/cucumberbolts/Chess\\
