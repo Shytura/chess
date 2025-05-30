@@ -106,6 +106,15 @@
 	Ergänzend fasst HeadToHeadStatistics die Ergebnisse zwischen zwei Spielern zusammen, um H2H-Abfragen zu beschleunigen, benötigt aber Aktualisierungslogik.
 	
 	
+	Klassenmodell:
+	Grobes konzept
+	Es können viele spiele eingefügt werden
+	Spiele bestehen aus Zügen und immer zwei Spieler nehmen an einem Spiel teil.
+	Daher gibts dann Klassen für Spieler games und züge
+	Hauptdaten der games Klasse werden gewonnen aus pgn 
+	Züge werden ausgehend von der Grundstellung durch die Zugreihenfolge analysiert und abgespeichert
+	Das Modell dazu mache ich morgen
+	
 	\begin{figure}[hbtp]
 	\begin{adjustbox}{
 			% Center the content within the adjusted box (optional)
@@ -237,11 +246,29 @@
 	%/////////////HIER ENDE/////////////////////////////////////////////////////
 	\newpage
 	\section{Relationales DB-Modell}
-	\section{Umsetzung Datenbank in SQL}
-	\section{Umsetzung Datenbeschaffung}
-	Die Daten werden händisch in die Datenbank eingefügt.
-	\section{Wireframe-Modell}
+	Hier kommt das Modell hin. Es wird im ersten Teil allgemein beschrieben und im zweiten Teil werden Ableitungen beschrieben. Außerdem wird beschrieben, wieso wir Ableitungen nutzen und wie man es Alternativ (mit Views) gelöst hätten können. 
 	
+	Für die Erstellung des relationalen Datenbank-Modells wurden die Klassen im Klassendiagramm in Tabellen umgewandelt. Zusätzlich wurden das DB-Modell um zwei Tabellen ("Openings" und "Position") erweitert. Die "opening"-Tabelle speichert Daten von den gespielten Eröffnungen und sind referenziert über den "Eco", welcher auch in der "game"-Tabele hinterlegt ist. Der Eco ist kurz gesagt eine Identifikationsnummer einer bestimmten Eröffnung. Die "position"-Tabelle speichert und zählt verschiedene Stellungen, um daraus eine Statistik zu erstellen zu können, wie oft es zu einer bestimmten Stellung kam. Die Tabellen "position" und "player" hätten zwar als view modelliert werden können, da sich ihre Daten von der Tabelle "game" ableiten lassen können. Jedoch haben wir uns für diesen Ansatz entschieden, damit während der Laufzeit des Programms weniger Berechnungen durchgeführt werden und dadurch die Daten schneller an die Spieler gegeben werden können. 
+	
+	Klassen werden als Tabellen modelliert
+	Zwei zusätzliche hinzugefügt
+	Eröffnungen speichern Daten zu verschiedenen gespielten eröffnungen und sind referenziert über den eco welcher auch im game Tabelle hinterlegt ist
+	Die Tabelle Stellungen verhindert Redundanzen und eine Stellung wird jetzt nur noch referenziert in einem Zug weil jede nur einmal auftaucht
+	Tabellen wie Eröffnung und Spieler hätten zwar als view modelliert werden können da sich ihre Daten hauptsächlich von der Games Tabelle ableiten ließe es wurde jedoch der Ansatz gewählt um zur Laufzeit weniger Berechnung durchzuführen und schneller Daten an den Spieler zu geben
+
+	\section{Umsetzung Datenbeschaffung}
+	Die Daten, die für die Datenbank genutzt wurden sind Schachpartien aus FIDE-Turnieren in PGN-Form. Allgemein wurden die genutzten Daten manuell gesammelt und durch einen Parser in die Datenbank eingefügt. Die PGN-Dateien wurden aus der Website „The Week in Chess“ entnommen. 
+	
+	Die Daten werden händisch in die Datenbank eingefügt. Hier muss nochmal erwähnt werden, woher wir die daten hernehmen und wie wir diese verarbeiten sodass sie in die Datenbank reinkommen. Es muss so erklärt werden. sodass der Leser anhand dieses Textes es nachmachen könnte.
+	\section{Umsetzung Datenbank in SQL}
+	Hier kann man Teile des Codes einfügen, was mit create table zu tun hat und diese etwas erklären.
+		Daten wurden durch Python script aus pgn format in datenbank Format gebracht
+	Script nutzt python-chess library
+	Jedes game wird nach und nach gelesen von library und intern jeder Zug des games einmal ausgeführt damit die Züge analysiert werden können von stockfish
+	Ausgelesenen Daten werden mittels SQL anfragen und mit MySQL library direkt auf den Datenbank Server der htw gespeichert
+
+	\section{Wireframe-Modell}
+	Im Abbild ... kann man sehen, wie die Fenster für das Programm aussehen könnten. Im Fenster Events werden auf der linken Seite FIDE-Events aufgelistet. Je nachdem auf welches Event man klickt, erscheint die Tabelle auf der rechten Seite, wo man mehr Informationen über das ausgewählte Event sehen kann. Dort stehen dann die Spieler, die an diesem Event teilgenommen haben, sowie die Spiele, die gespielt wurden. Das nächste Fenster "Players" listet die Schachspieler auf, die in den gesammelten Daten gefunden wurden. Wenn man auf einen Namen des Spielers klickt, würde man wieder auf der rechten Tabelle verschiedene Daten des ausgewählten Spielers sehen. Beispielsweise gegen welche Gegner der Spieler am meisten gespielt hat und wie oft. Das "Game Name"-Fenster zeigt rechts eine Tabelle, die dem Nutzer hilft zu sehen, welche Züge gemacht wurden während des Spiels. Nach dem Spiel in der Analyse gibt es zusätzlich eine Spalte für die Evaluation.
 	
 	\section{Quellen}
 	%/////////////HIER ANFANG///////////////////////////////////////////////////
