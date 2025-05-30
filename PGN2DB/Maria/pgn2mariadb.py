@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+
+import chess
+import chess.pgn
+import os
+import io
+
+from config import DatabaseConfig
+from database import DatabaseManager
+from player_manager import PlayerManager
+from position_analyzer import PositionAnalyzer
+from opening_manager import OpeningManager
+
+class PGN2DB:
+    def __init__(self, db_name="test", host="localhost", port=3306, user="root", password="", engine_path=None):
+        """Initialisiert den PGN zu DB Parser"""
+        # Konfiguration
+        self.config = DatabaseConfig(db_name, host, port, user, password)
+        
+        # Module initialisieren
+        self.db_manager = DatabaseManager(self.config)
+        self.player_manager = PlayerManager(self.db_manager)
+        self.position_analyzer = PositionAnalyzer(self.db_manager, engine_path)
+        self.opening_manager = OpeningManager(self.db_manager)
+        
+        # Tabellen erstellen
+        self.db_manager.create_tables()
+    
+    def parse_pgn_file(self, pgn_file_path):
+        """Parst eine PGN-Datei und speichert die Spiele in der Datenbank"""
+        if not os.path.exists(pgn_file_path):
+            print(f"Fehler: Die Datei {pgn_file_path} existiert nicht.")
+            return
+        
+        with open(pgn_file_path, encoding="utf-8-sig") as pgn_file:
+            while True:
+                game = chess.pgn.read_game(pgn_file)
+                if game is None:
+                    break
+                self.process_game(game)
+        
+        print(f"PGN-Datei {pgn_file_path} erfolgreich verarbeitet.")
+    
+    def process_game(self, game):
+        """Verarbeitet ein einzelnes Schachspiel"""
+        headers = game.headers
+        
+        # Hilfsfunktion für Integer-Header
+        def get_int_header(header_dict, key, default_val=0):
+            value_str = header_dict.get(key)
+            if value_str and value_str.strip():
+                try: return int(value_str)
+                except ValueError: return default_val
+            return default_val
+        
+        # Header extrahieren
+        white = headers.get("White", "Unknown")
+        black = headers.get("Black", "Unknown")
+        date = headers.get("Date", "????-??-??")
+        event = headers.get("Event", "Unknown")
+        site = headers.get("Site", "Unknown")
+        round_info = headers.get("Round", "?")
+        white_elo = get_int_header(headers, "WhiteElo", 0)
+        black_elo = get_int_header(headers, "BlackElo", 0)
+        white_title = headers.get("WhiteTitle", "Unknown")
+        black_title = headers.get("BlackTitle", "Unknown")
+        white_fide_id = get_int_header(headers, "WhiteFideId", 0)
+        black_fide_id = get_int_header(headers, "BlackFideId", 0)
+        result = headers.get("Result", "*")
+        eco = headers.get("ECO", "?")
+        opening = headers.get("Opening", "Unknown")
+        
+        # Spieler verwalten
+        white_player_id = self.player_manager.get_or_create_player(white, white_elo, white_title, white_fide_id)
+        black_player_id = self.player_manager.get_or_create_player(black, black_elo, black_title, black_fide_id)
+        
+        # Spiel einfügen
+        self.db_manager.cursor.execute(
+            '''INSERT INTO games (white_player_id, black_player_id, date, event, site, round, white_elo, black_elo, result, eco)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)''',
+            (white_player_id, black_player_id, date, event, site, round_info, white_elo, black_elo, result, eco)
+        )
+        
+        game_id = self.db_manager.cursor.lastrowid
+        
+        # Züge verarbeiten
+        self._process_moves(game, game_id)
+        
+        # Spielerstatistiken aktualisieren
+        self.player_manager.update_player_stats(white_player_id, black_player_id, result)
+        
+        # Eröffnungsstatistiken aktualisieren
+        if eco != "?" and opening != "Unknown":
+            self.opening_manager.update_opening_stats(eco, opening, result)
+        
+        self.db_manager.conn.commit()
+    
+    def _process_moves(self, game, game_id):
+        """Verarbeitet die Züge eines Spiels"""
+        board = game.board()
+        move_number = 1
+        white_move = True
+        last_eval = self.position_analyzer.evaluate_position(board)
+        
+        for move in game.mainline_moves():
+            san_move = board.san(move)
+            uci_move = move.uci()
+            board.push(move)
+            
+            current_eval = self.position_analyzer.evaluate_position(board)
+            eval_diff = (current_eval - last_eval) if white_move else -(current_eval - last_eval)
+            
+            position_id = self.position_analyzer.get_or_create_position(board.fen())
+            
+            self.db_manager.cursor.execute('''
+            INSERT INTO moves (game_id, move_number, white_move, move_san, move_uci, position_id, eval_before, eval_after, eval_diff)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+            ''', (game_id, move_number, white_move, san_move, uci_move, position_id, last_eval, current_eval, eval_diff))
+            
+            last_eval = current_eval
+            if not white_move:
+                move_number += 1
+            white_move = not white_move
+    
+    # Delegierte Methoden
+    def get_player_stats(self, player_name):
+        return self.player_manager.get_player_stats(player_name)
+    
+    def get_most_common_positions(self, limit=10):
+        return self.position_analyzer.get_most_common_positions(limit)
+    
+    def get_opening_analysis(self, eco_code=None):
+        return self.opening_manager.get_opening_analysis(eco_code)
+    
+    def close(self):
+        """Schließt alle Verbindungen"""
+        self.db_manager.close()
+        self.position_analyzer.close()
+
+# Main function
+if __name__ == "__main__":
+    import argparse
+    
+    parser = argparse.ArgumentParser(description="Konvertiert PGN-Dateien in eine MariaDB/MySQL-Datenbank")
+    parser.add_argument("pgn_file", help="Pfad zur PGN-Datei")
+    parser.add_argument("--engine", help="Pfad zur Schach-Engine (z.B. Stockfish) für Zugevaluierungen")
+    
+    args = parser.parse_args()
+    
+    pgn2db = PGN2DB(
+        db_name="s0589286_chess",
+        host="db.f1.htw-berlin.de",
+        user="s0589286_parser",
+        password="_chess.is.cool_",
+        engine_path=args.engine
+    )
+    
+    try:
+        pgn2db.parse_pgn_file(args.pgn_file)
+    finally:
+        pgn2db.close()
