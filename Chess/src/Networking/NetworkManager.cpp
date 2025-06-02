@@ -293,44 +293,41 @@ std::string NetworkManager::getLocalIPAddress() {
     } else {
         std::cerr << "GetAdaptersAddresses failed with error: " << dwRetVal << std::endl;
     }
-    return result;
+    
 
 #else
-    struct ifaddrs *ifaddr, *ifa;
-    int family, s;
-    char host[NI_MAXHOST];
+    struct ifaddrs *ifaddrsPtr = nullptr;
+    void *tmpAddrPtr = nullptr;
 
-    if (getifaddrs(&ifaddr) == -1) {
-        perror("getifaddrs");
+    if (getifaddrs(&ifaddrsPtr) == -1) {
         return result;
     }
 
-    for (ifa = ifaddr; ifa != nullptr; ifa = ifa->ifa_next) {
-        if (ifa->ifa_addr == nullptr)
+    for (struct ifaddrs *ifa = ifaddrsPtr; ifa != nullptr; ifa = ifa->ifa_next) {
+        if (!ifa->ifa_addr) {
             continue;
-
-        family = ifa->ifa_addr->sa_family;
-
-        if (family == AF_INET) {
-            if ((ifa->ifa_flags & IFF_UP) && !(ifa->ifa_flags & IFF_LOOPBACK)) {
-                 s = getnameinfo(ifa->ifa_addr, sizeof(struct sockaddr_in),
-                                host, NI_MAXHOST, nullptr, 0, NI_NUMERICHOST);
-                if (s != 0) {
-                    std::cerr << "getnameinfo() failed: " << gai_strerror(s) << std::endl;
-                    continue;
-                }
-                std::string currentIP = host;
-                if (currentIP.rfind("169.254.", 0) != 0) {
-                    result = currentIP;
-                    freeifaddrs(ifaddr);
-                    return result;
-                } else if (result == "127.0.0.1") {
-                     result = currentIP;
-                }
+        }
+        
+        // Check if it's IPv4
+        if (ifa->ifa_addr->sa_family == AF_INET) {
+            tmpAddrPtr = &((struct sockaddr_in *)ifa->ifa_addr)->sin_addr;
+            char addressBuffer[INET_ADDRSTRLEN];
+            inet_ntop(AF_INET, tmpAddrPtr, addressBuffer, INET_ADDRSTRLEN);
+            
+            // Skip loopback interface, prefer actual network interfaces
+            if (strcmp(addressBuffer, "127.0.0.1") != 0) {
+                result = std::string(addressBuffer);
+                break;
             }
         }
     }
-    freeifaddrs(ifaddr);
-    return result;
+
+    if (ifaddrsPtr != nullptr) {
+        freeifaddrs(ifaddrsPtr);
+    }
+
+    
 #endif
+
+    return result;
 }
