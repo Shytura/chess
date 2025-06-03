@@ -25,7 +25,7 @@
 bool NetworkManager::s_enetInitialized = false;
 
 NetworkManager::NetworkManager()
-    : m_host(nullptr), m_peer(nullptr), m_isServer(false), m_isConnected(false), m_connectedClientIP("") {
+    : m_host(nullptr), m_isServer(false), m_isConnected(false), m_maxPeers(1) {
 }
 
 NetworkManager::~NetworkManager() {
@@ -52,19 +52,20 @@ void NetworkManager::deinitializeENet() {
     }
 }
 
-bool NetworkManager::startServer(int port) {
+bool NetworkManager::startServer(int port, int maxPeers) {
     if (!s_enetInitialized) {
         if (!initializeENet()) {
              if (onStatusUpdate) onStatusUpdate("Failed to initialize ENet for server", true);
             return false;
         }
     }
+    m_maxPeers = maxPeers;
 
     ENetAddress address;
     address.host = ENET_HOST_ANY;
     address.port = static_cast<enet_uint16>(port);
 
-    m_host = enet_host_create(&address, 1, 2, 0, 0);
+    m_host = enet_host_create(&address, maxPeers, 2, 0, 0);
     if (m_host == nullptr) {
         if (onStatusUpdate) onStatusUpdate("Failed to create ENet server", true);
         return false;
@@ -75,7 +76,8 @@ bool NetworkManager::startServer(int port) {
     if (localIP.empty() || localIP == "127.0.0.1" && !m_host->address.host) {
         if (onStatusUpdate) onStatusUpdate("Server started (IP lookup failed, use external tool to find IP)", false);
     } else {
-        if (onStatusUpdate) onStatusUpdate("Server started on " + localIP + ":" + std::to_string(port), false);
+        if (onStatusUpdate) onStatusUpdate("Server started on " + localIP + ":" + std::to_string(port)  + 
+        " (max " + std::to_string(maxPeers) + " peers)", false);
     }
     return true;
 }
@@ -106,9 +108,9 @@ bool NetworkManager::connectToServer(const std::string& ipAddress, int port) {
         return false;
     }
     address.port = static_cast<enet_uint16>(port);
-
-    m_peer = enet_host_connect(m_host, &address, 2, 0);
-    if (m_peer == nullptr) {
+    
+    m_peers.push_back(enet_host_connect(m_host, &address, 2, 0));
+    if (m_peers.back() == nullptr) {
         if (onStatusUpdate) onStatusUpdate("Failed to initiate connection to server", true);
         enet_host_destroy(m_host);
         m_host = nullptr;
@@ -121,38 +123,51 @@ bool NetworkManager::connectToServer(const std::string& ipAddress, int port) {
 }
 
 bool NetworkManager::sendMove(const std::string& move) {
-    if (!m_isConnected || m_peer == nullptr) {
+    if (m_peers.empty()) {
         return false;
     }
 
-    ENetPacket* packet = enet_packet_create(move.c_str(), move.length() + 1, ENET_PACKET_FLAG_RELIABLE);
-    if (packet == nullptr) {
-        if (onStatusUpdate) onStatusUpdate("Failed to create packet for move", true);
-        return false;
-    }
+    bool success = true;
+    for (auto* peer : m_peers) {
+        if (peer && peer->state == ENET_PEER_STATE_CONNECTED) {
+            ENetPacket* packet = enet_packet_create(move.c_str(), move.length() + 1, ENET_PACKET_FLAG_RELIABLE);
+            if (packet == nullptr) {
+                if (onStatusUpdate) onStatusUpdate("Failed to create packet for move", true);
+                success = false;
+                continue;
+            }
 
-    if (enet_peer_send(m_peer, 0, packet) != 0) {
-        return false;
+            if (enet_peer_send(peer, 0, packet) != 0) {
+                success = false;
+            }
+        }
     }
-    return true;
+    return success;
 }
 
 bool NetworkManager::sendGameStart() {
-    if (!m_isConnected || m_peer == nullptr) {
+    if (m_peers.empty()) {
         return false;
     }
 
     std::string gameStartSignal = "GAME_START";
-    ENetPacket* packet = enet_packet_create(gameStartSignal.c_str(), gameStartSignal.length() + 1, ENET_PACKET_FLAG_RELIABLE);
-    if (packet == nullptr) {
-        if (onStatusUpdate) onStatusUpdate("Failed to create packet for game start", true);
-        return false;
-    }
+    bool success = true;
     
-    if (enet_peer_send(m_peer, 0, packet) != 0) {
-        return false;
+    for (auto* peer : m_peers) {
+        if (peer && peer->state == ENET_PEER_STATE_CONNECTED) {
+            ENetPacket* packet = enet_packet_create(gameStartSignal.c_str(), gameStartSignal.length() + 1, ENET_PACKET_FLAG_RELIABLE);
+            if (packet == nullptr) {
+                if (onStatusUpdate) onStatusUpdate("Failed to create packet for game start", true);
+                success = false;
+                continue;
+            }
+            
+            if (enet_peer_send(peer, 0, packet) != 0) {
+                success = false;
+            }
+        }
     }
-    return true;
+    return success;
 }
 
 void NetworkManager::update() {
@@ -161,20 +176,27 @@ void NetworkManager::update() {
     ENetEvent event;
     while (enet_host_service(m_host, &event, 0) > 0) {
         switch (event.type) {
-            case ENET_EVENT_TYPE_CONNECT:
+            case ENET_EVENT_TYPE_CONNECT:{
                 if (m_isServer) {
-                    m_peer = event.peer;
-                    char clientIP[40];
-                    enet_address_get_host_ip(&event.peer->address, clientIP, sizeof(clientIP));
-                    m_connectedClientIP = std::string(clientIP);
-                     if (onStatusUpdate) onStatusUpdate("Client connected: " + m_connectedClientIP, false);
+                    if(m_peers.size() < static_cast<size_t>(m_maxPeers)) {
+                        m_peers.push_back(event.peer);
+                        char clientIP[40];
+                        enet_address_get_host_ip(&event.peer->address, clientIP, sizeof(clientIP));
+                        m_connectedClientIPs.push_back(std::string(clientIP));
+                        if (onStatusUpdate) onStatusUpdate("Client connected: " + std::string(clientIP), false);
+                    } else {
+                        enet_peer_disconnect(event.peer, 0);
+                        if (onStatusUpdate) onStatusUpdate("Server is full, client rejected", true);
+                        break;
+                    }
+                   
                 } else {
                     if (onStatusUpdate) onStatusUpdate("Successfully connected to server", false);
                 }
-                m_isConnected = true;
+                m_isConnected = !m_peers.empty();
                 if (onConnected) onConnected();
                 break;
-
+            }
             case ENET_EVENT_TYPE_RECEIVE: {
                 std::string message(reinterpret_cast<char*>(event.packet->data), event.packet->dataLength);
                 if (!message.empty() && message.back() == '\0') {
@@ -189,40 +211,52 @@ void NetworkManager::update() {
                 enet_packet_destroy(event.packet);
                 break;
             }
-            case ENET_EVENT_TYPE_DISCONNECT:
-                if (event.peer == m_peer) {
-                    if (onStatusUpdate) onStatusUpdate("Disconnected.", false);
-                    m_isConnected = false;
-                    m_connectedClientIP = "";
-                    m_peer = nullptr;
-                    if (onDisconnected) onDisconnected();
+            case ENET_EVENT_TYPE_DISCONNECT:{
+                auto it = std::find(m_peers.begin(), m_peers.end(), event.peer);    
+                if (it != m_peers.end()) {
+                    size_t index = std::distance(m_peers.begin(), it);
+                    m_peers.erase(it);    
+                    
+                    if(index < m_connectedClientIPs.size()) {
+                        std::string disconnectedIP = m_connectedClientIPs[index];
+                        m_connectedClientIPs.erase(m_connectedClientIPs.begin() + index);
+                        if (onStatusUpdate) onStatusUpdate("Client disconnected: " + disconnectedIP, false);
+                    } else {
+                        if (onStatusUpdate) onStatusUpdate("Peer disconnected", false);
+                    }
+                    
+                    m_isConnected = !m_peers.empty();
+
+                    if(m_peers.empty() && onDisconnected) {
+                        onDisconnected();
+                    }
                 }
                 break;
-            
-            case ENET_EVENT_TYPE_NONE:
+            }    
+            case ENET_EVENT_TYPE_NONE:{
                 break;
+            }
         }
     }
 }
 
 void NetworkManager::disconnect() {
-    if (m_peer != nullptr) {
-        enet_peer_disconnect_later(m_peer, 0);
+    for (auto* peer : m_peers) {
+        if (peer != nullptr) {
+            enet_peer_disconnect_later(peer, 0);
+        }
     }
 
     if (!m_isServer && m_host != nullptr) {
         enet_host_flush(m_host);
         enet_host_destroy(m_host);
         m_host = nullptr;
-    } else if (m_isServer && m_peer == nullptr && m_isConnected) {
     }
 
     bool wasConnected = m_isConnected;
     m_isConnected = false;
-    m_connectedClientIP = "";
-    if (m_peer != nullptr && m_peer->state != ENET_PEER_STATE_CONNECTED && m_peer->state != ENET_PEER_STATE_CONNECTING && m_peer->state != ENET_PEER_STATE_DISCONNECT_LATER) {
-        m_peer = nullptr;
-    }
+    m_peers.clear();
+    m_connectedClientIPs.clear();
 
     if (m_isServer && m_host != nullptr) {
         enet_host_destroy(m_host);

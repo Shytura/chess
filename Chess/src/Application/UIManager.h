@@ -104,17 +104,28 @@ private:
     UIAction DrawMainMenu();      // Draws the main menu screen, returns action
 
     //draw functions of the main menu
-    UIAction DrawPlayMenu(); // Draws the game mode selection screen, returns action
+    
     UIAction DrawOptionsScreen(); // Draws the options screen, returns action
     UIAction DrawCreditsScreen(); // Draws the credits screen, returns action
 
     //DRAW FUNCTION OF THE PLAY MENU
-    UIAction DrawPlayAgainstHumanMenu();
+    UIAction DrawPlay(); // Draws the game mode selection screen, returns action
+    UIAction DrawPlayLocal();
+    UIAction DrawPlayLocalHuman();
+    UIAction DrawPlayLocalEngine(); // Draws the play against engine options
+    UIAction DrawPlayNetwork();
+
+    UIAction DrawPlayNetworkHostP2P();
+    UIAction DrawPlayNetworkHostAnalysis();
+    UIAction DrawPlayNetworkJoin();
+    UIAction DrawPlayAnalysis();
+    UIAction DrawPlayQuizzes();
+
     UIAction DrawPlayAgainstHumanLocalMenu();
     UIAction DrawPlayAgainstHumanNetworkMenu();
     UIAction DrawHostMenu(); // Draws the host game screen
     UIAction DrawJoinMenu(); // Draws the join game screen
-    UIAction DrawPlayAgainstEngineMenu(); // Draws the play against engine options
+   
     UIAction DrawQuizzesMenu(); // Draws the quizzes options
     UIAction DrawAnalyzeGamesMenu(); // Draws the analyze games options
 

@@ -28,7 +28,7 @@ public:
     static void deinitializeENet();
 
     // Server functions
-    bool startServer(int port);
+    bool startServer(int port, int maxPeers = 1);
     
     // Client functions
     bool connectToServer(const std::string& ipAddress, int port);
@@ -42,16 +42,19 @@ public:
     bool isConnected() const;
     bool isServer() const;
     
+    int getConnectedPeerCount() const {return m_peers.size(); }
+    bool isServerFull() const { return m_peers.size() >= m_maxPeers; }
     // Get connected client IP (for server)
-    std::string getConnectedClientIP() const { return m_connectedClientIP; }
+    std::vector<std::string> getConnectedClientIPs() const { return m_connectedClientIPs; }
 
 private:
     ENetHost* m_host;
-    ENetPeer* m_peer;
+    std::vector<ENetPeer*> m_peers; // For server with multiple clients
     bool m_isServer;
     bool m_isConnected;
-    std::string m_connectedClientIP; // Store connected client IP address
-    
+    std::vector<std::string> m_connectedClientIPs; // For server with multiple clients
+    int m_maxPeers;
+
     static bool s_enetInitialized;
 
     // Helper function to get local IP address

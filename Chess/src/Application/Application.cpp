@@ -178,7 +178,7 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
         }
     }
 
-    m_AppState  = AppState::MainMenu;
+    m_AppState  = AppState::PlayMenu;
 
     
 
@@ -330,25 +330,6 @@ void Application::OnMouseButton(int button, int action, int mods) {
 
 void Application::HandleUIAction(UIAction action) {
     switch (m_AppState) {
-        case AppState::MainMenu:
-            switch (action) {
-                case UIAction::Play: m_AppState = AppState::PlayMenu; break;
-                case UIAction::Options: m_AppState = AppState::OptionsScreen; break;
-                case UIAction::Credits: m_AppState = AppState::CreditsScreen; break;
-                case UIAction::ExitApp: m_AppState = AppState::Exiting; break;
-                default: break;
-            }
-            break;
-        case AppState::PlayMenu:
-            switch (action) {
-                case UIAction::PlayAgainstHuman: m_AppState = AppState::PlayAgainstHumanScreen; break;
-                case UIAction::PlayAgainstEngine: m_AppState = AppState::PlayAgainstEngineScreen; break;
-                case UIAction::Quizzes: m_AppState = AppState::QuizzesScreen; break;
-                case UIAction::AnalyzeGames: m_AppState = AppState::AnalyzeGamesScreen; break;
-                case UIAction::Back: m_AppState = AppState::MainMenu; break;
-                default: break;
-            }
-            break;
         case AppState::OptionsScreen:
             switch(action) {
                 case UIAction::Back: 
@@ -369,41 +350,43 @@ void Application::HandleUIAction(UIAction action) {
                 default: break;
             }
             break;
-        case AppState::PlayAgainstHumanScreen:
+        
+        case AppState::PlayMenu:
+            switch (action) {
+                case UIAction::PlayLocal: m_AppState = AppState::PlayLocal; break;
+                case UIAction::PlayNetwork: m_AppState = AppState::PlayNetwork; break;
+                case UIAction::Quizzes: m_AppState = AppState::QuizzesScreen; break;
+                case UIAction::AnalyzeGames: m_AppState = AppState::AnalyzeGamesScreen; break;
+                
+                default: break;
+            }
+            break;
+        
+        case AppState::PlayLocal:
             switch(action) {
-                case UIAction::LocalGame: m_AppState = AppState::PlayAgainstHumanLocalScreen; break;
-                case UIAction::NetworkGame: m_AppState = AppState::PlayAgainstHumanNetworkScreen; break;
+                case UIAction::PlayLocalHuman: m_AppState = AppState::PlayLocalHuman; break;
+                case UIAction::PlayLocalEngine: m_AppState = AppState::PlayLocalEngine; break;
                 case UIAction::Back: m_AppState = AppState::PlayMenu; break;
                 default: break;
             }
             break;
 
-        case AppState::PlayAgainstHumanLocalScreen:
+        case AppState::PlayNetwork:
             switch(action) {
-                case UIAction::Back: m_AppState = AppState::PlayAgainstHumanScreen; break;
-                case UIAction::StartGame: m_AppState = AppState::InGame; break;
+                case UIAction::PlayNetworkHostP2P: m_AppState = AppState::PlayNetworkHostP2P; break;
+                case UIAction::PlayNetworkHostAnalysis: m_AppState = AppState::PlayNetworkHostAnalysis; break;
+                case UIAction::PlayNetworkJoin: m_AppState = AppState::PlayNetworkJoin; break;
+                case UIAction::Back: m_AppState = AppState::PlayMenu; break;
                 default: break;
             }
             break;
-
-
-
-        case AppState::PlayAgainstHumanNetworkScreen:
-            switch(action) {
-                case UIAction::Back: m_AppState = AppState::PlayAgainstHumanScreen; break;
-                case UIAction::JoinGame: m_AppState = AppState::JoinScreen; break;
-                case UIAction::HostGame: m_AppState = AppState::HostScreen; break;
-                default: break;
-            }
-            break;
-        
-        case AppState::HostScreen:
+        case AppState::PlayNetworkHostP2P:
             switch(action) {
                 case UIAction::Back: 
                     if (m_NetworkManager && m_NetworkManager->isServer()) {
                         m_NetworkManager->disconnect();
                     }
-                    m_AppState = AppState::PlayAgainstHumanNetworkScreen; 
+                    m_AppState = AppState::PlayNetwork; 
                     break;
                 case UIAction::StartServer:
                     if (m_NetworkManager) {
@@ -433,14 +416,19 @@ void Application::HandleUIAction(UIAction action) {
                     break;
                 default: break;
             }
-            break;
-        case AppState::JoinScreen:
+        break;
+        case AppState::PlayNetworkHostAnalysis:
+            switch(action) {
+                case UIAction::Back: m_AppState = AppState::PlayNetwork; break;
+                default: break;
+            }
+        case AppState::PlayNetworkJoin:
             switch(action) {
                 case UIAction::Back: 
                     if (m_NetworkManager && m_NetworkManager->isConnected()) {
                         m_NetworkManager->disconnect();
                     }
-                    m_AppState = AppState::PlayAgainstHumanNetworkScreen; 
+                    m_AppState = AppState::PlayNetwork; 
                     break;
                 case UIAction::ConnectToServer:
                     if (m_NetworkManager) {
@@ -473,9 +461,19 @@ void Application::HandleUIAction(UIAction action) {
                 default: break;
             }
             break;
-        case AppState::PlayAgainstEngineScreen:
+
+        
+        case AppState::PlayLocalEngine:
             switch(action) {
-                case UIAction::Back: m_AppState = AppState::PlayMenu; break;
+                case UIAction::Back: m_AppState = AppState::PlayLocal; break;
+                case UIAction::StartGame: m_AppState = AppState::InGame; break;
+                default: break;
+            }
+            break;
+        
+        case AppState::PlayLocalHuman:
+            switch(action) {
+                case UIAction::Back: m_AppState = AppState::PlayLocal; break;
                 case UIAction::StartGame: m_AppState = AppState::InGame; break;
                 default: break;
             }

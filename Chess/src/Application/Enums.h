@@ -7,15 +7,16 @@ enum class AppState
     Initializing,   // App is starting, loading resources etc.
     MainMenu,       // Showing the main menu
     PlayMenu,  // Showing the "Play/Analyze/Quiz" menu
+    PlayLocal,
     OptionsScreen,  // Showing options
     CreditsScreen,  // Showing credits
     Exiting,        // App is shutting down
-    PlayAgainstHumanScreen, // Showing options for playing against another human
+    PlayLocalHuman, // Showing options for playing against another human
     PlayAgainstHumanLocalScreen, // Showing options for local game
     PlayAgainstHumanNetworkScreen, // Showing options for network game
     HostScreen, // Showing options for hosting a game
     JoinScreen, // Showing options for joining a game
-    PlayAgainstEngineScreen, // Showing options for playing against the engine
+    PlayLocalEngine, // Showing options for playing against the engine
     QuizzesScreen,       // Showing options for quizzes
     AnalyzeGamesScreen,  // Showing options for analyzing games
     PlayOptions,  // Showing options for playing (e.g., against engine, time controls)
@@ -23,7 +24,11 @@ enum class AppState
     
     GameOverScreen, // Showing the game over dialog (could be a sub-state of InGame too)
     
-    Analyzing
+    Analyzing,
+    PlayNetwork,
+    PlayNetworkHostP2P,
+    PlayNetworkHostAnalysis,
+    PlayNetworkJoin
 };
 
 // Actions initiated by the UI (Reported by UIManager)
@@ -78,4 +83,13 @@ enum class UIAction
     ConnectToServer,
     DisconnectFromServer,
     StartNetworkGame,
+
+    PlayLocalHuman,
+    PlayLocalEngine,
+
+    PlayNetworkHostP2P,
+    PlayNetworkHostAnalysis,
+    PlayNetworkJoin,
+    PlayLocal,
+    PlayNetwork
 };
