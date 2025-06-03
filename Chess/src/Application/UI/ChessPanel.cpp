@@ -108,24 +108,45 @@ void UIManager::RenderChessPanel() {
 void UIManager::RenderLabels(){
     
 
-    
-    float scale = 0.2f;
-    //Rows
-    float x = -4.0f + scale/2;
-    float y = -3.0f - scale/2;
-    for (int i = 0; i < 8; i++) {
-        
-        Renderer::DrawChar('1' + i, {x, y, 0.0f}, i%2==0 ? m_LightSquareColour : m_DarkSquareColour, scale);
-        y += 1;
-    }
+    if(m_rotate){
+        float scale = 0.2f;
+        //Rows
+        float x = -4.0f + scale/2;
+        float y = 3.0f + scale/2;
+        for (int i = 0; i < 8; i++) {
+            
+            Renderer::DrawChar('1' + i, {x, y, 0.0f}, i%2==0 ? m_LightSquareColour : m_DarkSquareColour, scale);
+            y -= 1;
+        }
 
-    //Columns
-    x = -3.0f - scale/2;
-    y = -4.0f + scale/2;
-    for (int i = 0; i < 8; i++) {
-        Renderer::DrawChar('a' + i, {x, y, 0.0f},i%2==0 ? m_LightSquareColour : m_DarkSquareColour, scale);
-        x += 1;
+        //Columns
+        x = -3.0f - scale/2;
+        y = 4.0f - scale/2;
+        for (int i = 0; i < 8; i++) {
+            Renderer::DrawChar('a' + i, {x, y, 0.0f},i%2==0 ? m_LightSquareColour : m_DarkSquareColour, scale);
+            x += 1;
+        }
+
+    }else{
+        float scale = 0.2f;
+        //Rows
+        float x = -4.0f + scale/2;
+        float y = -3.0f - scale/2;
+        for (int i = 0; i < 8; i++) {
+            
+            Renderer::DrawChar('1' + i, {x, y, 0.0f}, i%2==0 ? m_LightSquareColour : m_DarkSquareColour, scale);
+            y += 1;
+        }
+
+        //Columns
+        x = -3.0f - scale/2;
+        y = -4.0f + scale/2;
+        for (int i = 0; i < 8; i++) {
+            Renderer::DrawChar('a' + i, {x, y, 0.0f},i%2==0 ? m_LightSquareColour : m_DarkSquareColour, scale);
+            x += 1;
+        }
     }
+    
 
 
     /*ImVec2 windowPos = ImGui::GetWindowPos(); // position of whole chessboard-panel

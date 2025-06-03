@@ -89,7 +89,7 @@ void UIManager::RenderLabels2() {
     float y = -3.0f - scale/2;
     for (int i = 0; i < 8; i++) {
         
-        Renderer::DrawChar('1' + i, {x, y, 0.0f}, i%2==0 ? m_LightSquareColour : m_DarkSquareColour, scale);
+        Renderer::DrawChar('1' + i, {x, y, 0.0f}, i%2==0 ? m_DarkSquareColour : m_LightSquareColour, scale);
         y += 1;
     }
 
@@ -97,7 +97,7 @@ void UIManager::RenderLabels2() {
     x = -3.0f - scale/2;
     y = -4.0f + scale/2;
     for (int i = 0; i < 8; i++) {
-        Renderer::DrawChar('a' + i, {x, y, 0.0f},i%2==0 ? m_LightSquareColour : m_DarkSquareColour, scale);
+        Renderer::DrawChar('a' + i, {x, y, 0.0f},i%2==0 ? m_DarkSquareColour : m_LightSquareColour, scale);
         x += 1;
     }
 }
