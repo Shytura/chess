@@ -1,155 +1,204 @@
-#include "../Application.h"
-#include "../UIManager.h"
+#include "../Application.h" // Stellen Sie sicher, dass Application m_ChessViewport2 etc. hat
+#include "Graphics/Renderer.h"
 #include <imgui.h>
+#include <glm/gtc/matrix_transform.hpp>
 
-#include <glm/gtc/type_ptr.hpp>
+// Annahme: In Application.h / .cpp haben Sie etwas Ähnliches hinzugefügt:
+// std::shared_ptr<Framebuffer> m_ChessViewport2;
+// glm::vec2 m_ChessViewportSize2 = {0.0f, 0.0f};
+// Und m_ChessViewport2 wird im Konstruktor von Application initialisiert.
 
-#include <vector>
-#include <string>
+void AdjustViewPortSize2() {
+    Application& application = Application::Get();
+    // Verwenden Sie den Framebuffer und die Größe des zweiten Viewports
+    FramebufferSpecification spec = application.m_ChessViewport2->GetSpecification();
+    if ((float)spec.Width != application.m_ChessViewportSize2.x || (float)spec.Height != application.m_ChessViewportSize2.y) {
+        application.m_ChessViewport2->Resize((uint32_t)application.m_ChessViewportSize2.x, (uint32_t)application.m_ChessViewportSize2.y);
 
-std::vector<std::string> g_List1 = { //not very stylish but simple
-    "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
-    "rnbqkbnr/pppppppp/8/8/2P5/8/PP1PPPPP/RNBQKBNR b KQkq c3 0 1",
-    "rnbqkbnr/pppp1ppp/4p3/8/2P5/8/PP1PPPPP/RNBQKBNR w KQkq - 0 2",
-    "rnbqkbnr/pppp1ppp/4p3/8/2P5/6P1/PP1PPP1P/RNBQKBNR b KQkq - 0 2",
-    "rnbqkbnr/ppp2ppp/4p3/3p4/2P5/6P1/PP1PPP1P/RNBQKBNR w KQkq d6 0 3",
-    "rnbqkbnr/ppp2ppp/4p3/3p4/2P5/6P1/PP1PPPBP/RNBQK1NR b KQkq - 1 3",
-    "rnbqkb1r/ppp2ppp/4pn2/3p4/2P5/6P1/PP1PPPBP/RNBQK1NR w KQkq - 2 4",
-    "rnbqkb1r/ppp2ppp/4pn2/3p4/2P5/5NP1/PP1PPPBP/RNBQK2R b KQkq - 3 4",
-    "rnbqkb1r/ppp2ppp/4pn2/8/2Pp4/5NP1/PP1PPPBP/RNBQK2R w KQkq - 0 5",
-    "rnbqkb1r/ppp2ppp/4pn2/8/2Pp4/5NP1/PP1PPPBP/RNBQ1RK1 b kq - 1 5",
-    "r1bqkb1r/ppp2ppp/2n1pn2/8/2Pp4/5NP1/PP1PPPBP/RNBQ1RK1 w kq - 2 6",
-    "r1bqkb1r/ppp2ppp/2n1pn2/8/2Pp4/4PNP1/PP1P1PBP/RNBQ1RK1 b kq - 0 6",
-    "r1bqk2r/ppp1bppp/2n1pn2/8/2Pp4/4PNP1/PP1P1PBP/RNBQ1RK1 w kq - 1 7",
-    "r1bqk2r/ppp1bppp/2n1pn2/8/2Pp4/3PPNP1/PP3PBP/RNBQ1RK1 b kq - 0 7",
-    "r1bqk2r/ppp1bppp/2n1pn2/8/2P5/3PpNP1/PP3PBP/RNBQ1RK1 w kq - 0 8",
-    "r1bqk2r/ppp1bppp/2n1pn2/8/2P5/3PBNP1/PP3PBP/RN1Q1RK1 b kq - 0 8",
-    "r1bqk2r/ppp1bppp/2n2n2/4p3/2P5/3PBNP1/PP3PBP/RN1Q1RK1 w kq - 0 9",
-    "r1bqk2r/ppp1bppp/2n2n2/4p3/2P5/2NPBNP1/PP3PBP/R2Q1RK1 b kq - 1 9",
-    "r1bq1rk1/ppp1bppp/2n2n2/4p3/2P5/2NPBNP1/PP3PBP/R2Q1RK1 w - - 2 10",
-    "r1bq1rk1/ppp1bppp/2n2n2/4p3/2P5/2NPBNP1/PP3PBP/R2QR1K1 b - - 3 10",
-    "r1bq1rk1/ppp1bpp1/2n2n1p/4p3/2P5/2NPBNP1/PP3PBP/R2QR1K1 w - - 0 11",
-    "r1bq1rk1/ppp1bpp1/2n2n1p/4p3/2P5/P1NPBNP1/1P3PBP/R2QR1K1 b - - 0 11",
-    "r1bq1rk1/1pp1bpp1/2n2n1p/p3p3/2P5/P1NPBNP1/1P3PBP/R2QR1K1 w - a6 0 12",
-    "r1bq1rk1/1pp1bpp1/2n2n1p/p3p3/2P5/P1NPBNPP/1P3PB1/R2QR1K1 b - - 0 12",
-    "r2q1rk1/1pp1bpp1/2n1bn1p/p3p3/2P5/P1NPBNPP/1P3PB1/R2QR1K1 w - - 1 13",
-    "r2q1rk1/1pp1bpp1/2n1bn1p/p3p3/2P5/P1NPBNPP/1P3PBK/R2QR3 b - - 2 13",
-    "1r1q1rk1/1pp1bpp1/2n1bn1p/p3p3/2P5/P1NPBNPP/1P3PBK/R2QR3 w - - 3 14",
-    "1r1q1rk1/1pp1bpp1/2n1bn1p/p3p3/2P5/P1NPBNPP/1PQ2PBK/R3R3 b - - 4 14",
-    "1r1qr1k1/1pp1bpp1/2n1bn1p/p3p3/2P5/P1NPBNPP/1PQ2PBK/R3R3 w - - 5 15",
-    "1r1qr1k1/1pp1bpp1/2n1bn1p/pN2p3/2P5/P2PBNPP/1PQ2PBK/R3R3 b - - 6 15",
-    "1r1qr1k1/1pp1bpp1/2n2n1p/pN2pb2/2P5/P2PBNPP/1PQ2PBK/R3R3 w - - 7 16",
-    "1r1qr1k1/1pp1bpp1/2n2n1p/pN2pb2/2P5/P2PBNPP/1PQ2PBK/3RR3 b - - 8 16",
-    "1r1qr1k1/1ppnbpp1/2n4p/pN2pb2/2P5/P2PBNPP/1PQ2PBK/3RR3 w - - 9 17",
-    "1r1qr1k1/1ppnbpp1/2n4p/pN2pb2/2P5/P2PBNPP/1P1Q1PBK/3RR3 b - - 10 17",
-    "1r1qr1k1/1ppnbpp1/2n3bp/pN2p3/2P5/P2PBNPP/1P1Q1PBK/3RR3 w - - 11 18",
-    "1r1qr1k1/1ppnbpp1/2n3bp/pN2p3/2PP4/P3BNPP/1P1Q1PBK/3RR3 b - - 0 18",
-    "1r1qr1k1/1ppnbpp1/2n3bp/pN6/2PPp3/P3BNPP/1P1Q1PBK/3RR3 w - - 0 19",
-    "1r1qr1k1/1ppnbpp1/2n3bp/pN6/2PPp3/P3B1PP/1P1Q1PBK/3RR1N1 b - - 1 19",
-    "1r1qr1k1/1pp1bpp1/1nn3bp/pN6/2PPp3/P3B1PP/1P1Q1PBK/3RR1N1 w - - 2 20",
-    "1r1qr1k1/1pp1bpp1/1nn3bp/pN6/2PPp3/P1Q1B1PP/1P3PBK/3RR1N1 b - - 3 20",
-    "1r1qr1k1/1pp2pp1/1nn2bbp/pN6/2PPp3/P1Q1B1PP/1P3PBK/3RR1N1 w - - 4 21",
-    "1r1qr1k1/1pp2pp1/1nn2bbp/pN6/2PPp3/P3B1PP/1PQ2PBK/3RR1N1 b - - 5 21",
-    "1r1qr1k1/1pp2pp1/1nn2bbp/1N6/p1PPp3/P3B1PP/1PQ2PBK/3RR1N1 w - - 0 22",
-    "1r1qr1k1/1pp2pp1/1nn2bbp/1N6/p1PPp3/P3B1PP/1PQ1NPBK/3RR3 b - - 1 22",
-    "1r1qr1k1/1pp2pp1/1nn3bp/1N4b1/p1PPp3/P3B1PP/1PQ1NPBK/3RR3 w - - 2 23",
-    "1r1qr1k1/1pp2pp1/1nn3bp/1N4b1/p1PPpN2/P3B1PP/1PQ2PBK/3RR3 b - - 3 23",
-    "1r1qr1k1/1pp2pp1/1nn3bp/1N6/p1PPpb2/P3B1PP/1PQ2PBK/3RR3 w - - 0 24",
-    "1r1qr1k1/1pp2pp1/1nn3bp/1N6/p1PPpB2/P5PP/1PQ2PBK/3RR3 b - - 0 24",
-    "2rqr1k1/1pp2pp1/1nn3bp/1N6/p1PPpB2/P5PP/1PQ2PBK/3RR3 w - - 1 25",
-    "2rqr1k1/1pp2pp1/1nn3bp/1N6/p1PPpB2/P1Q3PP/1P3PBK/3RR3 b - - 2 25",
-    "1nrqr1k1/1pp2pp1/1n4bp/1N6/p1PPpB2/P1Q3PP/1P3PBK/3RR3 w - - 3 26",
-    "1nrqr1k1/1pp2pp1/1n4bp/1N1P4/p1P1pB2/P1Q3PP/1P3PBK/3RR3 b - - 0 26",
-    "1nr1r1k1/1ppq1pp1/1n4bp/1N1P4/p1P1pB2/P1Q3PP/1P3PBK/3RR3 w - - 1 27",
-    "1nr1r1k1/1ppq1pp1/1n1P2bp/1N6/p1P1pB2/P1Q3PP/1P3PBK/3RR3 b - - 0 27",
-    "1nr1r1k1/1p1q1pp1/1n1P2bp/1Np5/p1P1pB2/P1Q3PP/1P3PBK/3RR3 w - c6 0 28",
-    "1nr1r1k1/1pNq1pp1/1n1P2bp/2p5/p1P1pB2/P1Q3PP/1P3PBK/3RR3 b - - 1 28",
-    "1nr2rk1/1pNq1pp1/1n1P2bp/2p5/p1P1pB2/P1Q3PP/1P3PBK/3RR3 w - - 2 29",
-    "1nr2rk1/1pNq1pp1/1n1P2bp/2p5/p1P1BB2/P1Q3PP/1P3P1K/3RR3 b - - 0 29",
-    "2r2rk1/1pNq1pp1/1nnP2bp/2p5/p1P1BB2/P1Q3PP/1P3P1K/3RR3 w - - 1 30",
-    "2r2rk1/1pNq1pp1/1nnP2bp/2p5/p1P2B2/P1Q3PP/1P3PBK/3RR3 b - - 2 30",
-    "3r1rk1/1pNq1pp1/1nnP2bp/2p5/p1P2B2/P1Q3PP/1P3PBK/3RR3 w - - 3 31",
-    "3r1rk1/1p1q1pp1/1nnP2bp/2pN4/p1P2B2/P1Q3PP/1P3PBK/3RR3 b - - 4 31",
-    "3r1rk1/1p1q1pp1/2nP2bp/2pn4/p1P2B2/P1Q3PP/1P3PBK/3RR3 w - - 0 32",
-    "3r1rk1/1p1q1pp1/2nP2bp/2pP4/p4B2/P1Q3PP/1P3PBK/3RR3 b - - 0 32",
-    "1n1r1rk1/1p1q1pp1/3P2bp/2pP4/p4B2/P1Q3PP/1P3PBK/3RR3 w - - 1 33",
-    "1n1r1rk1/1p1q1pp1/3P2bp/2QP4/p4B2/P5PP/1P3PBK/3RR3 b - - 0 33",
-    "1nr2rk1/1p1q1pp1/3P2bp/2QP4/p4B2/P5PP/1P3PBK/3RR3 w - - 1 34",
-    "1nr2rk1/1p1q1pp1/3P2bp/3P4/p2Q1B2/P5PP/1P3PBK/3RR3 b - - 2 34",
-    "2r2rk1/1p1q1pp1/n2P2bp/3P4/p2Q1B2/P5PP/1P3PBK/3RR3 w - - 3 35",
-    "2r2rk1/1p1qRpp1/n2P2bp/3P4/p2Q1B2/P5PP/1P3PBK/3R4 b - - 4 35",
-    "2r2rk1/1p2Rpp1/n2P2bp/1q1P4/p2Q1B2/P5PP/1P3PBK/3R4 w - - 5 36",
-    "2r2rk1/1p1PRpp1/n5bp/1q1P4/p2Q1B2/P5PP/1P3PBK/3R4 b - - 0 36",
-    "5rk1/1p1PRpp1/n5bp/1q1P4/p1rQ1B2/P5PP/1P3PBK/3R4 w - - 1 37",
-    "5rk1/1p1PRpp1/n5bp/1q1P4/p1r2B2/P3Q1PP/1P3PBK/3R4 b - - 2 37",
-    "5rk1/1p1PRpp1/n5bp/1q1P4/p4B2/P3Q1PP/1Pr2PBK/3R4 w - - 3 38",
-    "5rk1/1p1PRpp1/n2B2bp/1q1P4/p7/P3Q1PP/1Pr2PBK/3R4 b - - 4 38",
-    "5rk1/1p1PR1p1/n2B1pbp/1q1P4/p7/P3Q1PP/1Pr2PBK/3R4 w - - 0 39",
-    "5rk1/1p1P2R1/n2B1pbp/1q1P4/p7/P3Q1PP/1Pr2PBK/3R4 b - - 0 39"};
+        constexpr float temp = 4.5f;
+        float aspectRatio = application.m_ChessViewportSize2.x / application.m_ChessViewportSize2.y;
 
-void UIManager::RenderDatabasePanel(bool *show) {
-    //static bool gameStarted = false;
-    
-    if (!*show)
-        return;
+        if (aspectRatio <= 1.0f) Renderer::UpdateProjectionMatrix(glm::ortho(-temp, temp, -temp / aspectRatio, temp / aspectRatio));
+        else Renderer::UpdateProjectionMatrix(glm::ortho(-temp * aspectRatio, temp * aspectRatio, -temp, temp));
 
-    ImGui::Begin("Database", show); //big database
-
-    if (!m_GameStateManager->GetDatabaseGame()) {
-
-        if (ImGui::Button("List 1")) {
-            m_GameStateManager->Reset();
-            m_GameStateManager->SetDatabaseGame(true);
-            m_GameStateManager->SetMBoardFENprev(g_List1);
-            if (m_Engine) {
-                m_Engine->Stop();
-                m_GameStateManager->SetPlayAgainstEngine(false);
-                m_GameStateManager->SetEngineAnalyzing(true);
-                
-                //application.m_RunningEngine.reset();
-                //application.m_RunningEngine = nullptr;
-            } 
-            m_GameStateManager->SetDatabaseGame(true);
-            //s_SelectedEngine = m_Engines.end();
-            
-
-        }
-        if (ImGui::IsItemHovered()) {
-            ImGui::BeginTooltip();
-            ImGui::Text("Ding vs. Gukesh");
-            ImGui::EndTooltip();
-        }
-    }else {
-
-        ImGui::Text("Ding Liren (w) vs. Gukesh Dommaraju (b)");
-        ImGui::TableNextColumn();
-        ImGui::Text("FIDE World Championship 2024 Singapur Game 12");
-        ImGui::Separator();
-
-        if (ImGui::BeginTable("Game", 2, ImGuiTableFlags_SizingFixedFit)) {
-            ImGui::TableNextRow();
-            ImGui::TableNextColumn();
-            if (ImGui::Button("<-")) m_GameStateManager->StepBackwards();
-            if (ImGui::IsItemHovered()) {
-                    ImGui::BeginTooltip();
-                    ImGui::Text("backward");
-                    ImGui::EndTooltip();
-            }
-            ImGui::TableNextColumn();
-            if (ImGui::Button("->")) m_GameStateManager->StepForwards();
-            if (ImGui::IsItemHovered()) {
-                    ImGui::BeginTooltip();
-                    ImGui::Text("forward");
-                    ImGui::EndTooltip();
-            }
-            ImGui::EndTable();
-        }
-        ImGui::Separator();
-        ImGui::TableNextColumn();
-        if (ImGui::Button("Cancel")) {
-            m_GameStateManager->SetDatabaseGame(false);
-        }
+        // Diese Transformation ist für ein reines Anzeigefenster ohne Mausinteraktion nicht zwingend notwendig.
+        // Wenn Sie sie dennoch benötigen (z.B. für Debugging), können Sie sie beibehalten.
+        // application.m_CoordinateTransform2 = glm::inverse(Renderer::GetProjectionMatrix());
+        // application.m_CoordinateTransform2 = glm::scale(application.m_CoordinateTransform2, { 1 / (application.m_ChessViewportSize2.x * 0.5f), 1 / (application.m_ChessViewportSize2.y * -0.5f), 1.0f });
+        // application.m_CoordinateTransform2 = glm::translate(application.m_CoordinateTransform2, { application.m_ChessViewportSize2.x * -0.5f, application.m_ChessViewportSize2.y * -0.5f, 0.0f });
     }
-    ImGui::End();
 }
 
+void UIManager::RenderChessPanel2() {
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{ 0.0f, 0.0f });
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, { 400.f, 400.f });
+
+    Application& application = Application::Get();
+
+    ImGui::Begin("Chessboard2_Rotated_View"); // Eindeutiger Name für das zweite Fenster
+
+    // Render chessboard to framebuffer2
+    application.m_ChessViewport2->Bind(); // Binden des zweiten Framebuffers
+    Renderer::ClearScreen(m_BackgroundColour);
+
+    AdjustViewPortSize2();
+
+    RenderBoard2();  // Rotiertes Brett zeichnen
+    RenderLabels2(); // Rotierte Labels zeichnen
+    RenderPieces2(); // Rotierte Figuren zeichnen
+
+    if (m_GameStateManager->GetPromotionMode()) RenderPromotionOptions2(); // Rotierte Promotionsoptionen
+
+    // Keine Mausinteraktion oder Fokusprüfung für dieses Nur-Anzeige-Board nötig
+    // if (ImGui::IsWindowFocused(ImGuiFocusedFlags_None)){}
+
+    Renderer::Flush();
+
+    application.m_ChessViewport2->Unbind(); // Unbinden des zweiten Framebuffers
+
+    auto [offsetX, offsetY] = ImGui::GetCursorPos();
+    ImVec2 viewportSize = ImGui::GetContentRegionAvail();
+    application.m_ChessViewportSize2 = { viewportSize.x, viewportSize.y }; // Größe des zweiten Viewports aktualisieren
+
+    ImGui::ImageButton(
+        (void*)(intptr_t)application.m_ChessViewport2->GetColourAttachment(), // Farb-Attachment des zweiten Framebuffers
+        viewportSize,
+        { 0, 1 }, // UV-Koordinaten für OpenGL-Texturen (Y ist invertiert)
+        { 1, 0 },
+        0,
+        ImVec4(0.0f, 0.0f, 0.0f, 1.0f),
+        ImVec4(1.0f, 1.0f, 1.0f, 1.0f)
+    );
+
+    // Mauspositionsberechnung für das zweite Board ist nicht erforderlich, da es nur zur Ansicht dient.
+    // auto [mouseX, mouseY] = ImGui::GetMousePos();
+    // auto [windowX, windowY] = ImGui::GetWindowPos();
+    // glm::vec2 mousePosition = { mouseX, mouseY };
+    // glm::vec2 viewportPosition = { windowX + offsetX, windowY + offsetY };
+    // glm::vec2 relativeMousePos = mousePosition - viewportPosition;
+    // application.m_BoardMousePosition2 = application.m_CoordinateTransform2 * glm::vec4{ relativeMousePos.x, relativeMousePos.y, 1.0f, 1.0f };
+
+    ImGui::End();
+    ImGui::PopStyleVar(2);
+}
+
+void UIManager::RenderLabels2() {
+    float scale = 0.2f;
+    //Rows
+    float x = -4.0f + scale/2;
+    float y = -3.0f - scale/2;
+    for (int i = 0; i < 8; i++) {
+        
+        Renderer::DrawChar('1' + i, {x, y, 0.0f}, i%2==0 ? m_LightSquareColour : m_DarkSquareColour, scale);
+        y += 1;
+    }
+
+    //Columns
+    x = -3.0f - scale/2;
+    y = -4.0f + scale/2;
+    for (int i = 0; i < 8; i++) {
+        Renderer::DrawChar('a' + i, {x, y, 0.0f},i%2==0 ? m_LightSquareColour : m_DarkSquareColour, scale);
+        x += 1;
+    }
+}
+
+void UIManager::RenderBoard2() {
+    // Zeichne Schachbrett (rotiert)
+    // Die Schleifenindizes x, y können als logische Feldindizes (0-7) betrachtet werden.
+    for (int r_idx = 0; r_idx < 8; r_idx++) { // r_idx: logischer Rang-Index 0..7
+        for (int f_idx = 0; f_idx < 8; f_idx++) { // f_idx: logischer Datei-Index 0..7
+            // Ursprüngliche Position des Mittelpunkts des Feldes (f_idx, r_idx)
+            glm::vec3 original_pos = { -3.5f + f_idx, -3.5f + r_idx, 0.0f };
+            // Rotierte Position: einfach negieren, da Zentrum (0,0) ist
+            glm::vec3 rotated_pos = -original_pos;
+            rotated_pos.z = 0.0f; // Sicherstellen, dass Z auf der Brettebene bleibt
+
+            const glm::vec4 colour = (f_idx + r_idx) % 2 == 0 ? m_LightSquareColour : m_DarkSquareColour;
+            Renderer::DrawRect(rotated_pos, { 1.0f, 1.0f }, colour);
+        }
+    }
+
+    // Zeichne legale Züge (rotiert)
+    for (BitBoard legalMoves = m_GameStateManager->GetLegalMoves(); legalMoves; legalMoves &= legalMoves - 1) {
+        Square square = GetSquare(legalMoves);
+        // Ursprüngliche Position des Mittelpunkts des Feldes
+        glm::vec3 original_move_coord = { -3.5f + FileOf(square), -3.5f + RankOf(square), 0.0f };
+        // Rotierte Position
+        glm::vec3 rotated_move_coord = -original_move_coord;
+        rotated_move_coord.z = 0.0f; // Auf Brettebene
+        Renderer::DrawRect(rotated_move_coord, { 1.0f, 1.0f }, m_LegalMoveColour);
+    }
+
+    // Zeichne Schachmatt-Feld (rotiert)
+    BitBoard kingCheck = m_GameStateManager->GetKingCheck();
+    if (kingCheck) {
+        Square square = GetSquare(kingCheck);
+        // Ursprüngliche Position
+        glm::vec3 original_check_coord = { -3.5f + FileOf(square), -3.5f + RankOf(square), 0.0f };
+        // Rotierte Position
+        glm::vec3 rotated_check_coord = -original_check_coord;
+        rotated_check_coord.z = 0.0f; // Auf Brettebene
+        Renderer::DrawRect(rotated_check_coord, { 1.0f, 1.0f }, m_KingCheckColour);
+    }
+}
+
+void UIManager::RenderPieces2() {
+    // Zeichne Figuren (rotiert)
+    // Die Schleifenindizes r_idx, f_idx sind logische Feldindizes (0-7).
+    // r_idx=0 ist die 1. Reihe (aus Sicht von Weiß), f_idx=0 ist die a-Linie.
+    for (int r_idx = 0; r_idx < 8; r_idx++) {
+        for (int f_idx = 0; f_idx < 8; f_idx++) {
+            // Ursprüngliche Position für die Figur auf Feld (f_idx, r_idx)
+            glm::vec3 original_piece_coord = { -3.5f + f_idx, -3.5f + r_idx, 0.0f };
+            // Rotierte Position
+            glm::vec3 rotated_piece_coord = -original_piece_coord;
+            rotated_piece_coord.z = 0.1f; // Leicht über dem Brett, um Clipping zu vermeiden
+
+            // Die Figur selbst ist immer noch m_GameStateManager->GetBoard()[r_idx * 8 + f_idx]
+            std::shared_ptr<SubTexture> piece_sprite = GetChessSprite(m_GameStateManager->GetBoard()[r_idx * 8 + f_idx]);
+            
+            // Es gibt keine "ausgewählte Figur", die der Maus folgt, in diesem Anzeigemodus.
+            if (piece_sprite) {
+                Renderer::DrawRect(rotated_piece_coord, { 1.0f, 1.0f }, piece_sprite);
+            }
+        }
+    }
+    // Die Logik für "ausgewählte Figur folgt der Maus" wird hier entfernt,
+    // da dies ein reines Anzeigefeld ist.
+}
+
+void UIManager::RenderPromotionOptions2() {
+    int promotion_file = FileOf(m_GameStateManager->GetPromotionSquare()); // 0-7
+    int promotion_rank = RankOf(m_GameStateManager->GetPromotionSquare()); // 0 (Schwarz) oder 7 (Weiß)
+
+    std::shared_ptr<SubTexture> promotionOptionsBlack[4] = { GetChessSprite(BlackQueen), GetChessSprite(BlackKnight), GetChessSprite(BlackRook), GetChessSprite(BlackBishop) };
+    std::shared_ptr<SubTexture> promotionOptionsWhite[4] = { GetChessSprite(WhiteQueen), GetChessSprite(WhiteKnight), GetChessSprite(WhiteRook), GetChessSprite(WhiteBishop) };
+
+    for (int option_idx = 0; option_idx < 4; option_idx++) {
+        // Berechne die Koordinate, als ob das Brett NICHT rotiert wäre.
+        // Die Optionen werden typischerweise in einer Spalte auf der Promotionsdatei angezeigt.
+        // Y-Koordinate hängt davon ab, ob Weiß oder Schwarz promotet und wie die Optionen angeordnet sind.
+        
+        glm::vec3 original_option_coord;
+        std::shared_ptr<SubTexture> texture_to_draw;
+
+        if (promotion_rank == 7) { // Weiß promotet (auf der 8. Reihe aus Sicht von Weiß)
+            // Optionen werden von der 8. Reihe (y=3.5) nach unten gezeichnet (y=3.5, 2.5, 1.5, 0.5)
+            original_option_coord = { -3.5f + promotion_file, 3.5f - option_idx, 0.2f }; // z leicht erhöht
+            texture_to_draw = promotionOptionsWhite[option_idx];
+        } else { // Schwarz promotet (promotion_rank == 0, auf der 1. Reihe aus Sicht von Weiß)
+            // Optionen werden von der 1. Reihe (y=-3.5) nach oben gezeichnet (y=-3.5, -2.5, -1.5, -0.5)
+            original_option_coord = { -3.5f + promotion_file, -3.5f + option_idx, 0.2f }; // z leicht erhöht
+            texture_to_draw = promotionOptionsBlack[option_idx];
+        }
+
+        // Jetzt die berechnete "originale" Koordinate für die Rotation negieren.
+        glm::vec3 rotated_option_coord = -original_option_coord;
+        rotated_option_coord.z = 0.2f; // Z beibehalten oder neu setzen
+
+        // Hintergrund für die Option
+        Renderer::DrawRect(rotated_option_coord, { 1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f, 0.7f }); // Leicht transparenter weißer Hintergrund
+        // Figur der Option
+        Renderer::DrawRect(rotated_option_coord, { 1.0f, 1.0f }, texture_to_draw);
+    }
+}

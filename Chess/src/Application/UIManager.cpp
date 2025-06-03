@@ -220,7 +220,7 @@ void UIManager::Init() {
     s_ShowFENWindow = false;      // Boolean flag to show/hide the FEN window
     s_ShowEngineWindow = false;   // Boolean flag to show/hide the engine window
     s_ShowGameControlWindow = false; 
-    s_ShowDatabaseWindow = false;
+    s_ShowDatabaseWindow = true; //
     //if(m_playAgainstEngine || m_gameStarted) s_ShowGameControlWindow = false;
 
     m_rotate = false;
@@ -1259,11 +1259,14 @@ void UIManager::RenderFrame(){
     //RenderHomeMenu();
     //RenderMainMenu();
     RenderChessPanel();
+    //RenderChessPanel();
+    RenderChessPanel2();
+    
     bool show = true;
     //RenderFENPanel(&show);
     //RenderGameControlPanel(&s_ShowGameControlWindow);
     //RenderFENPanel(&s_ShowFENWindow);
-    //RenderDatabasePanel(&s_ShowDatabaseWindow);
+    //
     //RenderSettingsPanel(&s_ShowSettingsWindow);
     //RenderEnginePanel(&s_ShowEngineWindow);
    

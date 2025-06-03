@@ -142,6 +142,12 @@ private:
     void RenderPromotionOptions();
     void RenderLabels();
 
+    void RenderChessPanel2();
+    void RenderBoard2();
+    void RenderPieces2();
+    void RenderPromotionOptions2();
+    void RenderLabels2();
+
 
     void RenderMainMenu();
     void RenderGameOverDialog();

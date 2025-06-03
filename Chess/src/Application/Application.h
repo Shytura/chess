@@ -121,7 +121,7 @@ public:
      * with reference counting, allowing for automatic deallocation when no longer in use.
      */
     std::shared_ptr<Framebuffer> m_ChessViewport;
-
+    std::shared_ptr<Framebuffer> m_ChessViewport2;
     /**
      * @brief Stores the size of the chess viewport.
      * 
@@ -130,6 +130,7 @@ public:
      * and pieces are rendered.
      */
     glm::vec2 m_ChessViewportSize;
+    glm::vec2 m_ChessViewportSize2;
 
      /**
      * @brief Stores the mouse position relative to the chessboard.
