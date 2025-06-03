@@ -155,7 +155,7 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
             m_NetworkManager->onGameStartReceived = [this]() {
                 std::cout << "Game start signal received!" << std::endl;
                 // The other player clicked "Start Game", so we should also start
-                if (m_AppState == AppState::HostScreen || m_AppState == AppState::JoinScreen) {
+                if (m_AppState == AppState::PlayNetworkHostAnalysis || m_AppState == AppState::PlayNetworkHostP2P || m_AppState == AppState::JoinScreen) {
                     m_GameState->Reset();
                     
                     // Set player colors - host is white, client is black (temporary solution)
@@ -170,6 +170,15 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
                     m_UI->SetBoardRotation(shouldRotate);
                     
                     m_AppState = AppState::InGame;
+                }
+            };
+
+            m_NetworkManager->onColorAssigned = [this](bool isWhite) {
+                if(m_GameState){
+                    m_GameState->SetPlayerColor(isWhite);
+                }
+                if (m_UI) {
+                    m_UI->SetBoardRotation(isWhite);
                 }
             };
             
@@ -290,8 +299,8 @@ void Application::OnMouseButton(int button, int action, int mods) {
         // In network game, check if it's this player's turn
         if (m_NetworkManager && m_NetworkManager->isConnected()) {
             Colour currentTurn = m_GameState->GetBoard().GetPlayerTurn();
-            bool isMyTurn = (m_NetworkManager->isServer() && currentTurn == Colour::White) || 
-                            (!m_NetworkManager->isServer() && currentTurn == Colour::Black);
+            bool isMyTurn = (m_GameState->IsPlayerWhite() && currentTurn == Colour::White) || 
+                            (!m_GameState->IsPlayerWhite() && currentTurn == Colour::Black);
             
             if (!isMyTurn) {
                 // Not this player's turn in network game
@@ -388,10 +397,10 @@ void Application::HandleUIAction(UIAction action) {
                     }
                     m_AppState = AppState::PlayNetwork; 
                     break;
-                case UIAction::StartServer:
+                case UIAction::StartServerP2P:
                     if (m_NetworkManager) {
                         int port = m_UI->m_NetworkPort; // Get port from UI
-                        m_NetworkManager->startServer(port);
+                        m_NetworkManager->startServer(port, 1);
                     }
                     break;
                 case UIAction::StopServer:
@@ -419,8 +428,47 @@ void Application::HandleUIAction(UIAction action) {
         break;
         case AppState::PlayNetworkHostAnalysis:
             switch(action) {
-                case UIAction::Back: m_AppState = AppState::PlayNetwork; break;
-                default: break;
+                case UIAction::Back: 
+                    if (m_NetworkManager && m_NetworkManager->isServer()) {
+                        m_NetworkManager->disconnect();
+                    }
+                    m_AppState = AppState::PlayNetwork; 
+                    break;
+                case UIAction::StartServerAnalysis:
+                    if (m_NetworkManager) {
+                        int port = m_UI->m_NetworkPort; // Get port from UI
+                        m_NetworkManager->startServer(port, 2);
+                    }
+                    break;
+                case UIAction::StopServer:
+                    if (m_NetworkManager) {
+                        m_NetworkManager->disconnect();
+                    }
+                    break;
+                case UIAction::StartNetworkGame:
+                    if (m_NetworkManager && m_NetworkManager->isConnected()) {
+                        std::vector<std::string> connectedIPs = m_NetworkManager->getConnectedClientIPs();
+                        if (connectedIPs.size() == 2) {
+                            // Send "WHITE" to first client
+                            m_NetworkManager->sendToSpecificClient(connectedIPs[0], "YOU_ARE_WHITE");
+                            // Send "BLACK" to second client  
+                            m_NetworkManager->sendToSpecificClient(connectedIPs[1], "YOU_ARE_BLACK");
+                            
+                            // Then send game start to all
+                            m_NetworkManager->sendGameStart();
+                            
+                            // Set up the game
+                            m_GameState->Reset();
+                            m_GameState->SetPlayAgainstEngine(false);
+                            
+                            // Host kann als Spectator fungieren
+                            m_UI->SetBoardRotation(false);
+                            m_AppState = AppState::InGame;
+                        }
+                
+                
+                    }
+                    break;
             }
         case AppState::PlayNetworkJoin:
             switch(action) {

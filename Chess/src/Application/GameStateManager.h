@@ -73,6 +73,8 @@ public:
     Move GetLastMove() const { return m_lastMove; }
     void ApplyNetworkMove(Square start, Square destination, PieceType promotion = Queen);
 
+    void SetPlayerColor(bool isWhite) { m_PlayerIsWhite = isWhite; }
+    bool IsPlayerWhite() const { return m_PlayerIsWhite; }
 
 private:
     void BotMove();
@@ -81,6 +83,7 @@ private:
     
     void SelectPiece(Square boardSquare);
 
+    bool m_PlayerIsWhite = true; // Default: spieler ist White
 
     Engine *m_Engine;
     Board m_Board;

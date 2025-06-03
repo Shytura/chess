@@ -145,6 +145,24 @@ bool NetworkManager::sendMove(const std::string& move) {
     return success;
 }
 
+bool NetworkManager::sendToSpecificClient(const std::string& clientIP, const std::string& message) {
+    // Find the peer that matches this IP
+    for (size_t i = 0; i < m_peers.size() && i < m_connectedClientIPs.size(); ++i) {
+        if (m_connectedClientIPs[i] == clientIP) {
+            ENetPeer* targetPeer = m_peers[i];
+            if (targetPeer && targetPeer->state == ENET_PEER_STATE_CONNECTED) {
+                ENetPacket* packet = enet_packet_create(message.c_str(), message.length() + 1, ENET_PACKET_FLAG_RELIABLE);
+                if (packet == nullptr) {
+                    if (onStatusUpdate) onStatusUpdate("Failed to create packet for specific client", true);
+                    return false;
+                }
+                return enet_peer_send(targetPeer, 0, packet) == 0;
+            }
+        }
+    }
+    return false;
+}
+
 bool NetworkManager::sendGameStart() {
     if (m_peers.empty()) {
         return false;
@@ -205,8 +223,28 @@ void NetworkManager::update() {
 
                 if (message == "GAME_START") {
                     if (onGameStartReceived) onGameStartReceived();
+                } else if (message == "YOU_ARE_WHITE") {
+                    // Client spielt als White
+                    if (onStatusUpdate) onStatusUpdate("You are playing as White!", false);
+                    // Hier können Sie einen separaten Callback hinzufügen wenn nötig
+                    if (onColorAssigned) onColorAssigned(true);
+                } else if (message == "YOU_ARE_BLACK") {
+                    // Client spielt als Black  
+                    if (onStatusUpdate) onStatusUpdate("You are playing as Black!", false);
+                    // Hier können Sie einen separaten Callback hinzufügen wenn nötig
+                    if (onColorAssigned) onColorAssigned(true);
                 } else {
+                    // Normal move message
                     if (onMoveReceived) onMoveReceived(message);
+                    if (m_isServer && m_maxPeers == 2) {
+                        for (auto* peer : m_peers) {
+                            if (peer && peer->state == ENET_PEER_STATE_CONNECTED && peer != event.peer) {
+                                ENetPacket* packet = enet_packet_create(message.c_str(), message.length() + 1, ENET_PACKET_FLAG_RELIABLE);
+                                if (packet) enet_peer_send(peer, 0, packet);
+                            }
+                        }
+                    }
+                    
                 }
                 enet_packet_destroy(event.packet);
                 break;

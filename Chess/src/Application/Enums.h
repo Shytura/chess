@@ -78,7 +78,8 @@ enum class UIAction
     JoinGame,
 
     // Networking actions
-    StartServer,
+    StartServerP2P,
+    StartServerAnalysis,
     StopServer,
     ConnectToServer,
     DisconnectFromServer,

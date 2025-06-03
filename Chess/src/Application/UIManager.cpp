@@ -962,7 +962,7 @@ UIAction UIManager::DrawPlayNetworkHostP2P(){
     // Host/Stop button - spans full content width
     if (!serverStarted) {
         if (ImGui::Button("Start Server", {contentWidth, 40})) {
-            requestedAction = UIAction::StartServer;
+            requestedAction = UIAction::StartServerP2P;
             serverStarted = true;
             statusMessage = "Starting server...";
             statusIsError = false;
@@ -1117,7 +1117,7 @@ UIAction UIManager::DrawPlayNetworkHostAnalysis(){
     // Host/Stop button - spans full content width
     if (!serverStarted) {
         if (ImGui::Button("Start Server", {contentWidth, 40})) {
-            requestedAction = UIAction::StartServer;
+            requestedAction = UIAction::StartServerAnalysis;
             serverStarted = true;
             statusMessage = "Starting server...";
             statusIsError = false;
@@ -1160,7 +1160,29 @@ UIAction UIManager::DrawPlayNetworkHostAnalysis(){
             // Fallback if no server status yet
             ImGui::Text("Server starting...");
         }
-        
+        ///NEW ANALYSIS/////
+        ImGui::Separator();
+        std::vector<std::string> connectedIPs;
+        if (m_NetworkManager) {
+            connectedIPs = m_NetworkManager->getConnectedClientIPs();
+        }
+        ImGui::Text("White: ");
+        ImGui::SameLine();
+        if (!connectedIPs.empty()) {
+            ImGui::TextColored(ImVec4(0.4f, 1, 0.4f, 1), "%s", connectedIPs[0].c_str());
+        } else {
+            ImGui::TextColored(ImVec4(0.7f, 0.7f, 0.7f, 1), "[waiting for player]");
+        }
+
+        // Black player row (second connected player)
+        ImGui::Text("Black: ");
+        ImGui::SameLine();
+        if (connectedIPs.size() >= 2) {
+            ImGui::TextColored(ImVec4(0.4f, 1, 0.4f, 1), "%s", connectedIPs[1].c_str());
+        } else {
+            ImGui::TextColored(ImVec4(0.7f, 0.7f, 0.7f, 1), "[waiting for player]");
+        }
+
         // Always show connection status on second line when server is started
         if (m_NetworkConnected) {
             if (m_NetworkManager && m_NetworkManager->isServer()) {
@@ -1209,7 +1231,8 @@ UIAction UIManager::DrawPlayNetworkHostAnalysis(){
     ImGui::SameLine();
     float startButtonWidth = 120.0f;
     ImGui::SetCursorPosX(contentWidth - startButtonWidth);
-    ImGui::BeginDisabled(!m_NetworkConnected);
+    bool canStartGame = m_NetworkManager && m_NetworkManager->getConnectedClientIPs().size()==2;
+    ImGui::BeginDisabled(!canStartGame);
     if (ImGui::Button("Start Game", {startButtonWidth, 30})) {
         requestedAction = UIAction::StartNetworkGame;
     }

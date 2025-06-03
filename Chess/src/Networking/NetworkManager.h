@@ -19,6 +19,7 @@ public:
     std::function<void()> onConnected;
     std::function<void()> onDisconnected;
     std::function<void()> onGameStartReceived; // Callback for when opponent starts game
+    std::function<void(bool isWhite)> onColorAssigned; // Callback color asignement
 
     NetworkManager();
     ~NetworkManager();
@@ -46,6 +47,7 @@ public:
     bool isServerFull() const { return m_peers.size() >= m_maxPeers; }
     // Get connected client IP (for server)
     std::vector<std::string> getConnectedClientIPs() const { return m_connectedClientIPs; }
+    bool sendToSpecificClient(const std::string& clientIP, const std::string& message);
 
 private:
     ENetHost* m_host;
@@ -63,6 +65,8 @@ private:
     // Prevent copying
     NetworkManager(const NetworkManager&) = delete;
     NetworkManager& operator=(const NetworkManager&) = delete;
+
+
 };
 
 #endif // NETWORKMANAGER_H
