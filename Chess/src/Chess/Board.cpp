@@ -605,7 +605,7 @@ BitBoard Board::GetKingCheck(Square piece) const {//most things copied from GetP
     }else{
         return king;
     }
-}
+}*/
 
 BitBoard Board::GetKingCheck(Colour playerColour) const {//most things copied from GetPieceLegalMoves()
 
@@ -648,7 +648,7 @@ BitBoard Board::GetKingCheck(Colour playerColour) const {//most things copied fr
         return king;
     }
 }
-*/
+
 BitBoard Board::GetPseudoLegalMoves(Square piece) const {
     PieceType pt = GetPieceType(m_Board[piece]);
     Colour c = GetColour(m_Board[piece]);

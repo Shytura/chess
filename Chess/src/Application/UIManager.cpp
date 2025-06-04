@@ -220,7 +220,7 @@ void UIManager::Init() {
     s_ShowFENWindow = false;      // Boolean flag to show/hide the FEN window
     s_ShowEngineWindow = false;   // Boolean flag to show/hide the engine window
     s_ShowGameControlWindow = false; 
-    s_ShowDatabaseWindow = false;
+    s_ShowDatabaseWindow = true; //
     //if(m_playAgainstEngine || m_gameStarted) s_ShowGameControlWindow = false;
 
     m_rotate = false;
@@ -284,14 +284,14 @@ UIAction UIManager::Draw(AppState currentAppState) {
             case AppState::OptionsScreen: requestedAction = DrawOptionsScreen(); break;
             case AppState::CreditsScreen: requestedAction = DrawCreditsScreen(); break;
             case AppState::InGame:
-                RenderChessPanel();
+                RenderFrame();
                 // Check for game over here to potentially change state if needed (could also happen in Application::Run after GSM::Update())
                 if (m_GameStateManager->IsGameOver() && currentAppState != AppState::GameOverScreen) {
                     // If game over, the next frame's state will be GameOverScreen (handled in App::HandleUIAction) For this frame, we just finish drawing the InGame UI.
                 }
                 break;
             case AppState::GameOverScreen:
-                RenderChessPanel(); // Still show the board? Or a static background?
+                RenderFrame(); // Still show the board? Or a static background?
                 requestedAction = DrawGameOverDialog(); // Draw the game over popup
                 break;
            
@@ -1452,7 +1452,30 @@ void UIManager::EndFrame() {
 }
 
 void UIManager::RenderFrame(){
-    return;
+
+    
+    
+    //BeginFrame();
+    //RenderHomeMenu();
+    //RenderMainMenu();
+    RenderChessPanel();
+    //RenderChessPanel();
+    RenderChessPanel2();
+    
+    bool show = true;
+    //RenderFENPanel(&show);
+    //RenderGameControlPanel(&s_ShowGameControlWindow);
+    //RenderFENPanel(&s_ShowFENWindow);
+    //
+    //RenderSettingsPanel(&s_ShowSettingsWindow);
+    //RenderEnginePanel(&s_ShowEngineWindow);
+   
+   
+    //RenderGameOverDialog();
+    //EndFrame();
+
+    //Renderer::Flush();
+
 }
 
 

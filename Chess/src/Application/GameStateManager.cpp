@@ -204,6 +204,7 @@ bool GameStateManager::LeftMouseUp(glm::vec2 mousePosition, bool boardRotated) {
             promotionType = types[rank]; 
         }
         movePerformed = PerformMove(clickedSquare,promotionType);
+        m_KingCheck = m_Board.GetKingCheck(m_Board.GetPlayerTurn()); // Update king check status
     }else {
         CancelSelection();
     }

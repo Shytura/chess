@@ -85,7 +85,7 @@ void UIManager::RenderMainMenu() {
         if (s_ShowFENWindow) RenderFENPanel(&s_ShowFENWindow);
         if (s_ShowEngineWindow) RenderEnginePanel(&s_ShowEngineWindow);
         if (s_ShowGameControlWindow) RenderGameControlPanel(&s_ShowGameControlWindow);
-        if (s_ShowDatabaseWindow) RenderDatabasePanel(&s_ShowDatabaseWindow);
+        //if (s_ShowDatabaseWindow) RenderDatabasePanel(&s_ShowDatabaseWindow);
     }
     
     ImGui::End();

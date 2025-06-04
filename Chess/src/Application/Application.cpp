@@ -51,6 +51,7 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
     InitializeEngine();
 
     m_ChessViewportSize = glm::vec2(width, height);  
+    m_ChessViewportSize2 = glm::vec2(width, height);
     Renderer::Init(
         glm::ortho(
             0.0f, (float)width,
@@ -192,6 +193,7 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
     
     FramebufferSpecification spec = {width, height}; // Create a framebuffer specification object with the specified width and height
     m_ChessViewport = std::make_shared<Framebuffer>(spec); // Create a framebuffer for the chess viewport with the specified dimensions
+    m_ChessViewport2 = std::make_shared<Framebuffer>(spec);
 }
 
 Application::~Application() {

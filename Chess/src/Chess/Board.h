@@ -37,7 +37,7 @@ public:
     inline bool IsMoveLegal(LongAlgebraicMove m) { return GetPieceLegalMoves(m.SourceSquare) & (1ull << m.DestinationSquare); }
 
     //BitBoard GetKingCheck(Square piece) const; //meins
-    //BitBoard GetKingCheck(Colour playerColour) const; //meins
+    BitBoard GetKingCheck(Colour playerColour) const; //meins
     bool HasLegalMoves(Colour colour);
     BitBoard GetPieceLegalMoves(Square piece);
 
