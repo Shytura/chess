@@ -36,6 +36,7 @@ public:
     
     // Common functions
     bool sendMove(const std::string& move);
+    bool sendColors(bool isWhite = false);
     bool sendGameStart(); // Send game start signal
     void update(); // Call this every frame to process network events
     void disconnect();

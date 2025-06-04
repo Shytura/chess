@@ -123,9 +123,9 @@ bool NetworkManager::connectToServer(const std::string& ipAddress, int port) {
 }
 
 bool NetworkManager::sendMove(const std::string& move) {
-    if (m_peers.empty()) {
-        return false;
-    }
+    if (m_peers.empty()) return false;
+    
+    
 
     bool success = true;
     for (auto* peer : m_peers) {
@@ -141,6 +141,30 @@ bool NetworkManager::sendMove(const std::string& move) {
                 success = false;
             }
         }
+    }
+    return success;
+}
+
+bool sendPeer(ENetPeer* peer, std::string message){
+    if (peer && peer->state == ENET_PEER_STATE_CONNECTED){
+        ENetPacket* packet = enet_packet_create(message.c_str(), message.length() + 1, ENET_PACKET_FLAG_RELIABLE);
+        if (packet!=nullptr){
+            if(enet_peer_send(peer,0,packet) == 0){
+                return true;
+            }
+        }
+        enet_packet_destroy(packet);
+    }
+    return false;
+}
+
+bool NetworkManager::sendColors(bool isWhite){
+    bool success = true;
+    if (m_peers.size() == 2) {
+        success |= sendPeer(m_peers[0], "YOU_ARE_WHITE");
+        success |= sendPeer(m_peers[1], "YOU_ARE_BLACK");
+    } else if (m_peers.size() == 1){
+        success = sendPeer(m_peers[0], "YOU_ARE_BLACK");
     }
     return success;
 }
@@ -224,27 +248,23 @@ void NetworkManager::update() {
                 if (message == "GAME_START") {
                     if (onGameStartReceived) onGameStartReceived();
                 } else if (message == "YOU_ARE_WHITE") {
-                    // Client spielt als White
                     if (onStatusUpdate) onStatusUpdate("You are playing as White!", false);
-                    // Hier können Sie einen separaten Callback hinzufügen wenn nötig
                     if (onColorAssigned) onColorAssigned(true);
                 } else if (message == "YOU_ARE_BLACK") {
-                    // Client spielt als Black  
                     if (onStatusUpdate) onStatusUpdate("You are playing as Black!", false);
-                    // Hier können Sie einen separaten Callback hinzufügen wenn nötig
-                    if (onColorAssigned) onColorAssigned(true);
+                    if (onColorAssigned) onColorAssigned(false);
                 } else {
                     // Normal move message
                     if (onMoveReceived) onMoveReceived(message);
-                    if (m_isServer && m_maxPeers == 2) {
-                        for (auto* peer : m_peers) {
-                            if (peer && peer->state == ENET_PEER_STATE_CONNECTED && peer != event.peer) {
-                                ENetPacket* packet = enet_packet_create(message.c_str(), message.length() + 1, ENET_PACKET_FLAG_RELIABLE);
-                                if (packet) enet_peer_send(peer, 0, packet);
-                            }
+                    if (m_isServer && m_peers.size() == 2) {//is server and 2 clients connected (meaning analysis mode)
+                        ENetPacket* packet = enet_packet_create(message.c_str(), message.length() + 1, ENET_PACKET_FLAG_RELIABLE);
+                        if(packet){
+                            ENetPeer* receiver = event.peer == m_peers[0] ? m_peers[1] : m_peers[0]; //decide who is receiver by looking who is sender (event.peer)
+                            if(receiver->state == ENET_PEER_STATE_CONNECTED) enet_peer_send(receiver, 0, packet);
+                        } else {
+                            enet_packet_destroy(packet);
                         }
                     }
-                    
                 }
                 enet_packet_destroy(event.packet);
                 break;

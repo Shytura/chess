@@ -161,20 +161,12 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
             m_NetworkManager->onGameStartReceived = [this]() {
                 std::cout << "Game start signal received!" << std::endl;
                 // The other player clicked "Start Game", so we should also start
-                if (m_AppState == AppState::PlayNetworkHostAnalysis || m_AppState == AppState::PlayNetworkHostP2P || m_AppState == AppState::JoinScreen) {
+                if (m_AppState == AppState::PlayNetworkJoin ||
+                    m_AppState == AppState::PlayNetworkHostP2P ||
+                    m_AppState == AppState::PlayNetworkHostAnalysis
+                ){
                     m_GameState->Reset();
-                    
-                    // Set player colors - host is white, client is black (temporary solution)
                     m_GameState->SetPlayAgainstEngine(false);
-                    
-                    // Determine board rotation based on role
-                    bool shouldRotate = false; // Default for host (white)
-                    if (m_AppState == AppState::JoinScreen) {
-                        shouldRotate = true; // Client plays as black
-                    }
-                    
-                    m_UI->SetBoardRotation(shouldRotate);
-                    
                     m_AppState = AppState::InGame;
                 }
             };
@@ -184,7 +176,7 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
                     m_GameState->SetPlayerColor(isWhite);
                 }
                 if (m_UI) {
-                    m_UI->SetBoardRotation(isWhite);
+                    m_UI->SetBoardRotation(!isWhite);
                 }
             };
             
@@ -450,25 +442,14 @@ void Application::HandleUIAction(UIAction action) {
                 case UIAction::StartNetworkGame:
                     if (m_NetworkManager && m_NetworkManager->isConnected()) {
                         std::vector<std::string> connectedIPs = m_NetworkManager->getConnectedClientIPs();
-                        if (connectedIPs.size() == 2) {
-                            // Send "WHITE" to first client
-                            m_NetworkManager->sendToSpecificClient(connectedIPs[0], "YOU_ARE_WHITE");
-                            // Send "BLACK" to second client  
-                            m_NetworkManager->sendToSpecificClient(connectedIPs[1], "YOU_ARE_BLACK");
-                            
-                            // Then send game start to all
-                            m_NetworkManager->sendGameStart();
-                            
-                            // Set up the game
+                        bool colorsCommunicated = m_NetworkManager->sendColors();
+                        if(colorsCommunicated){
                             m_GameState->Reset();
                             m_GameState->SetPlayAgainstEngine(false);
-                            
-                            // Host kann als Spectator fungieren
                             m_UI->SetBoardRotation(false);
-                            m_AppState = AppState::InGame;
+                            m_NetworkManager->sendGameStart();
+                            m_AppState = AppState::InGame;   
                         }
-                
-                
                     }
                     break;
             }
