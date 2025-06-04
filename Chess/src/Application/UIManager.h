@@ -147,11 +147,11 @@ private:
 
     void RenderHomeMenu();
     
-    void RenderChessPanel();
-    void RenderBoard();
-    void RenderPieces();
-    void RenderPromotionOptions();
-    void RenderLabels();
+    void RenderChessPanel(bool rotate = false,  int panelMode = 0);
+    void RenderBoard(bool rotate = false);
+    void RenderPieces(bool rotate = false);
+    void RenderPromotionOptions(bool rotate = false);
+    void RenderLabels(bool rotate = false);
 
     void RenderChessPanel2();
     void RenderBoard2();

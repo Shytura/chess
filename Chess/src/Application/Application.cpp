@@ -192,7 +192,8 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
     //Renderer::Init(glm::ortho(-8.0f, 8.0f, -4.5f, 4.5f), Resources::Shaders::VERTEX_SHADER, Resources::Shaders::FRAGMENT_SHADER); // Initialize the renderer with an orthographic projection and shaders
     
     FramebufferSpecification spec = {width, height}; // Create a framebuffer specification object with the specified width and height
-    m_ChessViewport = std::make_shared<Framebuffer>(spec); // Create a framebuffer for the chess viewport with the specified dimensions
+    m_ChessViewport = std::make_shared<Framebuffer>(spec);
+    m_ChessViewportRotated = std::make_shared<Framebuffer>(spec);// Create a framebuffer for the chess viewport with the specified dimensions
     m_ChessViewport2 = std::make_shared<Framebuffer>(spec);
 }
 

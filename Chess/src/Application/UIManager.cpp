@@ -99,7 +99,7 @@ void UIManager::Init() {
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
-    io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+   
     
     // ImGui Font
     ImFontConfig fontConfig;
@@ -249,8 +249,8 @@ UIAction UIManager::Draw(AppState currentAppState) {
         ImGuiWindowFlags_NoResize |
         ImGuiWindowFlags_NoScrollbar |
         ImGuiWindowFlags_NoSavedSettings |
-        ImGuiWindowFlags_NoBringToFrontOnFocus | 
-        ImGuiWindowFlags_MenuBar ;
+        ImGuiWindowFlags_NoBringToFrontOnFocus;
+        
 
     static bool first_time_dock_setup = true;
     // Begin the main application window. We won't allow closing it via a boolean pointer.
@@ -1458,9 +1458,11 @@ void UIManager::RenderFrame(){
     //BeginFrame();
     //RenderHomeMenu();
     //RenderMainMenu();
-    RenderChessPanel();
+    //RenderChessPanel(false);
+    RenderChessPanel(false, 1);
+    RenderChessPanel(true, 2);
     //RenderChessPanel();
-    RenderChessPanel2();
+    //RenderChessPanel2();
     
     bool show = true;
     //RenderFENPanel(&show);
@@ -1498,7 +1500,7 @@ void UIManager::EngineUpdate(const Engine::BestContinuation& c){
 }
 
 void UIManager::OnSuccessfulMove() {
-    if(!m_lockRotate) m_rotate = !m_rotate;
+    //if(!m_lockRotate) m_rotate = !m_rotate;
 }
 
 

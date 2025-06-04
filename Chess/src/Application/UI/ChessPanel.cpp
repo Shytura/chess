@@ -30,52 +30,88 @@ void AdjustViewPortSize(){
    
 }
 
-void UIManager::RenderChessPanel() {
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{ 0.0f, 0.0f }); //padding between window border and content set to 0
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, { 400.f, 400.f });  //Floating window minimum size is 400 x 400 TODO:Fix Not Working
+void UIManager::RenderChessPanel(bool rotate, int panelMode) {
+    //ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{ 0.0f, 0.0f }); //padding between window border and content set to 0
+    //ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, { 400.f, 400.f });  //Floating window minimum size is 400 x 400 TODO:Fix Not Working
 
     
     Application& application = Application::Get();
+    std::string title = rotate ? "Chessboard (Rotated)" : "Chessboard (Normal)";
     
-    ImGui::Begin("Chessboard");
+     // Use different framebuffers for each panel
+     std::shared_ptr<Framebuffer> currentViewport;
+     if (rotate) {
+        currentViewport = application.m_ChessViewportRotated;
+     } else {
+        currentViewport = application.m_ChessViewport;
+     }
+
+
+    ImGuiViewport* viewport = ImGui::GetMainViewport();
+
+    // Calculate position and size based on panel mode
+    ImVec2 windowPos;
+    ImVec2 windowSize;
     
+    switch(panelMode) {
+        case 1: // Left half
+            windowPos = ImVec2(viewport->WorkPos.x, viewport->WorkPos.y);
+            windowSize = ImVec2(viewport->WorkSize.x * 0.5f, viewport->WorkSize.y);
+            break;
+        case 2: // Right half
+            windowPos = ImVec2(viewport->WorkPos.x + viewport->WorkSize.x * 0.5f, viewport->WorkPos.y);
+            windowSize = ImVec2(viewport->WorkSize.x * 0.5f, viewport->WorkSize.y);
+            break;
+        default: // Fullscreen (case 0)
+            windowPos = viewport->WorkPos;
+            windowSize = viewport->WorkSize;
+            rotate = m_rotate; //game rotation 
+            break;
+    }
+
+    ImGui::SetNextWindowPos(windowPos);
+    ImGui::SetNextWindowSize(windowSize);
+
+    ImGuiWindowFlags windowFlags = ImGuiWindowFlags_NoTitleBar | 
+                                   ImGuiWindowFlags_NoMove | 
+                                   ImGuiWindowFlags_NoResize | 
+                                   ImGuiWindowFlags_NoCollapse |
+                                   ImGuiWindowFlags_NoBackground;
+    
+    
+    ImGui::Begin(title.c_str(),nullptr,windowFlags);
+    bool windowFocused = ImGui::IsWindowFocused() || ImGui::IsWindowHovered();
     //Renderer::ClearScreen({0.1f, 0.1f, 0.1f, 1.0f});
     // Render chessboard to framebuffer
-    application.m_ChessViewport->Bind();
+    currentViewport->Bind();
     Renderer::ClearScreen(m_BackgroundColour);//fill screen with background color
-
+    
+    auto [offsetX, offsetY] = ImGui::GetCursorPos();
+    ImVec2 viewportSize = ImGui::GetContentRegionAvail();
+    glm::vec2 originalViewportSize = application.m_ChessViewportSize;
+    application.m_ChessViewportSize = { viewportSize.x, viewportSize.y };
     //ImVec2 parentSize = ImGui::GetWindowSize();
     AdjustViewPortSize();
 
-    //ImGui::Text("HELLO");
-    RenderBoard();
-    RenderLabels();
-    //Renderer::DrawChar('D', {0.0f, -3.0f, 0.0f}, {1.0f, 1.0f, 0.0f, 1.0f}, 1.0f);
-    RenderPieces();
-    //Renderer::DrawChar('H', {-7.0f, -1.0f, 0.0f},{0.0f, 0.0f, 0.0f, 1.0f}, 0.5f);
-    //Renderer::DrawString("0123456789\nabcdefghij\nklmnopqrst\nuvwxyz\nABCDEFGHIJ\nKLMNOPQRST\nUVWXYZ \n.,:;!?\"(){\n}<>_+-*/\\~\n=#$%&'@^äöüßÄÖÜ", {-7.0f, 4.0f, 0.0f},{0.0f, 0.0f, 0.0f, 1.0f}, 0.5f);
-    if(m_GameStateManager->GetPromotionMode()) RenderPromotionOptions();
-    //ImGui::Text("WORLD");
     
-    
-   
+    RenderBoard(rotate);
+    RenderLabels(rotate);
+    RenderPieces(rotate);
+    if(m_GameStateManager->GetPromotionMode()) RenderPromotionOptions(rotate);
 
-    if (ImGui::IsWindowFocused(ImGuiFocusedFlags_None)){}
-    
     Renderer::Flush();
+    currentViewport->Unbind(); // Unbind the framebuffer after rendering
 
     // Deselect framebuffer to render ImGui to window
-    application.m_ChessViewport->Unbind();
+    
     
     // (The tab bar pushes it down)
-    auto [offsetX, offsetY] = ImGui::GetCursorPos();
-    ImVec2 viewportSize = ImGui::GetContentRegionAvail();
-    application.m_ChessViewportSize = { viewportSize.x, viewportSize.y };
+   
 
     // Using ImageButton instead of Image allows the viewport to
     // not be dragged when it is floating when dragging the pieces
     ImGui::ImageButton(
-        (void*)(intptr_t)application.m_ChessViewport->GetColourAttachment(),
+        (void*)(intptr_t)currentViewport->GetColourAttachment(),
         viewportSize,
         { 0, 1 },
         { 1, 0 },
@@ -84,28 +120,35 @@ void UIManager::RenderChessPanel() {
         ImVec4(1.0f, 1.0f, 1.0f, 1.0f)
     );
 
-    // Get mouse position on the board
-    auto [mouseX, mouseY] = ImGui::GetMousePos();// Absolute mouse position
-    auto [windowX, windowY] = ImGui::GetWindowPos();//Top-Left corner of window
+    if(windowFocused){
+        // Get mouse position on the board
+        auto [mouseX, mouseY] = ImGui::GetMousePos();// Absolute mouse position
+        auto [windowX, windowY] = ImGui::GetWindowPos();//Top-Left corner of window
 
-    glm::vec2 mousePosition = { mouseX, mouseY };
-    glm::vec2 viewportPosition = { windowX + offsetX, windowY + offsetY };
-    glm::vec2 relativeMousePos = mousePosition - viewportPosition;
+        glm::vec2 mousePosition = { mouseX, mouseY };
+        glm::vec2 viewportPosition = { windowX + offsetX, windowY + offsetY };
+        glm::vec2 relativeMousePos = mousePosition - viewportPosition;
 
-    application.m_BoardMousePosition = application.m_CoordinateTransform * glm::vec4{ relativeMousePos.x, relativeMousePos.y, 1.0f, 1.0f };
+        application.m_BoardMousePosition = application.m_CoordinateTransform * glm::vec4{ relativeMousePos.x, relativeMousePos.y, 1.0f, 1.0f };
+        
+        if(rotate) {
+            application.m_BoardMousePosition.x *= -1;
+            application.m_BoardMousePosition.y *= -1;
+        }
+    }
     
     
-    
+    application.m_ChessViewportSize = originalViewportSize; // Reset viewport size to original after rendering
     
 
     ImGui::End();
-    ImGui::PopStyleVar(2);
+    //ImGui::PopStyleVar(2);
 }
 
 
 
 
-void UIManager::RenderLabels(){
+void UIManager::RenderLabels(bool rotate){
     
 
     
@@ -190,7 +233,7 @@ void UIManager::RenderLabels(){
     // Render labels directly to the framebuffer
   
 }
-void UIManager::RenderBoard(){
+void UIManager::RenderBoard(bool rotate){
     // Draw chess board
     for (int y = 0; y < 8; y++) {
         for (int x = 0; x < 8; x++) {
@@ -198,31 +241,33 @@ void UIManager::RenderBoard(){
             Renderer::DrawRect({ -3.5f + x, 3.5f - y, 0.0f }, { 1.0f, 1.0f }, colour); //Draws rects row by row, top to bottom, left to right with position of the rect being in the center of it
         }
     }
+    
 
     // Draw legal moves (loop through m_LegalMoves bitboard) iterate as long as legalMoves is not 0, after one iteration LSB that is set is set to 0 so next LSB that is set is processed.
     for (BitBoard legalMoves = m_GameStateManager->GetLegalMoves(); legalMoves; legalMoves &= legalMoves - 1) {
         Square square = GetSquare(legalMoves);
         glm::vec3 moveCoord = (glm::vec3){ -3.5f + FileOf(square), -3.5f + RankOf(square), 0.0f };
-        if(m_rotate) moveCoord *= -1;
+        if(rotate) moveCoord *= -1;
         Renderer::DrawRect(moveCoord, { 1.0f, 1.0f }, m_LegalMoveColour);
     }
+   
 
     //draw check square
     BitBoard kingCheck = m_GameStateManager->GetKingCheck();
     if(kingCheck){
         Square square = GetSquare(kingCheck); 
         glm::vec3 checkCoord = (glm::vec3){ -3.5f + FileOf(square), -3.5f + RankOf(square), 0.0f };
-        if(m_rotate) checkCoord *= -1;
+        if(rotate) checkCoord *= -1;
         Renderer::DrawRect(checkCoord, { 1.0f, 1.0f }, m_KingCheckColour); 
     }
 }
-void UIManager::RenderPieces(){
+void UIManager::RenderPieces(bool rotate){
     // Draw pieces 
     Application& application = Application::Get();
     for (int y = 0; y < 8; y++) {
         for (int x = 0; x < 8; x++) {
             glm::vec3 pieceCoord = {-3.5f + x, -3.5f +y, 0.0f};
-            if(m_rotate) pieceCoord *= -1;
+            if(rotate) pieceCoord *= -1;
             std::shared_ptr<SubTexture> piece = GetChessSprite(m_GameStateManager->GetBoard()[y*8 + x]); //get corresponding Sprite to Figure sitting on this field
             if (piece && (y*8 + x) != m_GameStateManager->GetSelectedPiece()) //if piece sprite available and piece not selected
                 Renderer::DrawRect(pieceCoord, { 1.0f, 1.0f }, piece);
@@ -232,13 +277,14 @@ void UIManager::RenderPieces(){
     // Draw selected piece following the mouse
     if (m_GameStateManager->GetSelectedPiece() != INVALID_SQUARE && !m_GameStateManager->GetPromotionMode()){//if piece selected and no promotion active
         glm::vec3 selectedPieceCoord = {application.m_BoardMousePosition.x, application.m_BoardMousePosition.y, 0.5f}; //position of selected piece is the mouse position
+        if(rotate) selectedPieceCoord *= -1; //if board is rotated, flip the coordinates
         Square selectedSquare = m_GameStateManager->GetSelectedPiece(); 
         Piece selectedPiece = m_GameStateManager->GetBoard()[selectedSquare];
         std::shared_ptr<SubTexture> selectedPieceSprite = GetChessSprite(selectedPiece); //get corresponding Sprite to Figure sitting on this field
         Renderer::DrawRect(selectedPieceCoord, { 1, 1 }, selectedPieceSprite);
     } 
 }
-void UIManager::RenderPromotionOptions(){
+void UIManager::RenderPromotionOptions(bool rotate){
     int x = FileOf(m_GameStateManager->GetPromotionSquare());
     int y = RankOf(m_GameStateManager->GetPromotionSquare());
     std::shared_ptr<SubTexture> promotionOptionsBlack[4] = {GetChessSprite(BlackQueen), GetChessSprite(BlackKnight), GetChessSprite(BlackRook), GetChessSprite(BlackBishop)};
@@ -253,7 +299,7 @@ void UIManager::RenderPromotionOptions(){
             t =  promotionOptionsWhite[option];
         }
         
-        if(m_rotate){
+        if(rotate){
             optionCoord *= -1;
         }
         

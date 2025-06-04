@@ -122,6 +122,7 @@ public:
      */
     std::shared_ptr<Framebuffer> m_ChessViewport;
     std::shared_ptr<Framebuffer> m_ChessViewport2;
+    std::shared_ptr<Framebuffer> m_ChessViewportRotated;
     /**
      * @brief Stores the size of the chess viewport.
      * 
