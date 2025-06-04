@@ -143,11 +143,12 @@ add_subdirectory(dependencies/glad)
 find_package(SQLite3 REQUIRED)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
+    SQLite::SQLite3
     glfw
     OpenGL::GL 
     glad     
     enet   
-    SQLite::SQLite3
+    
 )
 
 

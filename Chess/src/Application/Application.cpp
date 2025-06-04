@@ -25,6 +25,12 @@
 #include "GameStateManager.h"
 #include "ClockManager.h"
 
+#include <stdio.h>
+#include <sqlite3.h>
+
+
+
+
 
 
 Application* Application::s_Instance = nullptr; 
@@ -188,10 +194,6 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
     }
 
     m_AppState  = AppState::PlayMenu;
-
-    
-
-
     
    
     //Renderer::Init(glm::ortho(-8.0f, 8.0f, -4.5f, 4.5f), Resources::Shaders::VERTEX_SHADER, Resources::Shaders::FRAGMENT_SHADER); // Initialize the renderer with an orthographic projection and shaders
