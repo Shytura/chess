@@ -218,7 +218,7 @@ void UIManager::Init() {
 
     s_ShowSettingsWindow = false; // Boolean flag to show/hide the settings window
     s_ShowFENWindow = false;      // Boolean flag to show/hide the FEN window
-    s_ShowEngineWindow = false;   // Boolean flag to show/hide the engine window
+    s_ShowEngineWindow = true;   // Boolean flag to show/hide the engine window
     s_ShowGameControlWindow = false; 
     s_ShowDatabaseWindow = true; //
     //if(m_playAgainstEngine || m_gameStarted) s_ShowGameControlWindow = false;
@@ -1238,9 +1238,6 @@ UIAction UIManager::DrawGameOverDialog() {
 }
 
 
-
-
-
 void UIManager::BeginFrame() {
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplGlfw_NewFrame();
@@ -1254,13 +1251,12 @@ void UIManager::EndFrame() {
 
 void UIManager::RenderFrame(){
     
-    
     //BeginFrame();
     //RenderHomeMenu();
     //RenderMainMenu();
-    RenderChessPanel();
-    //RenderChessPanel();
     RenderChessPanel2();
+    RenderChessPanel();
+    
     
     bool show = true;
     //RenderFENPanel(&show);
@@ -1268,7 +1264,7 @@ void UIManager::RenderFrame(){
     //RenderFENPanel(&s_ShowFENWindow);
     //
     //RenderSettingsPanel(&s_ShowSettingsWindow);
-    //RenderEnginePanel(&s_ShowEngineWindow);
+    RenderEnginePanel(&s_ShowEngineWindow);
    
    
     //RenderGameOverDialog();

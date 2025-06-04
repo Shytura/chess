@@ -14,7 +14,7 @@ void AdjustViewPortSize(){
         application.m_ChessViewport->Resize((uint32_t)application.m_ChessViewportSize.x, (uint32_t)application.m_ChessViewportSize.y); //update values
 
         // I don't know what to call this variable
-        constexpr float temp = 4.5f; //determines of much of the "scene" is visible: larger value = wider "area that is visible" -> board appears smaller. has to be tested I guess.
+        constexpr float temp = 4.2f; //determines of much of the "scene" is visible: larger value = wider "area that is visible" -> board appears smaller. has to be tested I guess.
 
         float aspectRatio = application.m_ChessViewportSize.x / application.m_ChessViewportSize.y; //calculates aspect ratio
 
@@ -42,7 +42,7 @@ void UIManager::RenderChessPanel() {
     //Renderer::ClearScreen({0.1f, 0.1f, 0.1f, 1.0f});
     // Render chessboard to framebuffer
     application.m_ChessViewport->Bind();
-    Renderer::ClearScreen(m_BackgroundColour);//fill screen with background color
+    //Renderer::ClearScreen(m_BackgroundColour);//fill screen with background color
 
     //ImVec2 parentSize = ImGui::GetWindowSize();
     AdjustViewPortSize();

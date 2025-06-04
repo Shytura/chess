@@ -15,17 +15,12 @@ void AdjustViewPortSize2() {
     if ((float)spec.Width != application.m_ChessViewportSize2.x || (float)spec.Height != application.m_ChessViewportSize2.y) {
         application.m_ChessViewport2->Resize((uint32_t)application.m_ChessViewportSize2.x, (uint32_t)application.m_ChessViewportSize2.y);
 
-        constexpr float temp = 4.5f;
+        constexpr float temp = 4.2f;
         float aspectRatio = application.m_ChessViewportSize2.x / application.m_ChessViewportSize2.y;
 
         if (aspectRatio <= 1.0f) Renderer::UpdateProjectionMatrix(glm::ortho(-temp, temp, -temp / aspectRatio, temp / aspectRatio));
         else Renderer::UpdateProjectionMatrix(glm::ortho(-temp * aspectRatio, temp * aspectRatio, -temp, temp));
 
-        // Diese Transformation ist für ein reines Anzeigefenster ohne Mausinteraktion nicht zwingend notwendig.
-        // Wenn Sie sie dennoch benötigen (z.B. für Debugging), können Sie sie beibehalten.
-        // application.m_CoordinateTransform2 = glm::inverse(Renderer::GetProjectionMatrix());
-        // application.m_CoordinateTransform2 = glm::scale(application.m_CoordinateTransform2, { 1 / (application.m_ChessViewportSize2.x * 0.5f), 1 / (application.m_ChessViewportSize2.y * -0.5f), 1.0f });
-        // application.m_CoordinateTransform2 = glm::translate(application.m_CoordinateTransform2, { application.m_ChessViewportSize2.x * -0.5f, application.m_ChessViewportSize2.y * -0.5f, 0.0f });
     }
 }
 
@@ -39,7 +34,7 @@ void UIManager::RenderChessPanel2() {
 
     // Render chessboard to framebuffer2
     application.m_ChessViewport2->Bind(); // Binden des zweiten Framebuffers
-    Renderer::ClearScreen(m_BackgroundColour);
+    //Renderer::ClearScreen(m_BackgroundColour);
 
     AdjustViewPortSize2();
 
@@ -92,7 +87,6 @@ void UIManager::RenderLabels2() {
         Renderer::DrawChar('1' + i, {x, y, 0.0f}, i%2==0 ? m_DarkSquareColour : m_LightSquareColour, scale);
         y += 1;
     }
-
     //Columns
     x = -3.0f - scale/2;
     y = -4.0f + scale/2;
@@ -103,72 +97,60 @@ void UIManager::RenderLabels2() {
 }
 
 void UIManager::RenderBoard2() {
-    // Zeichne Schachbrett (rotiert)
-    // Die Schleifenindizes x, y können als logische Feldindizes (0-7) betrachtet werden.
-    for (int r_idx = 0; r_idx < 8; r_idx++) { // r_idx: logischer Rang-Index 0..7
-        for (int f_idx = 0; f_idx < 8; f_idx++) { // f_idx: logischer Datei-Index 0..7
-            // Ursprüngliche Position des Mittelpunkts des Feldes (f_idx, r_idx)
-            glm::vec3 original_pos = { -3.5f + f_idx, -3.5f + r_idx, 0.0f };
-            // Rotierte Position: einfach negieren, da Zentrum (0,0) ist
-            glm::vec3 rotated_pos = -original_pos;
-            rotated_pos.z = 0.0f; // Sicherstellen, dass Z auf der Brettebene bleibt
-
-            const glm::vec4 colour = (f_idx + r_idx) % 2 == 0 ? m_LightSquareColour : m_DarkSquareColour;
-            Renderer::DrawRect(rotated_pos, { 1.0f, 1.0f }, colour);
+    // Draw chess board
+    for (int y = 0; y < 8; y++) {
+        for (int x = 0; x < 8; x++) {
+            const glm::vec4 colour = (x+y) % 2 == 0 ? m_LightSquareColour : m_DarkSquareColour; //every other rect to draw gets the dark/light color respectivly
+            Renderer::DrawRect({ -3.5f + x, 3.5f - y, 0.0f }, { 1.0f, 1.0f }, colour); //Draws rects row by row, top to bottom, left to right with position of the rect being in the center of it
         }
     }
 
-    // Zeichne legale Züge (rotiert)
+    // Draw legal moves (loop through m_LegalMoves bitboard) iterate as long as legalMoves is not 0, after one iteration LSB that is set is set to 0 so next LSB that is set is processed.
+    /* //not relevant for analysis mode
     for (BitBoard legalMoves = m_GameStateManager->GetLegalMoves(); legalMoves; legalMoves &= legalMoves - 1) {
         Square square = GetSquare(legalMoves);
-        // Ursprüngliche Position des Mittelpunkts des Feldes
-        glm::vec3 original_move_coord = { -3.5f + FileOf(square), -3.5f + RankOf(square), 0.0f };
-        // Rotierte Position
-        glm::vec3 rotated_move_coord = -original_move_coord;
-        rotated_move_coord.z = 0.0f; // Auf Brettebene
-        Renderer::DrawRect(rotated_move_coord, { 1.0f, 1.0f }, m_LegalMoveColour);
-    }
+        glm::vec3 moveCoord = (glm::vec3){ -3.5f + FileOf(square), -3.5f + RankOf(square), 0.0f };
+        Renderer::DrawRect(moveCoord, { 1.0f, 1.0f }, m_LegalMoveColour);
+    }*/
 
-    // Zeichne Schachmatt-Feld (rotiert)
+    //draw check square
     BitBoard kingCheck = m_GameStateManager->GetKingCheck();
-    if (kingCheck) {
-        Square square = GetSquare(kingCheck);
-        // Ursprüngliche Position
-        glm::vec3 original_check_coord = { -3.5f + FileOf(square), -3.5f + RankOf(square), 0.0f };
-        // Rotierte Position
-        glm::vec3 rotated_check_coord = -original_check_coord;
-        rotated_check_coord.z = 0.0f; // Auf Brettebene
-        Renderer::DrawRect(rotated_check_coord, { 1.0f, 1.0f }, m_KingCheckColour);
+    if(kingCheck){
+        Square square = GetSquare(kingCheck); 
+        glm::vec3 checkCoord = (glm::vec3){ -3.5f + FileOf(square), -3.5f + RankOf(square), 0.0f };
+        Renderer::DrawRect(checkCoord, { 1.0f, 1.0f }, m_KingCheckColour); 
     }
 }
 
 void UIManager::RenderPieces2() {
-    // Zeichne Figuren (rotiert)
-    // Die Schleifenindizes r_idx, f_idx sind logische Feldindizes (0-7).
-    // r_idx=0 ist die 1. Reihe (aus Sicht von Weiß), f_idx=0 ist die a-Linie.
-    for (int r_idx = 0; r_idx < 8; r_idx++) {
-        for (int f_idx = 0; f_idx < 8; f_idx++) {
-            // Ursprüngliche Position für die Figur auf Feld (f_idx, r_idx)
-            glm::vec3 original_piece_coord = { -3.5f + f_idx, -3.5f + r_idx, 0.0f };
-            // Rotierte Position
-            glm::vec3 rotated_piece_coord = -original_piece_coord;
-            rotated_piece_coord.z = 0.1f; // Leicht über dem Brett, um Clipping zu vermeiden
-
-            // Die Figur selbst ist immer noch m_GameStateManager->GetBoard()[r_idx * 8 + f_idx]
-            std::shared_ptr<SubTexture> piece_sprite = GetChessSprite(m_GameStateManager->GetBoard()[r_idx * 8 + f_idx]);
-            
-            // Es gibt keine "ausgewählte Figur", die der Maus folgt, in diesem Anzeigemodus.
-            if (piece_sprite) {
-                Renderer::DrawRect(rotated_piece_coord, { 1.0f, 1.0f }, piece_sprite);
-            }
+    // Draw pieces 
+    Application& application = Application::Get();
+    for (int y = 0; y < 8; y++) {
+        for (int x = 0; x < 8; x++) {
+            glm::vec3 pieceCoord = {-3.5f + x, -3.5f +y, 0.0f};
+            //if(m_rotate) pieceCoord *= -1;
+            std::shared_ptr<SubTexture> piece = GetChessSprite(m_GameStateManager->GetBoard()[y*8 + x]); //get corresponding Sprite to Figure sitting on this field
+            if (piece && (y*8 + x) != m_GameStateManager->GetSelectedPiece()) //if piece sprite available and piece not selected
+                Renderer::DrawRect(pieceCoord, { 1.0f, 1.0f }, piece);
         }
     }
-    // Die Logik für "ausgewählte Figur folgt der Maus" wird hier entfernt,
-    // da dies ein reines Anzeigefeld ist.
+
+    // Draw selected piece following the mouse
+    /* //not relevant for analysis mode
+    if (m_GameStateManager->GetSelectedPiece() != INVALID_SQUARE && !m_GameStateManager->GetPromotionMode()){//if piece selected and no promotion active
+        glm::vec3 selectedPieceCoord = {application.m_BoardMousePosition.x, application.m_BoardMousePosition.y, 0.5f}; //position of selected piece is the mouse position
+        Square selectedSquare = m_GameStateManager->GetSelectedPiece(); 
+        Piece selectedPiece = m_GameStateManager->GetBoard()[selectedSquare];
+        std::shared_ptr<SubTexture> selectedPieceSprite = GetChessSprite(selectedPiece); //get corresponding Sprite to Figure sitting on this field
+        if(m_rotate) Renderer::DrawRect(-selectedPieceCoord, { 1, 1 }, selectedPieceSprite);
+        else{
+            Renderer::DrawRect(selectedPieceCoord, { 1, 1 }, selectedPieceSprite);
+        }
+    }*/  
 }
 
 void UIManager::RenderPromotionOptions2() {
-    int promotion_file = FileOf(m_GameStateManager->GetPromotionSquare()); // 0-7
+    /*int promotion_file = FileOf(m_GameStateManager->GetPromotionSquare()); // 0-7
     int promotion_rank = RankOf(m_GameStateManager->GetPromotionSquare()); // 0 (Schwarz) oder 7 (Weiß)
 
     std::shared_ptr<SubTexture> promotionOptionsBlack[4] = { GetChessSprite(BlackQueen), GetChessSprite(BlackKnight), GetChessSprite(BlackRook), GetChessSprite(BlackBishop) };
@@ -200,5 +182,5 @@ void UIManager::RenderPromotionOptions2() {
         Renderer::DrawRect(rotated_option_coord, { 1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f, 0.7f }); // Leicht transparenter weißer Hintergrund
         // Figur der Option
         Renderer::DrawRect(rotated_option_coord, { 1.0f, 1.0f }, texture_to_draw);
-    }
+    }*/
 }
