@@ -160,10 +160,10 @@ bool sendPeer(ENetPeer* peer, std::string message){
 
 bool NetworkManager::sendColors(bool isWhite){
     bool success = true;
-    if (m_peers.size() == 2) {
+    if (m_maxPeers == 2 && m_peers.size() == 2 ) {
         success |= sendPeer(m_peers[0], "YOU_ARE_WHITE");
         success |= sendPeer(m_peers[1], "YOU_ARE_BLACK");
-    } else if (m_peers.size() == 1){
+    } else if (m_maxPeers == 1 && m_peers.size() == 1){
         success = sendPeer(m_peers[0], "YOU_ARE_BLACK");
     }
     return success;

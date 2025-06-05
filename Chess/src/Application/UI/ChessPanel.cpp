@@ -53,6 +53,7 @@ void UIManager::RenderChessPanel(bool rotate, int panelMode) {
     ImVec2 windowPos;
     ImVec2 windowSize;
     
+    
     switch(panelMode) {
         case 1: // Left half
             windowPos = ImVec2(viewport->WorkPos.x, viewport->WorkPos.y);
@@ -68,7 +69,7 @@ void UIManager::RenderChessPanel(bool rotate, int panelMode) {
             rotate = m_rotate; //game rotation 
             break;
     }
-
+    
     ImGui::SetNextWindowPos(windowPos);
     ImGui::SetNextWindowSize(windowSize);
 
@@ -129,8 +130,12 @@ void UIManager::RenderChessPanel(bool rotate, int panelMode) {
         glm::vec2 viewportPosition = { windowX + offsetX, windowY + offsetY };
         glm::vec2 relativeMousePos = mousePosition - viewportPosition;
 
-        application.m_BoardMousePosition = application.m_CoordinateTransform * glm::vec4{ relativeMousePos.x, relativeMousePos.y, 1.0f, 1.0f };
-        
+        glm::vec4 boardPos = application.m_CoordinateTransform * glm::vec4{ relativeMousePos.x, relativeMousePos.y, 1.0f, 1.0f };
+        if(rotate){
+            boardPos.x = -boardPos.x;
+            boardPos.y = -boardPos.y;
+        }
+        application.m_BoardMousePosition = boardPos;
     }
     
     
@@ -273,6 +278,7 @@ void UIManager::RenderPieces(bool rotate){
     // Draw selected piece following the mouse
     if (m_GameStateManager->GetSelectedPiece() != INVALID_SQUARE && !m_GameStateManager->GetPromotionMode()){//if piece selected and no promotion active
         glm::vec3 selectedPieceCoord = {application.m_BoardMousePosition.x, application.m_BoardMousePosition.y, 0.5f}; //position of selected piece is the mouse position
+        if(rotate) selectedPieceCoord *= -1;
         Square selectedSquare = m_GameStateManager->GetSelectedPiece(); 
         Piece selectedPiece = m_GameStateManager->GetBoard()[selectedSquare];
         std::shared_ptr<SubTexture> selectedPieceSprite = GetChessSprite(selectedPiece); //get corresponding Sprite to Figure sitting on this field

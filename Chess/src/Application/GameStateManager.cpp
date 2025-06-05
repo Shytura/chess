@@ -186,7 +186,7 @@ void GameStateManager::StepForwards() {
 }
 
 bool GameStateManager::LeftMouseUp(glm::vec2 mousePosition, bool boardRotated) {
-    Square clickedSquare = GetBoardSquareFromMousePosition(mousePosition, boardRotated);
+    Square clickedSquare = GetBoardSquareFromMousePosition(mousePosition, false);
 
     bool movePerformed = false;
     if(clickedSquare != INVALID_SQUARE){
@@ -219,7 +219,7 @@ void GameStateManager::LeftMouseDown(glm::vec2 mousePosition, bool boardRotated)
         return;
     }
     
-    Square clickedSquare = GetBoardSquareFromMousePosition(mousePosition, boardRotated);
+    Square clickedSquare = GetBoardSquareFromMousePosition(mousePosition, false);
     if(clickedSquare != INVALID_SQUARE){
         if(!m_promotionMode){
             SelectPiece(clickedSquare);

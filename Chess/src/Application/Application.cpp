@@ -292,9 +292,12 @@ void Application::OnMouseButton(int button, int action, int mods) {
         return; // ImGui handled the mouse event
     }*/
 
-    if(m_AppState == AppState::InGame || m_AppState == AppState::Analyzing){
+    if(m_AppState == AppState::InGame || m_AppState == AppState::InGameDouble){
         // In network game, check if it's this player's turn
         if (m_NetworkManager && m_NetworkManager->isConnected()) {
+            if(m_AppState == AppState::InGameDouble){
+                return;
+            }
             Colour currentTurn = m_GameState->GetBoard().GetPlayerTurn();
             bool isMyTurn = (m_GameState->IsPlayerWhite() && currentTurn == Colour::White) || 
                             (!m_GameState->IsPlayerWhite() && currentTurn == Colour::Black);
@@ -309,9 +312,9 @@ void Application::OnMouseButton(int button, int action, int mods) {
             
             bool boardRotated = m_UI->IsBoardRotated();
             if (action == GLFW_PRESS) {
-                m_GameState->LeftMouseDown(m_BoardMousePosition, boardRotated);
+                m_GameState->LeftMouseDown(m_BoardMousePosition, false);
             } else if (action == GLFW_RELEASE) {
-                bool movePerformed = m_GameState->LeftMouseUp(m_BoardMousePosition, boardRotated);
+                bool movePerformed = m_GameState->LeftMouseUp(m_BoardMousePosition, false);
                 if(movePerformed){
                     // Send move over network if in a network game
                     if (m_NetworkManager && m_NetworkManager->isConnected()) {
@@ -409,16 +412,13 @@ void Application::HandleUIAction(UIAction action) {
                 case UIAction::StartNetworkGame:
                     if (m_NetworkManager && m_NetworkManager->isConnected()) {
                         // Send game start signal to client
-                        m_NetworkManager->sendGameStart();
-                        
-                        // Set up the game
-                        m_GameState->Reset();
-                        m_GameState->SetPlayAgainstEngine(false);
-                        
-                        // Set board rotation - host plays as white
-                        m_UI->SetBoardRotation(false);
-                        
-                        m_AppState = AppState::InGame;
+                        bool colorsCommunicated = m_NetworkManager->sendColors();
+                        if(colorsCommunicated){
+                            m_GameState->Reset();
+                            m_GameState->SetPlayAgainstEngine(false);
+                            m_NetworkManager->sendGameStart();
+                            m_AppState = AppState::InGame;   
+                        }
                     }
                     break;
                 default: break;
@@ -450,7 +450,6 @@ void Application::HandleUIAction(UIAction action) {
                         if(colorsCommunicated){
                             m_GameState->Reset();
                             m_GameState->SetPlayAgainstEngine(false);
-                            m_UI->SetBoardRotation(false);
                             m_NetworkManager->sendGameStart();
                             m_AppState = AppState::InGameDouble;   
                         }
@@ -478,22 +477,6 @@ void Application::HandleUIAction(UIAction action) {
                         m_NetworkManager->disconnect();
                     }
                     break;
-                case UIAction::StartNetworkGame:
-                    // Both host and client can start the game when ready
-                    if (m_NetworkManager && m_NetworkManager->isConnected()) {
-                        // Send game start signal to host
-                        m_NetworkManager->sendGameStart();
-                        
-                        // Set up the game
-                        m_GameState->Reset();
-                        m_GameState->SetPlayAgainstEngine(false);
-                        
-                        // Set board rotation - client plays as black
-                        m_UI->SetBoardRotation(true);
-                        
-                        m_AppState = AppState::InGame;
-                    }
-                    break;
                 default: break;
             }
             break;
@@ -510,7 +493,7 @@ void Application::HandleUIAction(UIAction action) {
         case AppState::PlayLocalHuman:
             switch(action) {
                 case UIAction::Back: m_AppState = AppState::PlayLocal; break;
-                case UIAction::StartGame: m_AppState = AppState::InGame; break;
+                case UIAction::StartGame: m_AppState = AppState::InGameDouble; break;
                 default: break;
             }
             break;

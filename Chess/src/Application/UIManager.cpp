@@ -1370,15 +1370,6 @@ UIAction UIManager::DrawPlayNetworkJoin(){
         requestedAction = UIAction::Back;
     }
     
-    // Start game button positioned at the rightmost edge
-    ImGui::SameLine();
-    float startButtonWidth = 120.0f;
-    ImGui::SetCursorPosX(contentWidth - startButtonWidth);
-    ImGui::BeginDisabled(!m_NetworkConnected);
-    if (ImGui::Button("Start Game", {startButtonWidth, 30})) {
-        requestedAction = UIAction::StartNetworkGame;
-    }
-    ImGui::EndDisabled();
     
     ImGui::EndChild(); // End content child
     ImGui::EndChild(); // End panel child
