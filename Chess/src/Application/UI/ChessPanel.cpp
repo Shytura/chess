@@ -57,11 +57,11 @@ void UIManager::RenderChessPanel(bool rotate, int panelMode) {
     switch(panelMode) {
         case 1: // Left half
             windowPos = ImVec2(viewport->WorkPos.x, viewport->WorkPos.y);
-            windowSize = ImVec2(viewport->WorkSize.x * 0.5f, viewport->WorkSize.y);
+            windowSize = ImVec2(viewport->WorkSize.x * 0.5f, viewport->WorkSize.y*0.66f);
             break;
         case 2: // Right half
             windowPos = ImVec2(viewport->WorkPos.x + viewport->WorkSize.x * 0.5f, viewport->WorkPos.y);
-            windowSize = ImVec2(viewport->WorkSize.x * 0.5f, viewport->WorkSize.y);
+            windowSize = ImVec2(viewport->WorkSize.x * 0.5f, viewport->WorkSize.y*0.66f);
             break;
         default: // Fullscreen (case 0)
             windowPos = viewport->WorkPos;

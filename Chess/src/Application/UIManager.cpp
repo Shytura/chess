@@ -242,7 +242,7 @@ UIAction UIManager::Draw(AppState currentAppState) {
     UIAction requestedAction = UIAction::None; // Default: no action
 
     BeginFrame();
-
+    bool show = true;
     const ImGuiViewport* viewport = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(viewport->WorkPos);
     ImGui::SetNextWindowSize(viewport->WorkSize);
@@ -307,6 +307,8 @@ UIAction UIManager::Draw(AppState currentAppState) {
             case AppState::InGameDouble:
                     RenderChessPanel(false, 1);
                     RenderChessPanel(true, 2);
+                    
+                    RenderEnginePanel(&show);
                     break;
             case AppState::InGame:
                 RenderChessPanel(m_rotate, 0);
