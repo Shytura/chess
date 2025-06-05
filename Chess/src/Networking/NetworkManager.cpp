@@ -76,8 +76,7 @@ bool NetworkManager::startServer(int port, int maxPeers) {
     if (localIP.empty() || localIP == "127.0.0.1" && !m_host->address.host) {
         if (onStatusUpdate) onStatusUpdate("Server started (IP lookup failed, use external tool to find IP)", false);
     } else {
-        if (onStatusUpdate) onStatusUpdate("Server started on " + localIP + ":" + std::to_string(port)  + 
-        " (max " + std::to_string(maxPeers) + " peers)", false);
+        if (onStatusUpdate) onStatusUpdate("Server started on " + localIP + ":" + std::to_string(port), false);
     }
     return true;
 }

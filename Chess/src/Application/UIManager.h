@@ -85,6 +85,11 @@ private:
     bool m_rotate = false;
     bool m_lockRotate = true;
 
+    ImFont* m_FontSmall;   // 14px
+    ImFont* m_FontMedium;  // 18px
+    ImFont* m_FontLarge;   // 24px
+    ImFont* m_FontXLarge;  // 32px
+    
    
 
     Engine::BestContinuation m_BestContinuation;
