@@ -306,6 +306,7 @@ void Application::OnMouseButton(int button, int action, int mods) {
         }
         
         if (button == GLFW_MOUSE_BUTTON_LEFT) {
+            
             bool boardRotated = m_UI->IsBoardRotated();
             if (action == GLFW_PRESS) {
                 m_GameState->LeftMouseDown(m_BoardMousePosition, boardRotated);
@@ -451,11 +452,12 @@ void Application::HandleUIAction(UIAction action) {
                             m_GameState->SetPlayAgainstEngine(false);
                             m_UI->SetBoardRotation(false);
                             m_NetworkManager->sendGameStart();
-                            m_AppState = AppState::InGame;   
+                            m_AppState = AppState::InGameDouble;   
                         }
                     }
                     break;
             }
+            break;
         case AppState::PlayNetworkJoin:
             switch(action) {
                 case UIAction::Back: 

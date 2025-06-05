@@ -131,10 +131,6 @@ void UIManager::RenderChessPanel(bool rotate, int panelMode) {
 
         application.m_BoardMousePosition = application.m_CoordinateTransform * glm::vec4{ relativeMousePos.x, relativeMousePos.y, 1.0f, 1.0f };
         
-        if(rotate) {
-            application.m_BoardMousePosition.x *= -1;
-            application.m_BoardMousePosition.y *= -1;
-        }
     }
     
     
@@ -277,7 +273,6 @@ void UIManager::RenderPieces(bool rotate){
     // Draw selected piece following the mouse
     if (m_GameStateManager->GetSelectedPiece() != INVALID_SQUARE && !m_GameStateManager->GetPromotionMode()){//if piece selected and no promotion active
         glm::vec3 selectedPieceCoord = {application.m_BoardMousePosition.x, application.m_BoardMousePosition.y, 0.5f}; //position of selected piece is the mouse position
-        if(rotate) selectedPieceCoord *= -1; //if board is rotated, flip the coordinates
         Square selectedSquare = m_GameStateManager->GetSelectedPiece(); 
         Piece selectedPiece = m_GameStateManager->GetBoard()[selectedSquare];
         std::shared_ptr<SubTexture> selectedPieceSprite = GetChessSprite(selectedPiece); //get corresponding Sprite to Figure sitting on this field

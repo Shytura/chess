@@ -283,8 +283,12 @@ UIAction UIManager::Draw(AppState currentAppState) {
             case AppState::AnalyzeGamesScreen: requestedAction = DrawPlayAnalysis(); break;
             case AppState::OptionsScreen: requestedAction = DrawOptionsScreen(); break;
             case AppState::CreditsScreen: requestedAction = DrawCreditsScreen(); break;
+            case AppState::InGameDouble:
+                    RenderChessPanel(false, 1);
+                    RenderChessPanel(true, 2);
+                    break;
             case AppState::InGame:
-                RenderFrame();
+                RenderChessPanel(m_rotate, 0);
                 // Check for game over here to potentially change state if needed (could also happen in Application::Run after GSM::Update())
                 if (m_GameStateManager->IsGameOver() && currentAppState != AppState::GameOverScreen) {
                     // If game over, the next frame's state will be GameOverScreen (handled in App::HandleUIAction) For this frame, we just finish drawing the InGame UI.
