@@ -20,6 +20,10 @@
 #include <unistd.h>
 #include <libgen.h>
 
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
 #include "WindowManager.h"
 #include "UIManager.h"
 #include "GameStateManager.h"
@@ -236,7 +240,21 @@ void Application::InitializeEngine() {
     
     char exePath[PATH_MAX];
     
+    
     #ifdef _WIN32
+    // Windows implementation
+    DWORD length = GetModuleFileNameA(NULL, exePath, PATH_MAX);
+    std::filesystem::path executablePath;
+    if (length != 0 && length < PATH_MAX) {
+        executablePath = std::filesystem::path(std::string(exePath, length));
+        // Go to parent directory of executable
+        executablePath = executablePath.parent_path().parent_path();
+    } else {
+        std::cerr << "Warning: Could not determine executable path on Windows\n";
+        executablePath = std::filesystem::current_path();
+    }
+    
+    std::filesystem::path enginePath = executablePath / "engines/stockfish.exe";
     
     #else
     
@@ -252,6 +270,10 @@ void Application::InitializeEngine() {
     }
     
     std::filesystem::path enginePath = executablePath / "engines/stockfish";
+    
+    #endif
+    
+    
     
     if(std::filesystem::exists(enginePath)){
         try{
@@ -282,7 +304,7 @@ void Application::InitializeEngine() {
         m_Engine = nullptr;
     }
     
-    #endif
+    
 }
 
 

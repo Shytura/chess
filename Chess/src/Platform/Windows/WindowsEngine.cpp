@@ -75,12 +75,21 @@ void WindowsEngine::Send(const std::string& message) {
 bool WindowsEngine::Receive(std::string& message) {
     DWORD dwRead;
     DWORD dwBytesAvail;
-    if (!PeekNamedPipe(m_EngineOutputRead, NULL, 0, &dwRead, &dwBytesAvail, NULL))
-        throw EnginePipeError("Failed to peek pipe! Win32 error code: " + std::to_string(GetLastError()));
+    
+    // Keep checking until data is available (blocking behavior)
+    while (true) {
+        if (!PeekNamedPipe(m_EngineOutputRead, NULL, 0, &dwRead, &dwBytesAvail, NULL))
+            throw EnginePipeError("Failed to peek pipe! Win32 error code: " + std::to_string(GetLastError()));
 
-    if (dwBytesAvail == 0) {
-        message.clear();
-        return false;
+        if (dwBytesAvail > 0) {
+            break;  // Data is available, proceed to read
+        }
+        
+        // Small delay to prevent busy waiting
+        Sleep(1);
+        
+        // Optional: Add timeout or cancellation mechanism here
+        // if needed for your specific use case
     }
 
     message.resize(dwBytesAvail);
