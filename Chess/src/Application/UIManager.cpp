@@ -801,10 +801,7 @@ UIAction UIManager::DrawPlayLocalHuman() {
     ImGui::SameLine();
     ImGui::SetCursorPosX(contentWidth - startButtonWidth);
     if (ImGui::Button("Start Game", {startButtonWidth, backButtonHeight})) {
-        m_GameStateManager->Reset();
-        m_GameStateManager->SetPlayAgainstEngine(false);
         m_lockRotate = false;
-        
         action =  UIAction::StartGame;
     }
     
@@ -814,8 +811,7 @@ UIAction UIManager::DrawPlayLocalHuman() {
     return action;
 }
 UIAction UIManager::DrawPlayLocalEngine(){
-    static int engineDifficulty = 3;  // Default to middle difficulty (1-5)
-    static int selectedColor = 0;     // 0 = White, 1 = Black, 2 = Random
+
     UIAction action = UIAction::None;
     // Responsive panel sizing (gleich wie andere Panels)
     ImVec2 window_size = ImGui::GetWindowSize();
@@ -847,7 +843,7 @@ UIAction UIManager::DrawPlayLocalEngine(){
     
     ImGui::SetNextItemWidth(contentWidth);
     const char* colorOptions[] = {"White", "Black", "Random"};
-    ImGui::Combo("##ColorChoice", &selectedColor, colorOptions, 3);
+    ImGui::Combo("##ColorChoice", &m_PendingGameSettings.selectedColor, colorOptions, 3);
     
     ImGui::Spacing();
     ImGui::Separator();
@@ -856,7 +852,7 @@ UIAction UIManager::DrawPlayLocalEngine(){
     // Engine difficulty section
     ImGui::Text("Engine depth:");
     ImGui::SetNextItemWidth(contentWidth);
-    ImGui::SliderInt("##EngineDifficulty", &engineDifficulty, 1, 5, "%d");
+    ImGui::SliderInt("##EngineDifficulty", &m_PendingGameSettings.engineDifficulty, 1, 5, "%d");
     ImGui::Spacing();
     
     // Difficulty labels - responsive
@@ -884,7 +880,6 @@ UIAction UIManager::DrawPlayLocalEngine(){
 
     ImGui::SetCursorPos({0, backButtonY});
     if (ImGui::Button("Back", {backButtonWidth, backButtonHeight})) {
-        
         action = UIAction::Back;
     }
     
@@ -892,14 +887,8 @@ UIAction UIManager::DrawPlayLocalEngine(){
     ImGui::SameLine();
     ImGui::SetCursorPosX(contentWidth - startButtonWidth);
     if (ImGui::Button("Start Game", {startButtonWidth, backButtonHeight})) {
-        m_GameStateManager->Reset();
-        Colour botColour = (selectedColor == 0) ? Colour::Black : Colour::White; //NEED RANDOMIZE
-        m_GameStateManager->SetBotColour(botColour);
-        m_GameStateManager->SetBotDepth(engineDifficulty);
         m_lockRotate = true;
-        m_rotate = (selectedColor == 1); // Rotate the board if the player is black
-        m_GameStateManager->SetPlayAgainstEngine(true);
-        m_GameStateManager->SetGameStarted(true); // FIX: Enable game logic to run
+        m_rotate = (m_PendingGameSettings.selectedColor == 1); // Rotate the board if the player is black
         action =  UIAction::StartGame;
     }
     
@@ -964,30 +953,27 @@ UIAction UIManager::DrawPlayNetworkHostP2P(){
     }
     ImGui::Spacing();
     
-    // Status section
+    // Status section - USE DISPLAY DATA ONLY
     if (!serverStarted) {
         ImGui::TextColored(ImVec4(0.7f, 0.7f, 0.7f, 1), "Server stopped");
     } else {
         // Server status
-        if (!m_ServerStatusMessage.empty()) {
-            ImVec4 serverColor = m_ServerStatusIsError ? 
+        if (!m_NetworkStatusMessage.empty()) {
+            ImVec4 serverColor = m_NetworkStatusIsError ? 
                 ImVec4(1, 0.4f, 0.4f, 1) : ImVec4(0.4f, 1, 0.4f, 1);
-            ImGui::TextColored(serverColor, "%s", m_ServerStatusMessage.c_str());
+            ImGui::TextColored(serverColor, "%s", m_NetworkStatusMessage.c_str());
         } else {
             ImGui::TextColored(ImVec4(1, 1, 0, 1), "Starting server...");
         }
         
-        // Client connection status
+        // Client connection status - USE DISPLAY DATA ONLY
         ImGui::Text("Client: ");
         ImGui::SameLine();
         if (m_NetworkConnected) {
-            if (m_NetworkManager && m_NetworkManager->isServer()) {
-                std::vector<std::string> clientIPs = m_NetworkManager->getConnectedClientIPs();
-                if (!clientIPs.empty()) {
-                    ImGui::TextColored(ImVec4(0.4f, 1, 0.4f, 1), "%s connected", clientIPs[0].c_str());
-                } else {
-                    ImGui::TextColored(ImVec4(0.4f, 1, 0.4f, 1), "connected");
-                }
+            if (!m_ConnectedClients.empty()) {
+                ImGui::TextColored(ImVec4(0.4f, 1, 0.4f, 1), "%s connected", m_ConnectedClients[0].c_str());
+            } else {
+                ImGui::TextColored(ImVec4(0.4f, 1, 0.4f, 1), "connected");
             }
         } else {
             ImGui::TextColored(ImVec4(0.7f, 0.7f, 0.7f, 1), "[waiting...]");
@@ -1014,10 +1000,11 @@ UIAction UIManager::DrawPlayNetworkHostP2P(){
         action = UIAction::Back;
     }
 
-    // Start Game button
+    // Start Game button - USE DISPLAY DATA ONLY
     ImGui::SameLine();
     ImGui::SetCursorPosX(contentWidth - startButtonWidth);
-    ImGui::BeginDisabled(!m_NetworkConnected);
+    bool canStartGame = m_ConnectedClients.size() >= 2; // Use display data instead of NetworkManager
+    ImGui::BeginDisabled(!canStartGame);
     if (ImGui::Button("Start Game", {startButtonWidth, backButtonHeight})) {
         action = UIAction::StartNetworkGame;
     }
@@ -1038,8 +1025,8 @@ UIAction UIManager::DrawPlayNetworkHostAnalysis(){
     // Responsive panel sizing
     ImVec2 window_size = ImGui::GetWindowSize();
     ImVec2 panelSize = {
-        window_size.x *0.9f,
-        window_size.y *0.8f
+        window_size.x * 0.9f,
+        window_size.y * 0.8f
     };
     
     // Center panel
@@ -1082,47 +1069,41 @@ UIAction UIManager::DrawPlayNetworkHostAnalysis(){
     }
     ImGui::Spacing();
     
-    // Kompakte Status section
+    // Status section - USE DISPLAY DATA ONLY
     if (!serverStarted) {
         ImGui::TextColored(ImVec4(0.7f, 0.7f, 0.7f, 1), "Server stopped");
     } else {
-        // Server status in einer Zeile
-        if (!m_ServerStatusMessage.empty()) {
-            ImVec4 serverColor = m_ServerStatusIsError ? 
+        // Server status
+        if (!m_NetworkStatusMessage.empty()) {
+            ImVec4 serverColor = m_NetworkStatusIsError ? 
                 ImVec4(1, 0.4f, 0.4f, 1) : ImVec4(0.4f, 1, 0.4f, 1);
-            ImGui::TextColored(serverColor, "%s", m_ServerStatusMessage.c_str()); //Adjust so ip is retreived here or somewhre else
+            ImGui::TextColored(serverColor, "%s", m_NetworkStatusMessage.c_str());
         } else {
             ImGui::TextColored(ImVec4(1, 1, 0, 1), "Starting server...");
         }
         
-        // Kompakte Player-Anzeige
-        std::vector<std::string> connectedIPs;
-        if (m_NetworkManager) {
-            connectedIPs = m_NetworkManager->getConnectedClientIPs();
-        }
-        
-        // Spieler in einer kompakten Zeile
+        // Player connection status - USE DISPLAY DATA ONLY
         ImGui::Text("Players: ");
         ImGui::SameLine();
-        if (connectedIPs.size() >= 2) {
+        if (m_ConnectedClients.size() >= 2) {
             ImGui::TextColored(ImVec4(0.4f, 1, 0.4f, 1), "2/2 connected");
-        } else if (connectedIPs.size() == 1) {
+        } else if (m_ConnectedClients.size() == 1) {
             ImGui::TextColored(ImVec4(1, 1, 0, 1), "1/2 connected");
         } else {
             ImGui::TextColored(ImVec4(0.7f, 0.7f, 0.7f, 1), "0/2 connected");
         }
     }
     
-    // Error messages - kompakt
+    // Error messages
     if (!m_NetworkStatusMessage.empty() && m_NetworkStatusIsError) {
-        ImGui::TextColored(ImVec4(1, 0.4f, 0.4f, 1), "%s", m_NetworkStatusMessage.c_str());
+        ImGui::TextColored(ImVec4(1, 0.4f, 0.4f, 1), "⚠ %s", m_NetworkStatusMessage.c_str());
     }
     
-    // Bottom buttons mit ausreichend Platz
-    float backButtonWidth = std::max(80.0f, contentWidth * 0.2f);   // Min 80px, 25% der Content-Breite
-    float startButtonWidth = std::max(100.0f, contentWidth * 0.2f); // Min 100px, 35% der Content-Breite
-    float backButtonHeight = std::max(25.0f, panelSize.y * 0.1f);   // Min 25px, 6% der Panel-Höhe
-    float bottomMargin = std::max(5.0f, panelSize.y * 0.02f);        // Min 5px, 2% der Panel-Höhe
+    // Bottom buttons - responsive
+    float backButtonWidth = std::max(80.0f, contentWidth * 0.2f);
+    float startButtonWidth = std::max(100.0f, contentWidth * 0.2f);
+    float backButtonHeight = std::max(25.0f, panelSize.y * 0.1f);
+    float bottomMargin = std::max(5.0f, panelSize.y * 0.02f);
     float backButtonY = contentHeight - backButtonHeight - bottomMargin;
 
     ImGui::SetCursorPos({0, backButtonY});
@@ -1133,10 +1114,10 @@ UIAction UIManager::DrawPlayNetworkHostAnalysis(){
         action = UIAction::Back;
     }
 
-    // Start Game button
+    // Start Game button - USE DISPLAY DATA ONLY
     ImGui::SameLine();
     ImGui::SetCursorPosX(contentWidth - startButtonWidth);
-    bool canStartGame = m_NetworkManager && m_NetworkManager->getConnectedClientIPs().size() == 2;
+    bool canStartGame = m_ConnectedClients.size() >= 2; // Use display data instead of NetworkManager
     ImGui::BeginDisabled(!canStartGame);
     if (ImGui::Button("Start Game", {startButtonWidth, backButtonHeight})) {
         action = UIAction::StartNetworkGame;
@@ -1148,6 +1129,8 @@ UIAction UIManager::DrawPlayNetworkHostAnalysis(){
     
     return action;
 }
+
+
 
 UIAction UIManager::DrawPlayNetworkJoin(){
     static char ipAddress[64] = "127.0.0.1";
@@ -1282,12 +1265,6 @@ UIAction UIManager::DrawGameOverDialog() {
             ImGui::EndPopup(); // End popup before returning
             action =  UIAction::BackToMainMenu; // Request action to return to main menu
         }
-        // Optional: Add a "Play Again" button
-        // if (ImGui::Button("Play Again", ...)) {
-        //    ImGui::CloseCurrentPopup();
-        //    ImGui::EndPopup();
-        //    return UIAction::SelectPlay; // Request action to start a new game (might need more specific action)
-        // }
 
         ImGui::EndPopup();
     }
@@ -1311,31 +1288,6 @@ void UIManager::EndFrame() {
 }
 
 void UIManager::RenderFrame(){
-
-    
-    
-    //BeginFrame();
-    //RenderHomeMenu();
-    //RenderMainMenu();
-    //RenderChessPanel(false);
-    //RenderChessPanel(false, 1, false );
-    //RenderChessPanel(true, 2, false );
-    //RenderChessPanel();
-    //RenderChessPanel2();
-    
-    bool show = true;
-    //RenderFENPanel(&show);
-    //RenderGameControlPanel(&s_ShowGameControlWindow);
-    //RenderFENPanel(&s_ShowFENWindow);
-    //
-    //RenderSettingsPanel(&s_ShowSettingsWindow);
-    //RenderEnginePanel(&s_ShowEngineWindow);
-   
-   
-    //RenderGameOverDialog();
-    //EndFrame();
-
-    //Renderer::Flush();
 
 }
 

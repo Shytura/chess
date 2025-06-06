@@ -31,6 +31,7 @@
 
 #include <stdio.h>
 #include <sqlite3.h>
+#include "GameSettings.h"
 
 
 
@@ -126,13 +127,7 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
                 std::cout << "Network status: " << message << std::endl;
                 // Update UI status - use server status for server messages, regular status for client messages
                 if (m_UI) {
-                    if (m_NetworkManager->isServer() && message.find("Server started on") != std::string::npos) {
-                        // This is a server startup message - use separate server status
-                        m_UI->UpdateServerStatus(message, isError);
-                    } else {
-                        // This is a regular network status message
-                        m_UI->UpdateNetworkStatus(message, isError);
-                    }
+                    m_UI->SetNetworkStatus(m_NetworkManager->isConnected(), message, isError);
                 }
             };
             
@@ -140,12 +135,12 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
                 std::cout << "Network connected!" << std::endl;
                 // Update UI connection state
                 if (m_UI) {
-                    m_UI->SetNetworkConnected(true);
-                    // For server: don't override the "Server started on [IP]" message
-                    // For client: show connected message
-                    if (!m_NetworkManager->isServer()) {
-                        m_UI->UpdateNetworkStatus("Connected successfully", false);
+                    // Update connected clients if server
+                    if (m_NetworkManager->isServer()) {
+                        std::vector<std::string> clients = m_NetworkManager->getConnectedClientIPs();
+                        m_UI->SetConnectedClients(clients);
                     }
+                    m_UI->SetNetworkStatus(true, "Connected successfully", false);
                 }
             };
             
@@ -153,12 +148,8 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
                 std::cout << "Network disconnected!" << std::endl;
                 // Update UI connection state
                 if (m_UI) {
-                    m_UI->SetNetworkConnected(false);
-                    // For server: preserve the server status, just update connection status
-                    // For client: show disconnected message
-                    if (!m_NetworkManager->isServer()) {
-                        m_UI->UpdateNetworkStatus("Disconnected", false);
-                    }
+                    m_UI->SetNetworkStatus(false, "Disconnected", false);
+                    m_UI->SetConnectedClients({}); // Clear clients list
                 }
             };
             
@@ -186,7 +177,7 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
             };
             
             // Set NetworkManager reference in UIManager for accessing client IP
-            m_UI->SetNetworkManager(m_NetworkManager.get());
+            
         }
     }
 
@@ -215,6 +206,10 @@ void Application::Run() {
         // Update network manager every frame
         if (m_NetworkManager) {
             m_NetworkManager->update();
+            if (m_UI && m_NetworkManager->isServer()) {
+                std::vector<std::string> clients = m_NetworkManager->getConnectedClientIPs();
+                m_UI->SetConnectedClients(clients);
+            }
         }
         
         UIAction requestedAction = m_UI->Draw(m_AppState);
@@ -507,7 +502,17 @@ void Application::HandleUIAction(UIAction action) {
         case AppState::PlayLocalEngine:
             switch(action) {
                 case UIAction::Back: m_AppState = AppState::PlayLocal; break;
-                case UIAction::StartGame: m_AppState = AppState::InGame; break;
+                case UIAction::StartGame:{
+                    GameSettings settings = m_UI->GetPendingGameSettings();
+                    m_GameState->Reset();
+                    m_GameState->SetPlayAgainstEngine(true);
+                    m_GameState->SetPlayerColor(settings.selectedColor == 0 ? Colour::White : Colour::Black); // Player chooses color
+                    m_GameState->SetBotColour(settings.selectedColor == 0 ? Colour::Black : Colour::White); //NEED RANDOMIZE
+                    m_GameState->SetBotDepth(settings.engineDifficulty);
+                    m_GameState->SetGameStarted(true); // FIX: Enable game logic to run
+                    m_AppState = AppState::InGame;
+                    break;
+                }
                 default: break;
             }
             break;
@@ -515,7 +520,11 @@ void Application::HandleUIAction(UIAction action) {
         case AppState::PlayLocalHuman:
             switch(action) {
                 case UIAction::Back: m_AppState = AppState::PlayLocal; break;
-                case UIAction::StartGame: m_AppState = AppState::InGameDouble; break;
+                case UIAction::StartGame:{
+                    m_GameState->Reset();
+                    m_GameState->SetPlayAgainstEngine(false);
+                    m_AppState = AppState::InGameDouble; break;
+                }
                 default: break;
             }
             break;

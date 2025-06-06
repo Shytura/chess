@@ -4,6 +4,7 @@
 #include "GameStateManager.h"
 #include <imgui.h>
 #include "Enums.h"
+#include "GameSettings.h"
 
 class Application; // Forward declaration
 
@@ -36,38 +37,35 @@ public:
     void ShowGameControlPanel(bool show) { s_ShowGameControlWindow = show; }
     void ShowDatabasePanel(bool show) { s_ShowDatabaseWindow = show; }
     
-    // Network status update methods
-    void UpdateNetworkStatus(const std::string& message, bool isError) {
+
+    
+
+    
+
+    
+
+
+    void SetNetworkStatus(bool connected, const std::string& message, bool isError = false) {
+        m_NetworkConnected = connected;
         m_NetworkStatusMessage = message;
         m_NetworkStatusIsError = isError;
     }
-    
-    // Separate method for server status that should never be overwritten
-    void UpdateServerStatus(const std::string& message, bool isError) {
-        m_ServerStatusMessage = message;
-        m_ServerStatusIsError = isError;
-    }
-    
-    void SetNetworkConnected(bool connected) {
-        m_NetworkConnected = connected;
-    }
-    
-    // Set NetworkManager reference (called after construction)
-    void SetNetworkManager(class NetworkManager* networkManager) {
-        m_NetworkManager = networkManager;
+    void SetConnectedClients(const std::vector<std::string>& clients){
+        m_ConnectedClients = clients;
     }
 
     // Public access to network settings
     std::string m_NetworkIP = "";
     int m_NetworkPort = 54321;
+
+    const GameSettings& GetPendingGameSettings() const { return m_PendingGameSettings; }
     
 private:
     WindowManager *m_WindowManager;
     GameStateManager *m_GameStateManager;
     Engine *m_Engine;
     ClockManager *m_ClockManager;
-    class NetworkManager *m_NetworkManager = nullptr; // Reference to NetworkManager for getting client IP
-
+ 
     std::shared_ptr<SubTexture> m_PieceTextures[12]; // Für alle Schachfiguren
 
     glm::vec4 m_DarkSquareColour;
@@ -90,6 +88,7 @@ private:
     ImFont* m_FontLarge;   // 24px
     ImFont* m_FontXLarge;  // 32px
     
+    GameSettings m_PendingGameSettings;
    
 
     Engine::BestContinuation m_BestContinuation;
@@ -99,10 +98,11 @@ private:
     bool m_NetworkConnected = false;
     std::string m_NetworkStatusMessage = "";
     bool m_NetworkStatusIsError = false;
+    std::vector<std::string> m_ConnectedClients;
     
     // Separate server status that should never be overwritten
-    std::string m_ServerStatusMessage = "";
-    bool m_ServerStatusIsError = false;
+    //std::string m_ServerStatusMessage = "";
+    //bool m_ServerStatusIsError = false;
 
     
     //main menu 

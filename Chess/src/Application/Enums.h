@@ -61,6 +61,7 @@ enum class UIAction
     ShowGameControl,
     ShowDatabase,
     StartGame,
+   
 
     // Actions from other screens (Options, Credits etc.)
     BackFromOptions,
