@@ -22,6 +22,7 @@ enum class AppState
     PlayOptions,  // Showing options for playing (e.g., against engine, time controls)
     InGame,         // Actively playing or viewing a game/analysis
     InGameDouble,
+    InGameDoubleNetwork,
     GameOverScreen, // Showing the game over dialog (could be a sub-state of InGame too)
     
     Analyzing,

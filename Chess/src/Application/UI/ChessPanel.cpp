@@ -30,7 +30,7 @@ void AdjustViewPortSize(){
    
 }
 
-void UIManager::RenderChessPanel(bool rotate, int panelMode) {
+void UIManager::RenderChessPanel(  bool rotate, int panelMode, bool reducedHeight ) {
     //ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{ 0.0f, 0.0f }); //padding between window border and content set to 0
     //ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, { 400.f, 400.f });  //Floating window minimum size is 400 x 400 TODO:Fix Not Working
 
@@ -38,14 +38,8 @@ void UIManager::RenderChessPanel(bool rotate, int panelMode) {
     Application& application = Application::Get();
     std::string title = rotate ? "Chessboard (Rotated)" : "Chessboard (Normal)";
     
-     // Use different framebuffers for each panel
-     std::shared_ptr<Framebuffer> currentViewport;
-     if (rotate) {
-        currentViewport = application.m_ChessViewportRotated;
-     } else {
-        currentViewport = application.m_ChessViewport;
-     }
-
+    // Use different framebuffers for each panel
+    std::shared_ptr<Framebuffer> currentViewport = rotate ? application.m_ChessViewportRotated : application.m_ChessViewport;
 
     ImGuiViewport* viewport = ImGui::GetMainViewport();
 
@@ -53,15 +47,16 @@ void UIManager::RenderChessPanel(bool rotate, int panelMode) {
     ImVec2 windowPos;
     ImVec2 windowSize;
     
-    
+    float heightFactor = reducedHeight ? 0.66f : 1.0f; // Factor to adjust height based on reducedHeight flag
+
     switch(panelMode) {
         case 1: // Left half
             windowPos = ImVec2(viewport->WorkPos.x, viewport->WorkPos.y);
-            windowSize = ImVec2(viewport->WorkSize.x * 0.5f, viewport->WorkSize.y*0.66f);
+            windowSize = ImVec2(viewport->WorkSize.x * 0.5f, viewport->WorkSize.y * heightFactor);
             break;
         case 2: // Right half
             windowPos = ImVec2(viewport->WorkPos.x + viewport->WorkSize.x * 0.5f, viewport->WorkPos.y);
-            windowSize = ImVec2(viewport->WorkSize.x * 0.5f, viewport->WorkSize.y*0.66f);
+            windowSize = ImVec2(viewport->WorkSize.x * 0.5f, viewport->WorkSize.y * heightFactor);
             break;
         default: // Fullscreen (case 0)
             windowPos = viewport->WorkPos;
@@ -150,15 +145,11 @@ void UIManager::RenderChessPanel(bool rotate, int panelMode) {
 
 
 void UIManager::RenderLabels(bool rotate){
-    
-
-    
     float scale = 0.2f;
     //Rows
     float x = -4.0f + scale/2;
     float y = -3.0f - scale/2;
     for (int i = 0; i < 8; i++) {
-        
         Renderer::DrawChar('1' + i, {x, y, 0.0f}, i%2==0 ? m_LightSquareColour : m_DarkSquareColour, scale);
         y += 1;
     }
@@ -170,68 +161,6 @@ void UIManager::RenderLabels(bool rotate){
         Renderer::DrawChar('a' + i, {x, y, 0.0f},i%2==0 ? m_LightSquareColour : m_DarkSquareColour, scale);
         x += 1;
     }
-
-
-    /*ImVec2 windowPos = ImGui::GetWindowPos(); // position of whole chessboard-panel
-    ImVec2 windowSize = ImGui::GetWindowSize(); // to know the visible size
-
-    ImDrawList* drawList = ImGui::GetWindowDrawList(); // Vordergrund des Tabs
-    
-    //Beschriftung der Spalten 1 bis 8
-    for (int y = 0; y < 8; y++) {
-        int x = 0;
-        ImU32 color;
-        std::string squareLabel;
-        glm::vec3 squarePos = {-3.97f + x, 3.5f - y*0.94, 0.0f}; // die squares waren iwie nicht 1 groß sondern kleiner
-        glm::vec4 screenPos = Renderer::GetProjectionMatrix() * glm::vec4(squarePos, 1.0f);
-
-        // berechnet die Position von beschrifteten Zeichen relativ zum Fenster
-        ImVec2 textPos = ImVec2(
-            windowPos.x + ((screenPos.x / screenPos.w * 0.5f + 0.5f) * windowSize.x),
-            windowPos.y + ((1.0f - (screenPos.y / screenPos.w * 0.5f + 0.5f)) * windowSize.y)
-        );
-        
-
-        //für board beschriftung 1 bis 8/8 bis 1
-        if(m_rotate){
-                squareLabel = std::to_string(1 + y);
-            }else{
-                squareLabel = std::to_string(8 - y);
-        }
-        if (y % 2 == 0) {//gerade
-                color = ToImU32(m_DarkSquareColour);
-            } else {//ungerade
-                color = ToImU32(m_LightSquareColour);
-            }
-            
-            // Text im Vordergrund des Chessboard-Tabs hinzufügen
-            drawList->AddText(ImGui::GetFont(), 16.0f, textPos, color , squareLabel.c_str()); 
-    }
-    
-
-    //Beschriftung der Zeilen a bis h
-    for (int x = 0; x < 8; x++) {
-        int y = 0;
-        ImU32 color;
-        std::string squareLabel;
-        glm::vec3 squarePos = {-3.2f + x, -3.77f - y, 0.0f}; //die werte sind nach gefühl gemessen
-        glm::vec4 screenPos = Renderer::GetProjectionMatrix() * glm::vec4(squarePos, 1.0f);
-
-        // berechnet die Position von beschrifteten Zeichen relativ zum Fenster
-        ImVec2 textPos = ImVec2(
-            windowPos.x + ((screenPos.x / screenPos.w * 0.5f + 0.5f) * windowSize.x),
-            windowPos.y + ((1.0f - (screenPos.y / screenPos.w * 0.5f + 0.5f)) * windowSize.y)
-        );
-
-        //für board beschriftung a bis h/ h bis a
-        squareLabel = m_rotate ?  std::string(1, 'h' - x) : std::string(1, 'a' + x);
-        color = x % 2 == 0 ? ToImU32(m_LightSquareColour) : ToImU32(m_DarkSquareColour); //gerade/ungerade
-        
-
-        drawList->AddText(ImGui::GetFont(), 16.0f, textPos, color , squareLabel.c_str()); //fügt Beschriftung hinzu
-    }*/
-
-    // Render labels directly to the framebuffer
   
 }
 void UIManager::RenderBoard(bool rotate){

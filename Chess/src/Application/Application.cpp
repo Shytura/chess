@@ -451,7 +451,7 @@ void Application::HandleUIAction(UIAction action) {
                             m_GameState->Reset();
                             m_GameState->SetPlayAgainstEngine(false);
                             m_NetworkManager->sendGameStart();
-                            m_AppState = AppState::InGameDouble;   
+                            m_AppState = AppState::InGameDoubleNetwork;   
                         }
                     }
                     break;

@@ -152,7 +152,7 @@ private:
 
     void RenderHomeMenu();
     
-    void RenderChessPanel(bool rotate = false,  int panelMode = 0);
+    void RenderChessPanel( bool rotate,  int panelMode = 0,bool reducedHeight = false);
     void RenderBoard(bool rotate = false);
     void RenderPieces(bool rotate = false);
     void RenderPromotionOptions(bool rotate = false);
