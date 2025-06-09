@@ -249,7 +249,7 @@ void Application::InitializeEngine() {
         executablePath = std::filesystem::current_path();
     }
     
-    std::filesystem::path enginePath = executablePath / "engines/stockfish.exe";
+    std::filesystem::path enginePath = executablePath / "Chess/engines/stockfish.exe";
     
     #else
     
@@ -449,6 +449,7 @@ void Application::HandleUIAction(UIAction action) {
                     }
                     m_AppState = AppState::PlayNetwork; 
                     break;
+                default: break;
                 case UIAction::StartServerAnalysis:
                     if (m_NetworkManager) {
                         int port = m_UI->m_NetworkPort; // Get port from UI
