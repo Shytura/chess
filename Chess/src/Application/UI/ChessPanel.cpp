@@ -33,7 +33,10 @@ void AdjustViewPortSize(){
 void UIManager::RenderChessPanel(  bool rotate, int panelMode, bool reducedHeight ) {
     //ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{ 0.0f, 0.0f }); //padding between window border and content set to 0
     //ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, { 400.f, 400.f });  //Floating window minimum size is 400 x 400 TODO:Fix Not Working
-
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));     // Window border to content
+ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 0.0f));       // Between UI elements
+ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(0.0f, 0.0f));      // Inside frames/buttons
+ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
     
     Application& application = Application::Get();
     std::string title = rotate ? "Chessboard (Rotated)" : "Chessboard (Normal)";
@@ -79,13 +82,76 @@ void UIManager::RenderChessPanel(  bool rotate, int panelMode, bool reducedHeigh
     bool windowFocused = ImGui::IsWindowFocused() || ImGui::IsWindowHovered();
     //Renderer::ClearScreen({0.1f, 0.1f, 0.1f, 1.0f});
     // Render chessboard to framebuffer
+
+
+    std::string leftText;
+    if(panelMode == 1) // Left half
+        leftText = m_LocalPlayerName; // Player name for left half
+    else if(panelMode == 2) // Right half
+        leftText = m_LocalOpponentName; // Player name for right half
+    else // Fullscreen
+        leftText=  m_LocalPlayerName;
+int time = rotate ? m_ClockBlackTime : m_ClockWhiteTime; // Time text based on rotation
+
+int totalSeconds = time / 1000;
+int minutes = totalSeconds / 60;
+int seconds = totalSeconds % 60;
+
+// Format as MM:SS with leading zeros
+char timeBuffer[6];
+snprintf(timeBuffer, sizeof(timeBuffer), "%02d:%02d", minutes, seconds);
+std::string timeText = std::string(timeBuffer);
+
+ImVec2 vps = ImGui::GetContentRegionAvail();
+
+// Get the current projection matrix from the renderer
+glm::mat4 projMatrix = Renderer::GetProjectionMatrix();
+
+// Extract world bounds from the projection matrix
+float worldLeft = -1.0f / projMatrix[0][0];
+float worldRight = 1.0f / projMatrix[0][0];
+float worldTop = 1.0f / projMatrix[1][1];
+float worldBottom = -1.0f / projMatrix[1][1];
+
+// Chessboard actual edges
+float chessboardLeftWorld = -4.0f;
+float chessboardRightWorld = 4.0f;
+float chessboardTopWorld = 4.0f;    // Top edge of board  
+float chessboardBottomWorld = -4.0f; // Bottom edge of board
+
+// Convert chessboard top to screen coordinates (ImGui Y=0 is at top)
+float chessboardTopScreen = ((worldTop - chessboardTopWorld) / (worldTop - worldBottom)) * vps.y;
+float chessboardLeftScreen = ((chessboardLeftWorld - worldLeft) / (worldRight - worldLeft)) * vps.x;
+float chessboardRightScreen = ((chessboardRightWorld - worldLeft) / (worldRight - worldLeft)) * vps.x;
+float chessboardBottomScreen = ((chessboardBottomWorld - worldBottom) / (worldTop - worldBottom)) * vps.y;
+// The margin above the board (between window top and board top)
+float margin = chessboardTopScreen;
+
+// Use this margin for text padding
+ImGui::SetCursorPosY(ImGui::GetCursorPosY() + chessboardBottomScreen);
+ImGui::SetCursorPosX(chessboardLeftScreen);
+ImGui::Text(leftText.c_str());
+
+float rightTextWidth = ImGui::CalcTextSize(timeText.c_str()).x;
+ImGui::SameLine(chessboardRightScreen - rightTextWidth);
+ImGui::Text(timeText.c_str());
+
+
+    
+
+
+
+
+
     currentViewport->Bind();
     Renderer::ClearScreen(m_BackgroundColour);//fill screen with background color
     
     auto [offsetX, offsetY] = ImGui::GetCursorPos();
     ImVec2 viewportSize = ImGui::GetContentRegionAvail();
+
+    ImVec2 boardSize = ImVec2(viewportSize.x, viewportSize.y- ImGui::GetTextLineHeight());
     glm::vec2 originalViewportSize = application.m_ChessViewportSize;
-    application.m_ChessViewportSize = { viewportSize.x, viewportSize.y };
+    application.m_ChessViewportSize = { boardSize.x, boardSize.y };
     //ImVec2 parentSize = ImGui::GetWindowSize();
     AdjustViewPortSize();
 
@@ -108,7 +174,7 @@ void UIManager::RenderChessPanel(  bool rotate, int panelMode, bool reducedHeigh
     // not be dragged when it is floating when dragging the pieces
     ImGui::ImageButton(
         (void*)(intptr_t)currentViewport->GetColourAttachment(),
-        viewportSize,
+        boardSize,
         { 0, 1 },
         { 1, 0 },
         0,
@@ -136,8 +202,9 @@ void UIManager::RenderChessPanel(  bool rotate, int panelMode, bool reducedHeigh
     
     application.m_ChessViewportSize = originalViewportSize; // Reset viewport size to original after rendering
     
-
+    
     ImGui::End();
+    ImGui::PopStyleVar(4); 
     //ImGui::PopStyleVar(2);
 }
 

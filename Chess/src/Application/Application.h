@@ -509,7 +509,7 @@ private:
     std::unique_ptr<WindowManager> m_WindowManager;
     std::unique_ptr<GameStateManager> m_GameState;
     std::unique_ptr<UIManager> m_UI;
-    std::unique_ptr<ClockManager> m_Clock;
+    ClockManager* m_Clock;
 
     AppState m_AppState = AppState::Initializing;
     

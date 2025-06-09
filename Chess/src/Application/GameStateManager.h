@@ -76,6 +76,8 @@ public:
     void SetPlayerColor(bool isWhite) { m_PlayerIsWhite = isWhite; }
     bool IsPlayerWhite() const { return m_PlayerIsWhite; }
 
+    ClockManager* GetClockManager() { return &m_ClockManager; }
+
 private:
     void BotMove();
 

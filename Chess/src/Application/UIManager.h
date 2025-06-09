@@ -54,6 +54,11 @@ public:
         m_ConnectedClients = clients;
     }
 
+    void SetClockTimes(int whiteTime, int blackTime) {
+        m_ClockWhiteTime = whiteTime;
+        m_ClockBlackTime = blackTime;
+    }
+
     // Public access to network settings
     std::string m_NetworkIP = "";
     int m_NetworkPort = 54321;
@@ -99,6 +104,10 @@ private:
     std::string m_NetworkStatusMessage = "";
     bool m_NetworkStatusIsError = false;
     std::vector<std::string> m_ConnectedClients;
+
+    //Clock state variables for UI
+    int m_ClockWhiteTime = 0; // Time in ms for white player
+    int m_ClockBlackTime = 0; // Time in ms for black player
     
     // Separate server status that should never be overwritten
     //std::string m_ServerStatusMessage = "";
@@ -182,6 +191,10 @@ private:
 
     void RenderFENPanel(bool* show);
 
+    char m_LocalPlayerName[32] = "";     // Used in local human vs human (for one player)
+    char m_LocalOpponentName[32] = "";   // Used in local human vs human (for other player)
+    char m_NetworkDisplayName[32] = "";  // Your name shown in network games
+    char m_ConnectedPlayerName[32] = "";
 
     
 };

@@ -743,8 +743,8 @@ UIAction UIManager::DrawPlayAnalysis() {
 
 UIAction UIManager::DrawPlayLocalHuman() {
     // Static variables to store the user's selections
-    static char playerWhiteName[32] = "";
-    static char playerBlackName[32] = "";
+    //static char playerWhiteName[32] = "";
+    //static char playerBlackName[32] = "";
     UIAction action = UIAction::None;
     // Responsive panel sizing (gleich wie andere Panels)
     ImVec2 window_size = ImGui::GetWindowSize();
@@ -770,20 +770,28 @@ UIAction UIManager::DrawPlayLocalHuman() {
     ImGui::Separator();
     ImGui::Spacing();
     
+
+    float labelWidth = ImGui::CalcTextSize("Player White:").x + ImGui::GetStyle().ItemSpacing.x;
+
+
     // Player name inputs
     ImGui::Text("Player White:");
-    ImGui::SetNextItemWidth(contentWidth);
-    ImGui::InputText("##PlayerWhiteName", playerWhiteName, IM_ARRAYSIZE(playerWhiteName));
+    ImGui::SameLine(labelWidth);
+    ImGui::SetNextItemWidth(contentWidth -labelWidth);
+    ImGui::InputText("##PlayerWhiteName", m_LocalPlayerName, IM_ARRAYSIZE(m_LocalPlayerName));
     
     ImGui::Spacing();
     
     ImGui::Text("Player Black:");
-    ImGui::SetNextItemWidth(contentWidth);
-    ImGui::InputText("##PlayerBlackName", playerBlackName, IM_ARRAYSIZE(playerBlackName));
+    ImGui::SameLine(labelWidth);
+    ImGui::SetNextItemWidth(contentWidth - labelWidth);
+    ImGui::InputText("##PlayerBlackName", m_LocalOpponentName, IM_ARRAYSIZE(m_LocalOpponentName));
     
     ImGui::Spacing();
     ImGui::Separator();
     ImGui::Spacing();
+
+   
 
     // Bottom buttons - responsive
     float backButtonWidth = std::max(80.0f, contentWidth * 0.2f);
@@ -797,13 +805,17 @@ UIAction UIManager::DrawPlayLocalHuman() {
         action =  UIAction::Back;
     }
     
+    bool canConnect = strlen(m_LocalPlayerName) > 0 && strlen(m_LocalOpponentName) > 0;
     // Start Game button
     ImGui::SameLine();
     ImGui::SetCursorPosX(contentWidth - startButtonWidth);
+    ImGui::BeginDisabled(!canConnect); // Disable if no name is set
+    
     if (ImGui::Button("Start Game", {startButtonWidth, backButtonHeight})) {
         m_lockRotate = false;
         action =  UIAction::StartGame;
     }
+    ImGui::EndDisabled(); // End disabled state
     
     ImGui::EndChild(); // End content child
     ImGui::EndChild(); // End panel child
@@ -837,14 +849,25 @@ UIAction UIManager::DrawPlayLocalEngine(){
     ImGui::Separator();
     ImGui::Spacing();
     
+
+    float labelWidth = ImGui::CalcTextSize("Select your color:").x + ImGui::GetStyle().ItemSpacing.x;
+
     // Color selection section
     ImGui::Text("Select your color:");
-    ImGui::Spacing();
+    ImGui::SameLine(labelWidth);
     
-    ImGui::SetNextItemWidth(contentWidth);
+    ImGui::SetNextItemWidth(contentWidth - labelWidth);
     const char* colorOptions[] = {"White", "Black", "Random"};
     ImGui::Combo("##ColorChoice", &m_PendingGameSettings.selectedColor, colorOptions, 3);
+    ImGui::Spacing();
+
+    ImGui::Text("Your Name:");
+    ImGui::SameLine(labelWidth);
+    ImGui::SetNextItemWidth(contentWidth - labelWidth);
+    ImGui::InputText("##PlayerName", m_LocalPlayerName, IM_ARRAYSIZE(m_LocalPlayerName));
     
+
+
     ImGui::Spacing();
     ImGui::Separator();
     ImGui::Spacing();
@@ -883,14 +906,18 @@ UIAction UIManager::DrawPlayLocalEngine(){
         action = UIAction::Back;
     }
     
+    bool canStartGame = strlen(m_LocalPlayerName) > 0;
+
     // Start Game button
     ImGui::SameLine();
     ImGui::SetCursorPosX(contentWidth - startButtonWidth);
-    if (ImGui::Button("Start Game", {startButtonWidth, backButtonHeight})) {
-        m_lockRotate = true;
-        m_rotate = (m_PendingGameSettings.selectedColor == 1); // Rotate the board if the player is black
-        action =  UIAction::StartGame;
-    }
+    ImGui::BeginDisabled(!canStartGame); // Disable if no name is set
+        if (ImGui::Button("Start Game", {startButtonWidth, backButtonHeight})) {
+            m_lockRotate = true;
+            m_rotate = (m_PendingGameSettings.selectedColor == 1); // Rotate the board if the player is black
+            action =  UIAction::StartGame;
+        }
+    ImGui::EndDisabled(); // End disabled state
     
     ImGui::EndChild();
     ImGui::EndChild();
@@ -930,21 +957,33 @@ UIAction UIManager::DrawPlayNetworkHostP2P(){
     ImGui::Separator();
     ImGui::Spacing();
     
+    int labelWidth = ImGui::CalcTextSize("Your Name:").x + ImGui::GetStyle().ItemSpacing.x;
+
     // Port input
     ImGui::Text("Port:");
-    ImGui::SetNextItemWidth(contentWidth);
+    ImGui::SameLine(labelWidth);
+    ImGui::SetNextItemWidth(contentWidth - labelWidth);
     ImGui::InputText("##Port", port, 16, ImGuiInputTextFlags_CharsDecimal);
     ImGui::Spacing();
-    
+
+    ImGui::Text("Your Name:");
+    ImGui::SameLine(labelWidth);
+    ImGui::SetNextItemWidth(contentWidth - labelWidth);
+    ImGui::InputText("##PlayerName", m_LocalPlayerName, IM_ARRAYSIZE(m_LocalPlayerName));
+    ImGui::Spacing();
     // Server control button
+    bool canStartServer = strlen(m_LocalPlayerName) > 0 && m_NetworkPort > 0;
+
     UIAction action = UIAction::None;
     float buttonHeight = std::max(30.0f, panelSize.y * 0.1f);
     
     if (!serverStarted) {
+        ImGui::BeginDisabled(!canStartServer); // Disable if no name or port is set
         if (ImGui::Button("Start Server", {contentWidth, buttonHeight})) {
             action = UIAction::StartServerP2P;
             serverStarted = true;
         }
+        ImGui::EndDisabled(); // End disabled state
     } else {
         if (ImGui::Button("Stop Server", {contentWidth, buttonHeight})) {
             action = UIAction::StopServer;
@@ -1048,6 +1087,7 @@ UIAction UIManager::DrawPlayNetworkHostAnalysis(){
     
     // Port input
     ImGui::Text("Port:");
+    ImGui::SameLine();
     ImGui::SetNextItemWidth(contentWidth);
     ImGui::InputText("##Port", port, 16, ImGuiInputTextFlags_CharsDecimal);
     ImGui::Spacing();
@@ -1164,24 +1204,39 @@ UIAction UIManager::DrawPlayNetworkJoin(){
     ImGui::Separator();
     ImGui::Spacing();
     
+    int labelWidth = ImGui::CalcTextSize("Your Name:").x + ImGui::GetStyle().ItemSpacing.x;
+
     // Input fields
     ImGui::Text("Host:");
-    ImGui::SetNextItemWidth(contentWidth);
+    ImGui::SameLine(labelWidth);
+    ImGui::SetNextItemWidth(contentWidth - labelWidth);
     ImGui::InputText("##IPAddress", ipAddress, IM_ARRAYSIZE(ipAddress));
-    
+    ImGui::Spacing();
+
     ImGui::Text("Port:");
-    ImGui::SetNextItemWidth(contentWidth);
+    ImGui::SameLine(labelWidth);
+    ImGui::SetNextItemWidth(contentWidth - labelWidth);
     ImGui::InputText("##Port", port, IM_ARRAYSIZE(port), ImGuiInputTextFlags_CharsDecimal);
+    ImGui::Spacing();
+
+    ImGui::Text("Your Name:");
+    ImGui::SameLine(labelWidth);
+    ImGui::SetNextItemWidth(contentWidth - labelWidth);
+    ImGui::InputText("##PlayerName", m_LocalPlayerName, IM_ARRAYSIZE(m_LocalPlayerName));
     ImGui::Spacing();
     
     // Connect/Disconnect button
     UIAction action = UIAction::None;
     float buttonHeight = std::max(30.0f, panelSize.y * 0.1f);
     
+    bool canConnect = strlen(m_LocalPlayerName) > 0;
     if (!m_NetworkConnected) {
+        
+        ImGui::BeginDisabled(!canConnect);
         if (ImGui::Button("Connect", {contentWidth, buttonHeight})) {
             action = UIAction::ConnectToServer;
         }
+        ImGui::EndDisabled();
     } else {
         if (ImGui::Button("Disconnect", {contentWidth, buttonHeight})) {
             action = UIAction::DisconnectFromServer;
@@ -1190,15 +1245,19 @@ UIAction UIManager::DrawPlayNetworkJoin(){
     ImGui::Spacing();
     
     // Status section
+ 
     if (!m_NetworkConnected) {
-        if (!m_NetworkStatusMessage.empty() && !m_NetworkStatusIsError && 
+        if (!canConnect){
+            ImGui::TextColored(ImVec4(0.7f, 0.7f, 0.7f, 1), "Please enter your name to connect");
+        }
+        else if (!m_NetworkStatusMessage.empty() && !m_NetworkStatusIsError && 
             m_NetworkStatusMessage.find("Connecting") != std::string::npos) {
-            ImGui::TextColored(ImVec4(1, 1, 0, 1), "● Connecting...");
+            ImGui::TextColored(ImVec4(1, 1, 0, 1), "Connecting...");
         } else {
-            ImGui::TextColored(ImVec4(0.7f, 0.7f, 0.7f, 1), "● Not connected");
+            ImGui::TextColored(ImVec4(0.7f, 0.7f, 0.7f, 1), "Not connected");
         }
     } else {
-        ImGui::TextColored(ImVec4(0.4f, 1, 0.4f, 1), "● Connected to %s", ipAddress);
+        ImGui::TextColored(ImVec4(0.4f, 1, 0.4f, 1), "Connected to %s", ipAddress);
     }
     
     // Error messages

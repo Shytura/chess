@@ -181,6 +181,8 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
         }
     }
 
+    m_Clock = (m_GameState->GetClockManager());
+
     m_AppState  = AppState::PlayMenu;
     
    
@@ -215,7 +217,12 @@ void Application::Run() {
         UIAction requestedAction = m_UI->Draw(m_AppState);
         HandleUIAction(requestedAction);
         
-        if(m_AppState == AppState::InGame) m_GameState->Update();
+        if(m_AppState == AppState::InGame || m_AppState == AppState::InGameDouble){
+            m_GameState->Update();
+            int blackTime  = m_Clock->GetBlackTimeRemaining();
+            int whiteTime = m_Clock->GetWhiteTimeRemaining();
+            m_UI->SetClockTimes(whiteTime, blackTime);
+        }
         else if(m_AppState == AppState::GameOverScreen);
         else if (m_AppState == AppState::Exiting) m_Running = false;
 
@@ -523,6 +530,9 @@ void Application::HandleUIAction(UIAction action) {
                 case UIAction::StartGame:{
                     m_GameState->Reset();
                     m_GameState->SetPlayAgainstEngine(false);
+                    int m_WhiteTime = m_Clock->GetWhiteTimeRemaining();
+                    int m_BlackTime = m_Clock->GetBlackTimeRemaining();
+                    m_UI->SetClockTimes(m_WhiteTime, m_BlackTime);
                     m_AppState = AppState::InGameDouble; break;
                 }
                 default: break;
@@ -551,6 +561,17 @@ void Application::HandleUIAction(UIAction action) {
              // If GameState::IsGameOver() becomes true during GameState::Update(),
              // the AppState could be changed here or just before rendering.
              // We added the check after LeftMouseUp, could add it after GSM->Update() too.
+            break;
+
+        case AppState::InGameDouble:
+            switch(action) {
+                case UIAction::Back: m_AppState = AppState::MainMenu; m_GameState->Reset(); break;
+                
+                default: break;
+            }
+            // If GameState::IsGameOver() becomes true during GameState::Update(),
+            // the AppState could be changed here or just before rendering.
+            // We added the check after LeftMouseUp, could add it after GSM->Update() too.
             break;
         case AppState::GameOverScreen:
             switch(action) {
