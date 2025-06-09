@@ -346,46 +346,56 @@ std::string NetworkManager::getLocalIPAddress() {
     std::vector<BYTE> buffer(bufferSize);
     pAddresses = reinterpret_cast<PIP_ADAPTER_ADDRESSES>(buffer.data());
 
-    dwRetVal = GetAdaptersAddresses(AF_INET,
-                                    GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER | GAA_FLAG_SKIP_FRIENDLY_NAME,
+    dwRetVal = GetAdaptersAddresses(AF_INET, // Nur IPv4
+                                    GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER,
                                     nullptr, pAddresses, &bufferSize);
 
     if (dwRetVal == ERROR_BUFFER_OVERFLOW) {
         buffer.resize(bufferSize);
         pAddresses = reinterpret_cast<PIP_ADAPTER_ADDRESSES>(buffer.data());
         dwRetVal = GetAdaptersAddresses(AF_INET,
-                                        GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER | GAA_FLAG_SKIP_FRIENDLY_NAME,
+                                        GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER,
                                         nullptr, pAddresses, &bufferSize);
     }
 
+    std::string wlanIp = ""; // saving the found ip
+
     if (dwRetVal == NO_ERROR) {
         for (PIP_ADAPTER_ADDRESSES pCurrAddresses = pAddresses; pCurrAddresses != nullptr; pCurrAddresses = pCurrAddresses->Next) {
-            if (pCurrAddresses->OperStatus == IfOperStatusUp &&
-                pCurrAddresses->IfType != IF_TYPE_SOFTWARE_LOOPBACK &&
-                pCurrAddresses->IfType != IF_TYPE_TUNNEL) {
+            if (pCurrAddresses->OperStatus == IfOperStatusUp && 
+                pCurrAddresses->IfType == IF_TYPE_IEEE80211) {  // needs to be wlan-adapter (type 71)
                 
                 for (PIP_ADAPTER_UNICAST_ADDRESS pUnicast = pCurrAddresses->FirstUnicastAddress; pUnicast != nullptr; pUnicast = pUnicast->Next) {
-                    if (pUnicast->Address.lpSockaddr->sa_family == AF_INET) {
+                    if (pUnicast->Address.lpSockaddr->sa_family == AF_INET) { // look if it is IPv4
                         SOCKADDR_IN* sa_in = reinterpret_cast<SOCKADDR_IN*>(pUnicast->Address.lpSockaddr);
-                        char ipString[INET_ADDRSTRLEN];
-                        if (inet_ntop(AF_INET, &(sa_in->sin_addr), ipString, INET_ADDRSTRLEN) != nullptr) {
-                            std::string currentIP = ipString;
-                            if (currentIP.rfind("169.254.", 0) != 0) {
-                                result = currentIP;
-                                return result;
-                            } else if (result == "127.0.0.1") {
-                                result = currentIP;
+                        char ipStringBuffer[INET_ADDRSTRLEN];
+                        if (inet_ntop(AF_INET, &(sa_in->sin_addr), ipStringBuffer, INET_ADDRSTRLEN) != nullptr) {
+                            std::string currentIP(ipStringBuffer);
+
+                            if (currentIP.rfind("169.254.", 0) != 0) { 
+                                wlanIp = currentIP;
+                                goto found_wlan_ip; 
+                            } else if (wlanIp.empty()) { 
+                                wlanIp = currentIP;
                             }
                         }
                     }
                 }
             }
         }
+
+    found_wlan_ip:; // label 
+
+        if (!wlanIp.empty()) {
+            result = wlanIp; 
+        } else {
+            std::cerr << "Kein aktiver WLAN-Adapter mit IPv4-Adresse gefunden." << std::endl;
+        }
+        return result; 
+
     } else {
         std::cerr << "GetAdaptersAddresses failed with error: " << dwRetVal << std::endl;
     }
-    
-
 #else
     struct ifaddrs *ifaddrsPtr = nullptr;
     void *tmpAddrPtr = nullptr;
