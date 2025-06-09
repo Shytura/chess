@@ -12,5 +12,5 @@ cmake_install.cmake
 compile_commands.json
 dependencies/glad/cmake_install.cmake
 tests/cmake_install.cmake
-Chess/engines
+Chess/engines/*
 playground/sqlitedemo/db.sqlite3

@@ -168,37 +168,26 @@ void UIManager::RenderPieces2() {
 }
 
 void UIManager::RenderPromotionOptions2() {
-    int promotion_file = FileOf(m_GameStateManager->GetPromotionSquare()); // 0-7
-    int promotion_rank = RankOf(m_GameStateManager->GetPromotionSquare()); // 0 (Schwarz) oder 7 (Weiß)
+    int x = FileOf(m_GameStateManager->GetPromotionSquare());
+    int y = RankOf(m_GameStateManager->GetPromotionSquare());
+    std::shared_ptr<SubTexture> promotionOptionsBlack[4] = {GetChessSprite(BlackQueen), GetChessSprite(BlackKnight), GetChessSprite(BlackRook), GetChessSprite(BlackBishop)};
+    std::shared_ptr<SubTexture> promotionOptionsWhite[4] = {GetChessSprite(WhiteQueen), GetChessSprite(WhiteKnight), GetChessSprite(WhiteRook), GetChessSprite(WhiteBishop)};
 
-    std::shared_ptr<SubTexture> promotionOptionsBlack[4] = { GetChessSprite(BlackQueen), GetChessSprite(BlackKnight), GetChessSprite(BlackRook), GetChessSprite(BlackBishop) };
-    std::shared_ptr<SubTexture> promotionOptionsWhite[4] = { GetChessSprite(WhiteQueen), GetChessSprite(WhiteKnight), GetChessSprite(WhiteRook), GetChessSprite(WhiteBishop) };
-
-    for (int option_idx = 0; option_idx < 4; option_idx++) {
-        // Berechne die Koordinate, als ob das Brett NICHT rotiert wäre.
-        // Die Optionen werden typischerweise in einer Spalte auf der Promotionsdatei angezeigt.
-        // Y-Koordinate hängt davon ab, ob Weiß oder Schwarz promotet und wie die Optionen angeordnet sind.
+    for(int option=0; option<4; option++){
+        glm::vec3 optionCoord = { -3.5f + x, -3.5f + option, 0.0f };
+        std::shared_ptr<SubTexture> t  =  promotionOptionsBlack[option];
         
-        glm::vec3 original_option_coord;
-        std::shared_ptr<SubTexture> texture_to_draw;
-
-        if (promotion_rank == 7) { // Weiß promotet (auf der 8. Reihe aus Sicht von Weiß)
-            // Optionen werden von der 8. Reihe (y=3.5) nach unten gezeichnet (y=3.5, 2.5, 1.5, 0.5)
-            original_option_coord = { -3.5f + promotion_file, 3.5f - option_idx, 0.2f }; // z leicht erhöht
-            texture_to_draw = promotionOptionsWhite[option_idx];
-        } else { // Schwarz promotet (promotion_rank == 0, auf der 1. Reihe aus Sicht von Weiß)
-            // Optionen werden von der 1. Reihe (y=-3.5) nach oben gezeichnet (y=-3.5, -2.5, -1.5, -0.5)
-            original_option_coord = { -3.5f + promotion_file, -3.5f + option_idx, 0.2f }; // z leicht erhöht
-            texture_to_draw = promotionOptionsBlack[option_idx];
+        if(y != 0){
+            optionCoord.y *= -1;
+            t =  promotionOptionsWhite[option];
         }
-
-        // Jetzt die berechnete "originale" Koordinate für die Rotation negieren.
-        glm::vec3 rotated_option_coord = -original_option_coord;
-        rotated_option_coord.z = 0.2f; // Z beibehalten oder neu setzen
-
-        // Hintergrund für die Option
-        Renderer::DrawRect(rotated_option_coord, { 1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f, 0.7f }); // Leicht transparenter weißer Hintergrund
-        // Figur der Option
-        Renderer::DrawRect(rotated_option_coord, { 1.0f, 1.0f }, texture_to_draw);
-    }
+        
+        if(m_rotate){
+            optionCoord *= -1;
+        }
+        
+        Renderer::DrawRect(optionCoord, {1.0f, 1.0f}, {1.0f, 1.0f, 1.0f, 1.0f});
+        Renderer::DrawRect(optionCoord, {1.0f, 1.0f}, t);
+        
+    } 
 }
