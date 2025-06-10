@@ -240,7 +240,7 @@ void Application::Run() {
         UIAction requestedAction = m_UI->Draw(m_AppState);
         HandleUIAction(requestedAction);
         
-        if(m_AppState == AppState::InGame || m_AppState == AppState::InGameDouble){
+        if(m_AppState == AppState::InGame || m_AppState == AppState::InGameDouble || m_AppState == AppState::InGameDoubleNetwork){
             m_GameState->Update();
             int blackTime  = m_Clock->GetBlackTimeRemaining();
             int whiteTime = m_Clock->GetWhiteTimeRemaining();
