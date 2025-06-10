@@ -4,7 +4,7 @@
 
 #include <glm/gtc/type_ptr.hpp>
 
-std::string formatTime(int timeLeft) {
+std::string formatTimeOld(int timeLeft) {
     auto duration = std::chrono::milliseconds(timeLeft);
     int minutes = std::chrono::duration_cast<std::chrono::minutes>(duration).count();
     int seconds = std::chrono::duration_cast<std::chrono::seconds>(duration).count() % 60;
@@ -42,8 +42,8 @@ void UIManager::RenderClockRow(){
 
     // Verbleibende Zeit für beide Spieler anzeigen
     std::pair<int, int> remainingTimes =  m_GameStateManager->GetRemainingTimes();
-    ImGui::Text("White: %s", formatTime(remainingTimes.first).c_str());
-    ImGui::Text("Black: %s", formatTime(remainingTimes.second).c_str());
+    ImGui::Text("White: %s", formatTimeOld(remainingTimes.first).c_str());
+    ImGui::Text("Black: %s", formatTimeOld(remainingTimes.second).c_str());
 
     ImGui::Separator();
 

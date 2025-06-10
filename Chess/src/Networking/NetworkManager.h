@@ -20,6 +20,7 @@ public:
     std::function<void()> onDisconnected;
     std::function<void()> onGameStartReceived; // Callback for when opponent starts game
     std::function<void(bool isWhite)> onColorAssigned; // Callback color asignement
+    std::function<void(std::string receivedPlayerName, char color)> onPlayerNameReceived; // Callback for player name
 
     NetworkManager();
     ~NetworkManager();
@@ -37,6 +38,7 @@ public:
     // Common functions
     bool sendMove(const std::string& move);
     bool sendColors(bool isWhite = false);
+    bool sendNames(const std::string& name, char color = 0); // Send player name to opponent
     bool sendGameStart(); // Send game start signal
     void update(); // Call this every frame to process network events
     void disconnect();

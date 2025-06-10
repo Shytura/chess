@@ -80,6 +80,7 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
     m_GameState = std::make_unique<GameStateManager>(m_Engine.get());
     m_UI = std::make_unique<UIManager>(m_WindowManager.get(), m_GameState.get(), m_Engine.get());
     m_UI->Init();
+    settings = m_UI->GetPendingGameSettings();
 
     // Initialize NetworkManager
     m_NetworkManager = std::make_unique<NetworkManager>();
@@ -143,6 +144,28 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
                     m_UI->SetNetworkStatus(true, "Connected successfully", false);
                 }
             };
+            m_NetworkManager->onPlayerNameReceived = [this](std::string receivedPlayerName, char color) {
+                std::cout << "Received player name: " << receivedPlayerName << std::endl;
+                // Update UI with player name
+                if (color != 0){
+                    if(m_UI && settings){
+                        if (color == 'w') {
+                            strncpy(settings->m_LocalPlayerName, receivedPlayerName.c_str(), sizeof(settings->m_LocalPlayerName) - 1);
+                            settings->m_LocalPlayerName[sizeof(settings->m_LocalPlayerName) - 1] = '\0';
+                            m_NetworkManager->sendNames(settings->m_LocalPlayerName, color);
+                        } else if (color == 'b') {
+                            strncpy(settings->m_LocalOpponentName, receivedPlayerName.c_str(), sizeof(settings->m_LocalOpponentName) - 1);
+                            settings->m_LocalOpponentName[sizeof(settings->m_LocalOpponentName) - 1] = '\0';
+                            m_NetworkManager->sendNames(settings->m_LocalOpponentName, color);
+                        }
+                        
+                    }
+                } else if (m_UI && settings && strlen(settings->m_LocalOpponentName) == 0) {
+                    strncpy(settings->m_LocalOpponentName, receivedPlayerName.c_str(), sizeof(settings->m_LocalOpponentName) - 1);
+                    settings->m_LocalOpponentName[sizeof(settings->m_LocalOpponentName) - 1] = '\0';
+                    m_NetworkManager->sendNames(settings->m_LocalPlayerName);    
+                }
+            };
             
             m_NetworkManager->onDisconnected = [this]() {
                 std::cout << "Network disconnected!" << std::endl;
@@ -158,11 +181,11 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
                 std::cout << "Game start signal received!" << std::endl;
                 // The other player clicked "Start Game", so we should also start
                 if (m_AppState == AppState::PlayNetworkJoin ||
-                    m_AppState == AppState::PlayNetworkHostP2P ||
-                    m_AppState == AppState::PlayNetworkHostAnalysis
+                    m_AppState == AppState::PlayNetworkHostP2P
                 ){
                     m_GameState->Reset();
                     m_GameState->SetPlayAgainstEngine(false);
+                    m_NetworkManager->sendNames(settings->m_LocalPlayerName);
                     m_AppState = AppState::InGame;
                 }
             };
@@ -425,6 +448,7 @@ void Application::HandleUIAction(UIAction action) {
                 case UIAction::StartServerP2P:
                     if (m_NetworkManager) {
                         int port = m_UI->m_NetworkPort; // Get port from UI
+                        
                         m_NetworkManager->startServer(port, 1);
                     }
                     break;
@@ -440,6 +464,7 @@ void Application::HandleUIAction(UIAction action) {
                         if(colorsCommunicated){
                             m_GameState->Reset();
                             m_GameState->SetPlayAgainstEngine(false);
+                            //m_NetworkManager->sendNames(settings->m_LocalPlayerName);
                             m_NetworkManager->sendGameStart();
                             m_AppState = AppState::InGame;   
                         }
@@ -475,8 +500,9 @@ void Application::HandleUIAction(UIAction action) {
                         if(colorsCommunicated){
                             m_GameState->Reset();
                             m_GameState->SetPlayAgainstEngine(false);
+                            m_AppState = AppState::InGameDoubleNetwork;
                             m_NetworkManager->sendGameStart();
-                            m_AppState = AppState::InGameDoubleNetwork;   
+                               
                         }
                     }
                     break;
@@ -511,12 +537,12 @@ void Application::HandleUIAction(UIAction action) {
             switch(action) {
                 case UIAction::Back: m_AppState = AppState::PlayLocal; break;
                 case UIAction::StartGame:{
-                    GameSettings settings = m_UI->GetPendingGameSettings();
+                    
                     m_GameState->Reset();
                     m_GameState->SetPlayAgainstEngine(true);
-                    m_GameState->SetPlayerColor(settings.selectedColor == 0 ? Colour::White : Colour::Black); // Player chooses color
-                    m_GameState->SetBotColour(settings.selectedColor == 0 ? Colour::Black : Colour::White); //NEED RANDOMIZE
-                    m_GameState->SetBotDepth(settings.engineDifficulty);
+                    m_GameState->SetPlayerColor(settings->selectedColor == 0 ? Colour::White : Colour::Black); // Player chooses color
+                    m_GameState->SetBotColour(settings->selectedColor == 0 ? Colour::Black : Colour::White); //NEED RANDOMIZE
+                    m_GameState->SetBotDepth(settings->engineDifficulty);
                     m_GameState->SetGameStarted(true); // FIX: Enable game logic to run
                     m_AppState = AppState::InGame;
                     break;

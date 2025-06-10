@@ -30,6 +30,18 @@ void AdjustViewPortSize(){
    
 }
 
+std::string formatTime(int time){
+    int totalSeconds = time / 1000;
+    int minutes = totalSeconds / 60;
+    int seconds = totalSeconds % 60;
+
+    // Format as MM:SS with leading zeros
+    char timeBuffer[6];
+    snprintf(timeBuffer, sizeof(timeBuffer), "%02d:%02d", minutes, seconds);
+    return std::string(timeBuffer);
+}
+
+
 void UIManager::RenderChessPanel(  bool rotate, int panelMode, bool reducedHeight ) {
     //ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{ 0.0f, 0.0f }); //padding between window border and content set to 0
     //ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, { 400.f, 400.f });  //Floating window minimum size is 400 x 400 TODO:Fix Not Working
@@ -49,25 +61,58 @@ ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
     // Calculate position and size based on panel mode
     ImVec2 windowPos;
     ImVec2 windowSize;
+
     
     float heightFactor = reducedHeight ? 0.66f : 1.0f; // Factor to adjust height based on reducedHeight flag
 
+    std::string blackPlayername;
+    std::string whitePlayername; 
+
+        
+    std::string topPlayerName;
+    std::string bottomPlayerName;
+    std::string topTimeText;
+    std::string bottomTimeText;
     switch(panelMode) {
         case 1: // Left half
             windowPos = ImVec2(viewport->WorkPos.x, viewport->WorkPos.y);
             windowSize = ImVec2(viewport->WorkSize.x * 0.5f, viewport->WorkSize.y * heightFactor);
+            topPlayerName = m_PendingGameSettings.m_LocalOpponentName;
+            bottomPlayerName = m_PendingGameSettings.m_LocalPlayerName;
+            bottomTimeText = formatTime(m_ClockWhiteTime);
+            topTimeText = formatTime(m_ClockBlackTime);
             break;
         case 2: // Right half
             windowPos = ImVec2(viewport->WorkPos.x + viewport->WorkSize.x * 0.5f, viewport->WorkPos.y);
             windowSize = ImVec2(viewport->WorkSize.x * 0.5f, viewport->WorkSize.y * heightFactor);
+            topPlayerName = m_PendingGameSettings.m_LocalPlayerName;
+            bottomPlayerName = m_PendingGameSettings.m_LocalOpponentName;
+            bottomTimeText = formatTime(m_ClockBlackTime);
+            topTimeText = formatTime(m_ClockWhiteTime);
+           
             break;
         default: // Fullscreen (case 0)
             windowPos = viewport->WorkPos;
             windowSize = viewport->WorkSize;
-            rotate = m_rotate; //game rotation 
+            rotate = m_rotate; //game rotation
+
+            if(strlen(m_PendingGameSettings.m_LocalOpponentName) == 0){
+                topPlayerName =  "Stockfish Level " + std::to_string(m_PendingGameSettings.engineDifficulty);
+                topTimeText = "XX:XX";
+                bottomPlayerName = m_PendingGameSettings.m_LocalPlayerName;
+                bottomTimeText = "00:00";
+            }else {
+                topPlayerName = m_PendingGameSettings.m_LocalOpponentName;
+                topTimeText = rotate ? formatTime(m_ClockWhiteTime) : formatTime(m_ClockBlackTime);
+                bottomPlayerName = m_PendingGameSettings.m_LocalPlayerName;
+                bottomTimeText = rotate ? formatTime(m_ClockBlackTime) : formatTime(m_ClockWhiteTime);
+            }
+            
             break;
     }
-    
+
+
+
     ImGui::SetNextWindowPos(windowPos);
     ImGui::SetNextWindowSize(windowSize);
 
@@ -83,24 +128,11 @@ ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
     //Renderer::ClearScreen({0.1f, 0.1f, 0.1f, 1.0f});
     // Render chessboard to framebuffer
 
+        
 
-    std::string leftText;
-    if(panelMode == 1) // Left half
-        leftText = m_LocalPlayerName; // Player name for left half
-    else if(panelMode == 2) // Right half
-        leftText = m_LocalOpponentName; // Player name for right half
-    else // Fullscreen
-        leftText=  m_LocalPlayerName;
-int time = rotate ? m_ClockBlackTime : m_ClockWhiteTime; // Time text based on rotation
 
-int totalSeconds = time / 1000;
-int minutes = totalSeconds / 60;
-int seconds = totalSeconds % 60;
 
-// Format as MM:SS with leading zeros
-char timeBuffer[6];
-snprintf(timeBuffer, sizeof(timeBuffer), "%02d:%02d", minutes, seconds);
-std::string timeText = std::string(timeBuffer);
+
 
 ImVec2 vps = ImGui::GetContentRegionAvail();
 
@@ -110,31 +142,38 @@ glm::mat4 projMatrix = Renderer::GetProjectionMatrix();
 // Extract world bounds from the projection matrix
 float worldLeft = -1.0f / projMatrix[0][0];
 float worldRight = 1.0f / projMatrix[0][0];
-float worldTop = 1.0f / projMatrix[1][1];
-float worldBottom = -1.0f / projMatrix[1][1];
+
 
 // Chessboard actual edges
 float chessboardLeftWorld = -4.0f;
 float chessboardRightWorld = 4.0f;
-float chessboardTopWorld = 4.0f;    // Top edge of board  
-float chessboardBottomWorld = -4.0f; // Bottom edge of board
+
 
 // Convert chessboard top to screen coordinates (ImGui Y=0 is at top)
-float chessboardTopScreen = ((worldTop - chessboardTopWorld) / (worldTop - worldBottom)) * vps.y;
-float chessboardLeftScreen = ((chessboardLeftWorld - worldLeft) / (worldRight - worldLeft)) * vps.x;
-float chessboardRightScreen = ((chessboardRightWorld - worldLeft) / (worldRight - worldLeft)) * vps.x;
-float chessboardBottomScreen = ((chessboardBottomWorld - worldBottom) / (worldTop - worldBottom)) * vps.y;
+
+float chessboardLeftScreen = ((chessboardLeftWorld - worldLeft) / (worldRight - worldLeft)) * vps.x; // (-4 - -5) / (5 - -5) = 0.1
+float chessboardRightScreen = ((chessboardRightWorld - worldLeft) / (worldRight - worldLeft)) * vps.x; // (4 - -5) / (5 - -5) = 0.9
+
 // The margin above the board (between window top and board top)
-float margin = chessboardTopScreen;
+
+
+
+
+
+
+
 
 // Use this margin for text padding
-ImGui::SetCursorPosY(ImGui::GetCursorPosY() + chessboardBottomScreen);
+ImGui::SetCursorPosY(ImGui::GetCursorPosY() + ImGui::GetFontSize()*2);
 ImGui::SetCursorPosX(chessboardLeftScreen);
-ImGui::Text(leftText.c_str());
+ImGui::Text(topPlayerName.c_str());
 
-float rightTextWidth = ImGui::CalcTextSize(timeText.c_str()).x;
-ImGui::SameLine(chessboardRightScreen - rightTextWidth);
-ImGui::Text(timeText.c_str());
+float topTimeTextWidth = ImGui::CalcTextSize(topTimeText.c_str()).x;
+ImGui::SameLine(chessboardRightScreen - topTimeTextWidth);
+ImGui::Text(topTimeText.c_str());
+
+
+
 
 
     
@@ -149,7 +188,7 @@ ImGui::Text(timeText.c_str());
     auto [offsetX, offsetY] = ImGui::GetCursorPos();
     ImVec2 viewportSize = ImGui::GetContentRegionAvail();
 
-    ImVec2 boardSize = ImVec2(viewportSize.x, viewportSize.y- ImGui::GetTextLineHeight());
+    ImVec2 boardSize = ImVec2(viewportSize.x, viewportSize.y- ImGui::GetFontSize() * 3); // Reserve space for labels and time text
     glm::vec2 originalViewportSize = application.m_ChessViewportSize;
     application.m_ChessViewportSize = { boardSize.x, boardSize.y };
     //ImVec2 parentSize = ImGui::GetWindowSize();
@@ -202,9 +241,15 @@ ImGui::Text(timeText.c_str());
     
     application.m_ChessViewportSize = originalViewportSize; // Reset viewport size to original after rendering
     
-    
+    ImGui::SetCursorPosX(chessboardLeftScreen);
+    ImGui::Text(bottomPlayerName.c_str());
+
+    float bottomTimeTextWidth = ImGui::CalcTextSize(topTimeText.c_str()).x;
+    ImGui::SameLine(chessboardRightScreen - bottomTimeTextWidth);
+    ImGui::Text(bottomTimeText.c_str());
     ImGui::End();
     ImGui::PopStyleVar(4); 
+
     //ImGui::PopStyleVar(2);
 }
 

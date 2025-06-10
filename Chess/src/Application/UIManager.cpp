@@ -778,14 +778,14 @@ UIAction UIManager::DrawPlayLocalHuman() {
     ImGui::Text("Player White:");
     ImGui::SameLine(labelWidth);
     ImGui::SetNextItemWidth(contentWidth -labelWidth);
-    ImGui::InputText("##PlayerWhiteName", m_LocalPlayerName, IM_ARRAYSIZE(m_LocalPlayerName));
+    ImGui::InputText("##PlayerWhiteName", m_PendingGameSettings.m_LocalPlayerName, IM_ARRAYSIZE(m_PendingGameSettings.m_LocalPlayerName));
     
     ImGui::Spacing();
     
     ImGui::Text("Player Black:");
     ImGui::SameLine(labelWidth);
     ImGui::SetNextItemWidth(contentWidth - labelWidth);
-    ImGui::InputText("##PlayerBlackName", m_LocalOpponentName, IM_ARRAYSIZE(m_LocalOpponentName));
+    ImGui::InputText("##PlayerBlackName", m_PendingGameSettings.m_LocalOpponentName, IM_ARRAYSIZE(m_PendingGameSettings.m_LocalOpponentName));
     
     ImGui::Spacing();
     ImGui::Separator();
@@ -805,7 +805,7 @@ UIAction UIManager::DrawPlayLocalHuman() {
         action =  UIAction::Back;
     }
     
-    bool canConnect = strlen(m_LocalPlayerName) > 0 && strlen(m_LocalOpponentName) > 0;
+    bool canConnect = strlen(m_PendingGameSettings.m_LocalPlayerName) > 0 && strlen(m_PendingGameSettings.m_LocalOpponentName) > 0;
     // Start Game button
     ImGui::SameLine();
     ImGui::SetCursorPosX(contentWidth - startButtonWidth);
@@ -864,7 +864,7 @@ UIAction UIManager::DrawPlayLocalEngine(){
     ImGui::Text("Your Name:");
     ImGui::SameLine(labelWidth);
     ImGui::SetNextItemWidth(contentWidth - labelWidth);
-    ImGui::InputText("##PlayerName", m_LocalPlayerName, IM_ARRAYSIZE(m_LocalPlayerName));
+    ImGui::InputText("##PlayerName", m_PendingGameSettings.m_LocalPlayerName, IM_ARRAYSIZE(m_PendingGameSettings.m_LocalPlayerName));
     
 
 
@@ -906,7 +906,7 @@ UIAction UIManager::DrawPlayLocalEngine(){
         action = UIAction::Back;
     }
     
-    bool canStartGame = strlen(m_LocalPlayerName) > 0;
+    bool canStartGame = strlen(m_PendingGameSettings.m_LocalPlayerName) > 0;
 
     // Start Game button
     ImGui::SameLine();
@@ -969,10 +969,10 @@ UIAction UIManager::DrawPlayNetworkHostP2P(){
     ImGui::Text("Your Name:");
     ImGui::SameLine(labelWidth);
     ImGui::SetNextItemWidth(contentWidth - labelWidth);
-    ImGui::InputText("##PlayerName", m_LocalPlayerName, IM_ARRAYSIZE(m_LocalPlayerName));
+    ImGui::InputText("##PlayerName", m_PendingGameSettings.m_LocalPlayerName, IM_ARRAYSIZE(m_PendingGameSettings.m_LocalPlayerName));
     ImGui::Spacing();
     // Server control button
-    bool canStartServer = strlen(m_LocalPlayerName) > 0 && m_NetworkPort > 0;
+    bool canStartServer = strlen(m_PendingGameSettings.m_LocalPlayerName) > 0 && m_NetworkPort > 0;
 
     UIAction action = UIAction::None;
     float buttonHeight = std::max(30.0f, panelSize.y * 0.1f);
@@ -1042,7 +1042,7 @@ UIAction UIManager::DrawPlayNetworkHostP2P(){
     // Start Game button - USE DISPLAY DATA ONLY
     ImGui::SameLine();
     ImGui::SetCursorPosX(contentWidth - startButtonWidth);
-    bool canStartGame = m_ConnectedClients.size() >= 2; // Use display data instead of NetworkManager
+    bool canStartGame = m_ConnectedClients.size() == 1; // Use display data instead of NetworkManager
     ImGui::BeginDisabled(!canStartGame);
     if (ImGui::Button("Start Game", {startButtonWidth, backButtonHeight})) {
         action = UIAction::StartNetworkGame;
@@ -1222,14 +1222,14 @@ UIAction UIManager::DrawPlayNetworkJoin(){
     ImGui::Text("Your Name:");
     ImGui::SameLine(labelWidth);
     ImGui::SetNextItemWidth(contentWidth - labelWidth);
-    ImGui::InputText("##PlayerName", m_LocalPlayerName, IM_ARRAYSIZE(m_LocalPlayerName));
+    ImGui::InputText("##PlayerName", m_PendingGameSettings.m_LocalPlayerName, IM_ARRAYSIZE(m_PendingGameSettings.m_LocalPlayerName));
     ImGui::Spacing();
     
     // Connect/Disconnect button
     UIAction action = UIAction::None;
     float buttonHeight = std::max(30.0f, panelSize.y * 0.1f);
     
-    bool canConnect = strlen(m_LocalPlayerName) > 0;
+    bool canConnect = strlen(m_PendingGameSettings.m_LocalPlayerName) > 0;
     if (!m_NetworkConnected) {
         
         ImGui::BeginDisabled(!canConnect);

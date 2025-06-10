@@ -63,7 +63,7 @@ public:
     std::string m_NetworkIP = "";
     int m_NetworkPort = 54321;
 
-    const GameSettings& GetPendingGameSettings() const { return m_PendingGameSettings; }
+    GameSettings* GetPendingGameSettings() { return &m_PendingGameSettings; }
     
 private:
     WindowManager *m_WindowManager;

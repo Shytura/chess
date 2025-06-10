@@ -167,6 +167,20 @@ bool NetworkManager::sendColors(bool isWhite){
     }
     return success;
 }
+bool NetworkManager::sendNames(const std::string& name, char color) {
+    bool success = true;
+    if(m_maxPeers == 1 && m_peers.size() == 1) {
+        success |= sendPeer(m_peers[0], "NAME:" + name);
+    }
+    else if (m_maxPeers == 2 && m_peers.size() == 2) {
+        if (color == 'w') {
+            success |= sendPeer(m_peers[1], "NAME:" + name);
+        } else if (color == 'b') {
+            success |= sendPeer(m_peers[0], "NAME:" + name);
+        }
+    }
+    return success;
+}
 
 bool NetworkManager::sendToSpecificClient(const std::string& clientIP, const std::string& message) {
     // Find the peer that matches this IP
@@ -244,6 +258,7 @@ void NetworkManager::update() {
                     message.pop_back();
                 }
 
+
                 if (message == "GAME_START") {
                     if (onGameStartReceived) onGameStartReceived();
                 } else if (message == "YOU_ARE_WHITE") {
@@ -252,6 +267,24 @@ void NetworkManager::update() {
                 } else if (message == "YOU_ARE_BLACK") {
                     if (onStatusUpdate) onStatusUpdate("You are playing as Black!", false);
                     if (onColorAssigned) onColorAssigned(false);
+                } else if (message.rfind("NAME:", 0) == 0) {
+                    std::string playerName = message.substr(5);
+                    
+                    if(onPlayerNameReceived){
+                        if(m_peers.size() == 2){
+                            if (event.peer == m_peers[0]) {
+                                onPlayerNameReceived(playerName, 'w');
+                            }
+                            else {
+                                onPlayerNameReceived(playerName, 'b');
+                            }
+
+
+                        } else {
+                            onPlayerNameReceived(playerName, 0);
+                        }
+                        
+                    }
                 } else {
                     // Normal move message
                     if (onMoveReceived) onMoveReceived(message);

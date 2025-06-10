@@ -20,6 +20,8 @@
 #include "UIManager.h"
 #include "ClockManager.h"
 
+#include "GameSettings.h"
+
 #include "Enums.h"
 
 
@@ -402,7 +404,7 @@ private:
     } m_WindowProperties;
 
     
-
+    GameSettings* settings;
     
 
     bool m_mate = false;
