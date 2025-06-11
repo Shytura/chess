@@ -78,6 +78,7 @@ public:
 
     ClockManager* GetClockManager() { return &m_ClockManager; }
 
+    void SetEnginePosition(int depth = 0);
 private:
     void BotMove();
 

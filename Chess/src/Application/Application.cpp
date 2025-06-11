@@ -123,6 +123,9 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
                 // Apply the move to the game state
                 if (start != INVALID_SQUARE && destination != INVALID_SQUARE) {
                     m_GameState->ApplyNetworkMove(start, destination, promotion);
+                    if(m_AppState == AppState::InGameDoubleNetwork){
+                        m_GameState->SetEnginePosition();
+                    }
                 } else {
                     std::cerr << "Invalid squares in move: " << moveStr << std::endl;
                 }
@@ -336,6 +339,7 @@ void Application::InitializeEngine() {
             m_Engine->SetUpdateCallback([this](const Engine::BestContinuation& c) { 
                 
                 m_UI->EngineUpdate(c);
+               
 
                 /*m_BestContinuation = c;
                 Board moveTranslator(m_GameState->GetBoard());
@@ -392,11 +396,17 @@ void Application::OnMouseButton(int button, int action, int mods) {
                 bool movePerformed = m_GameState->LeftMouseUp(m_BoardMousePosition, false);
                 if(movePerformed){
                     // Send move over network if in a network game
+                    
                     if (m_NetworkManager && m_NetworkManager->isConnected()) {
                         // Get the last move from the game state and send it
                         const Move& lastMove = m_GameState->GetLastMove();
                         std::string moveStr = lastMove.ToString();
                         m_NetworkManager->sendMove(moveStr);
+                    } else {
+                        if(m_AppState == AppState::InGame){
+                            m_GameState->SetEnginePosition(settings->engineDifficulty);
+                        }
+
                     }
                     
                     m_UI->OnSuccessfulMove();
@@ -549,6 +559,7 @@ void Application::HandleUIAction(UIAction action) {
                         if(colorsCommunicated){
                             m_GameState->Reset();
                             m_GameState->SetPlayAgainstEngine(false);
+                            m_GameState->SetEnginePosition();
                             m_AppState = AppState::InGameDoubleNetwork;
                             m_NetworkManager->sendGameStart();
                                
@@ -592,7 +603,9 @@ void Application::HandleUIAction(UIAction action) {
                     m_GameState->SetPlayerColor(settings->selectedColor == 0 ? Colour::White : Colour::Black); // Player chooses color
                     m_GameState->SetBotColour(settings->selectedColor == 0 ? Colour::Black : Colour::White); //NEED RANDOMIZE
                     m_GameState->SetBotDepth(settings->engineDifficulty);
+                    m_GameState->SetEnginePosition(settings->engineDifficulty);
                     m_GameState->SetGameStarted(true); // FIX: Enable game logic to run
+
                     m_AppState = AppState::InGame;
                     break;
                 }

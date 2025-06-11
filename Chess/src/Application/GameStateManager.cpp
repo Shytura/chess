@@ -26,7 +26,7 @@ GameStateManager::GameStateManager(Engine* engine) {
     m_ClockManager = ClockManager();
 
     m_Engine = engine;
-    if(m_Engine) m_Engine->SetPosition(m_BoardFEN,m_botDepth);
+    //if(m_Engine) m_Engine->SetPosition(m_BoardFEN,m_botDepth);
 }
 
 
@@ -101,7 +101,7 @@ bool GameStateManager::PerformMove(Square destination, PieceType promotion, Squa
             m_gameStarted = true; //make game startet if it its not 
 
             if (m_Engine) {
-                m_Engine->SetPosition(m_BoardFEN, m_botDepth);
+                //m_Engine->SetPosition(m_BoardFEN, m_botDepth);
             }
 
 
@@ -229,13 +229,18 @@ void GameStateManager::LeftMouseDown(glm::vec2 mousePosition, bool boardRotated)
     }
 }
 
+void GameStateManager::SetEnginePosition(int depth){
+    m_Engine->SetPosition(m_BoardFEN,depth);
+}
+
+
 void GameStateManager::Reset(){
     m_Board.Reset();  // Reset FEN string
     m_BoardFEN = Board::StartFen;
     m_KingCheck = 0; //reset
     if (m_Engine){
         m_Engine->Stop();
-        m_Engine->SetPosition(m_BoardFEN,0);
+        //m_Engine->SetPosition(m_BoardFEN,0);
     }
         
         
@@ -281,7 +286,7 @@ void GameStateManager::ApplyNetworkMove(Square start, Square destination, PieceT
     
     // Update the engine if available
     if (m_Engine) {
-        m_Engine->SetPosition(m_BoardFEN, m_botDepth);
+        //m_Engine->SetPosition(m_BoardFEN, m_botDepth);
     }
     
     // Clear any selections

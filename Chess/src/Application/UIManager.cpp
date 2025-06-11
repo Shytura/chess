@@ -371,27 +371,22 @@ UIAction UIManager::DrawPauseMenu(){
     UIAction action = UIAction::None;
     
     ImVec2 window_size = ImGui::GetWindowSize();
+    ImVec2 windowPos = ImGui::GetWindowPos();
     ImVec2 popup_size = ImVec2(window_size.x * 0.25f, window_size.y * 0.5f); // Set the size of the popup to 25% of the viewport width and 50% of the height
-    
-
+    std::cout << popup_size.x << ", " << popup_size.y << std::endl;
+    //std::cout << windowPos.x << ", " << windowPos.y << std::endl;
     // Open the popup if menu should be shown and popup isn't already open
+
+    ImVec2 center = ImVec2(windowPos.x + window_size.x * 0.5f, windowPos.y + window_size.y * 0.5f);
+    //std::cout << popup_size.x <<", " << popup_size.y << std::endl  
+
     if (m_ShowPauseMenu && !ImGui::IsPopupOpen("Game Menu")) {
         ImGui::OpenPopup("Pause Menu");
     }
     
- 
-    // Center the popup
-    ImVec2 center = ImGui::GetMainViewport()->GetCenter();
-    ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-     // Calculate the size of the popup
-    ImGui::SetNextWindowSize(popup_size); // Set the size to 50% of the viewport size
     
-
-        // Centered buttons - 1/4 der verfügbaren Breite mit mehr Abstand
-        
-        
-        float button_spacing_y = window_size.y * 0.03f;  // Mehr Abstand zwischen Buttons
-    
+    ImGui::SetNextWindowPos(center, ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowSize(popup_size, ImGuiCond_Always); // Set the size to 50% of the viewport size
 
     if (ImGui::BeginPopupModal("Pause Menu", &m_ShowPauseMenu,
         ImGuiWindowFlags_NoResize |
@@ -400,22 +395,24 @@ UIAction UIManager::DrawPauseMenu(){
         ImGuiWindowFlags_NoScrollbar
     )) {
         
+        
+        ImVec2 actualSize = ImGui::GetContentRegionAvail(); // Get available space for the popup content
 
-        SetCursorForCenteredElement(ImGui::CalcTextSize("Pause Menu").x, popup_size);
+        SetCursorForCenteredElement(ImGui::CalcTextSize("Pause Menu").x, actualSize);
         ImGui::Text("Pause Menu");
         ImGui::Spacing();
         ImGui::Separator();
         
-        ImVec2 availspace = ImGui::GetContentRegionAvail(); // Get available space for the popup content
+        ImVec2 availspace = ImGui::GetContentRegionAvail();
         
         float button_height = availspace.y / 5.0f; // Set button height to 20% of the available height
-        float button_width = popup_size.x * 0.8f;  // 25% der Fensterbreite
+        float button_width = actualSize.x * 0.8f;  // 25% der Fensterbreite
         float button_spacing_y = button_height*0.5f;
 
         ImGui::Spacing(); // Add some space before the buttons
         ImGui::Spacing(); // Add some space before the buttons
 
-        SetCursorForCenteredElement(button_width, popup_size);
+        SetCursorForCenteredElement(button_width, actualSize);
         if (ImGui::Button("Resume", ImVec2(button_width, button_height))){
             action = UIAction::Resume;
             m_ShowPauseMenu = false;
@@ -423,7 +420,7 @@ UIAction UIManager::DrawPauseMenu(){
         }
         ImGui::Dummy(ImVec2(1.0f, button_spacing_y));
         
-        SetCursorForCenteredElement(button_width, popup_size);
+        SetCursorForCenteredElement(button_width, actualSize);
         if (ImGui::Button("Return to Main Menu", ImVec2(button_width, button_height))){
             action = UIAction::Back;
             m_ShowPauseMenu = false;
@@ -431,7 +428,7 @@ UIAction UIManager::DrawPauseMenu(){
         }
         ImGui::Dummy(ImVec2(1.0f, button_spacing_y));
 
-        SetCursorForCenteredElement(button_width, popup_size);
+        SetCursorForCenteredElement(button_width, actualSize);
         if (ImGui::Button("Exit", ImVec2(button_width, button_height))){
             action = UIAction::Exit;
             m_ShowPauseMenu = false;

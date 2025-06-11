@@ -471,7 +471,21 @@ void Engine::SetPosition(const std::string& fen, int depth) {
     }
 
     Send("position fen " + fen + "\n");
-    Run(depth);
+    try {
+        Run(depth);
+    } catch (const EngineNotReady& e) {
+        std::cerr << "Engine not ready for position: " << e.what() << "\n";
+        // Optional: Warten bis Engine bereit ist
+        while (m_State.load() != State::Ready) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        // Nochmal versuchen
+        try {
+            Run(depth);
+        } catch (const EngineNotReady&) {
+            std::cerr << "Engine still not ready after waiting\n";
+        }
+    }
 }
 
 std::optional<Option*> Engine::FindOption(const std::string& name, Option::OptionType type) {
