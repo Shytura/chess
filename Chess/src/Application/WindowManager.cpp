@@ -57,10 +57,11 @@ WindowManager::WindowManager(uint32_t width, uint32_t height, const std::string&
     });
 
     glfwSetKeyCallback(m_Window, [](GLFWwindow* window, int key, int scancode, int action, int mods)
-    {
-        if (key == GLFW_KEY_ESCAPE) {
-            WindowManager* manager = static_cast<WindowManager*>(glfwGetWindowUserPointer(window));
-            manager->ShouldClose();
+    {   
+        WindowManager* manager = static_cast<WindowManager*>(glfwGetWindowUserPointer(window));
+        if(manager->m_KeyCallback) {
+            // Call the callback, passing the key, scancode, action, and mods
+            manager->m_KeyCallback(key, scancode, action, mods);
         }
     });
 
@@ -92,6 +93,10 @@ WindowManager::~WindowManager() {
 
 void WindowManager::SetMouseButtonCallback(WindowManager::MouseButtonCallback callback) {
     m_MouseButtonCallback = callback;
+}
+
+void WindowManager::SetKeyCallback(WindowManager::KeyCallback callback) {
+    m_KeyCallback = callback;
 }
 
 bool WindowManager::ShouldClose() const {

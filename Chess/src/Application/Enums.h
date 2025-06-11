@@ -94,5 +94,7 @@ enum class UIAction
     PlayNetworkHostAnalysis,
     PlayNetworkJoin,
     PlayLocal,
-    PlayNetwork
+    PlayNetwork,
+    Exit,
+    Resume
 };

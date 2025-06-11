@@ -27,7 +27,9 @@ public:
     //void SetResizeCallback(std::function<void(int, int)> callback);
     
     using MouseButtonCallback = std::function<void(int button, int action)>;
+    using KeyCallback = std::function<void(int key, int scancode, int action, int mods)>;
     void SetMouseButtonCallback(MouseButtonCallback callback);
+    void SetKeyCallback(KeyCallback callback);
 
     struct WindowProps {
         uint32_t Width, Height;
@@ -42,4 +44,6 @@ private:
     GLFWwindow* m_Window = nullptr;
     WindowProps m_Properties;
     MouseButtonCallback m_MouseButtonCallback;
+    KeyCallback m_KeyCallback;
+
 };

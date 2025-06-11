@@ -40,7 +40,15 @@ public:
 
     
 
-    
+    void ResetNetworkState() {
+        m_ServerStartedP2P = false;
+        m_ServerStartedAnalysis = false;
+        m_NetworkStatusMessage.clear();
+        m_NetworkStatusIsError = false;
+        m_NetworkConnected = false;
+        m_ConnectedClients.clear();
+        
+    }
 
     
 
@@ -52,6 +60,7 @@ public:
     }
     void SetConnectedClients(const std::vector<std::string>& clients){
         m_ConnectedClients = clients;
+        m_NetworkConnected = !clients.empty(); // If there are clients, we are connected
     }
 
     void SetClockTimes(int whiteTime, int blackTime) {
@@ -65,6 +74,9 @@ public:
 
     GameSettings* GetPendingGameSettings() { return &m_PendingGameSettings; }
     
+    void TogglePauseMenu() {
+        m_ShowPauseMenu = !m_ShowPauseMenu;
+    }
 private:
     WindowManager *m_WindowManager;
     GameStateManager *m_GameStateManager;
@@ -93,6 +105,11 @@ private:
     ImFont* m_FontLarge;   // 24px
     ImFont* m_FontXLarge;  // 32px
     
+    bool m_ServerStartedP2P = false;
+    bool m_ServerStartedAnalysis = false;
+    char m_NetworkPortBuffer[16] = "54321";
+    char m_NetworkPortBufferAnalysis[16] = "12345";
+
     GameSettings m_PendingGameSettings;
    
 
@@ -113,7 +130,10 @@ private:
     //std::string m_ServerStatusMessage = "";
     //bool m_ServerStatusIsError = false;
 
+    bool m_ShowPauseMenu = false; // Flag to show/hide the pause menu
     
+
+    UIAction DrawPauseMenu();
     //main menu 
     UIAction DrawMainMenu();      // Draws the main menu screen, returns action
 

@@ -53,6 +53,10 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
         OnMouseButton(button, action, 0);
     });
 
+    m_WindowManager->SetKeyCallback([this](int key, int scancode, int action, int mods) {
+        OnKeyPressed(key, scancode, action, mods);
+    });
+
     InitializeEngine();
 
     m_ChessViewportSize = glm::vec2(width, height);  
@@ -140,8 +144,10 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
                     if (m_NetworkManager->isServer()) {
                         std::vector<std::string> clients = m_NetworkManager->getConnectedClientIPs();
                         m_UI->SetConnectedClients(clients);
+                    }else {
+                        m_UI->SetNetworkStatus(true, "Connected successfully", false);
                     }
-                    m_UI->SetNetworkStatus(true, "Connected successfully", false);
+                    
                 }
             };
             m_NetworkManager->onPlayerNameReceived = [this](std::string receivedPlayerName, char color) {
@@ -170,9 +176,30 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
             m_NetworkManager->onDisconnected = [this]() {
                 std::cout << "Network disconnected!" << std::endl;
                 // Update UI connection state
-                if (m_UI) {
-                    m_UI->SetNetworkStatus(false, "Disconnected", false);
-                    m_UI->SetConnectedClients({}); // Clear clients list
+         
+                m_GameState->Reset();
+                settings->m_LocalOpponentName[0] = '\0'; // Clear opponent name
+ 
+                if (m_AppState == AppState::InGame){
+                    if (m_NetworkManager && m_NetworkManager->isServer()) {
+                        m_AppState = AppState::PlayNetworkHostP2P; // Go back to host screen
+                    } else {
+                        m_AppState = AppState::PlayNetworkJoin;
+                    }
+                    if (m_UI) {
+                        m_UI->ResetNetworkState(); // Reset network state in UI
+                    }
+                } else if (m_AppState == AppState::InGameDoubleNetwork){
+                    m_AppState = AppState::PlayNetworkHostAnalysis; // Go back to host analysis screen
+                    if( m_UI) {
+                        m_UI->ResetNetworkState(); // Reset network state in UI
+                    }
+                } else if (m_AppState == AppState::JoinScreen){
+                    if( m_UI) {
+                        m_UI->SetNetworkStatus(false, "Disconnected", true);
+                        m_UI->SetConnectedClients({}); // Clear connected clients
+                        m_UI->ResetNetworkState(); // Reset network state in UI
+                    }
                 }
             };
             
@@ -231,6 +258,7 @@ void Application::Run() {
         // Update network manager every frame
         if (m_NetworkManager) {
             m_NetworkManager->update();
+
             if (m_UI && m_NetworkManager->isServer()) {
                 std::vector<std::string> clients = m_NetworkManager->getConnectedClientIPs();
                 m_UI->SetConnectedClients(clients);
@@ -383,6 +411,27 @@ void Application::OnMouseButton(int button, int action, int mods) {
     }
     
    
+}
+
+void Application::OnKeyPressed(int key, int scancode, int action, int mods) {
+    if (action == GLFW_RELEASE) {
+        switch (key) {
+            case GLFW_KEY_ESCAPE:
+                if (m_AppState == AppState::InGame || 
+                    m_AppState == AppState::InGameDouble || 
+                    m_AppState == AppState::InGameDoubleNetwork) {
+                    
+                    // Toggle in-game menu instead of exiting
+                    m_UI->TogglePauseMenu();
+                    if (m_AppState == AppState::InGameDouble){
+                        m_Clock->Stop();
+                    }
+                } 
+                break;
+            default:
+                break;
+        }
+    }
 }
 
 void Application::HandleUIAction(UIAction action) {
@@ -579,10 +628,30 @@ void Application::HandleUIAction(UIAction action) {
             break;
         case AppState::InGame:
             switch(action) {
-                case UIAction::Back: m_AppState = AppState::MainMenu; m_GameState->Reset(); break;
+                case UIAction::Back:
+                    
+                    m_GameState->Reset();
+                    settings->m_LocalPlayerName[0] = '\0'; // Clear player name
+                    settings->m_LocalOpponentName[0] = '\0'; // Clear opponent name
+                    if(m_NetworkManager && m_NetworkManager->isConnected()) {
+                        if (m_NetworkManager->isServer()) {
+                            m_AppState = AppState::PlayNetworkHostP2P; // Return to host menu
+                        }else {
+                            m_AppState = AppState::PlayNetworkJoin; // Return to network menu
+                        }
+                        m_NetworkManager->disconnect();
+                        m_UI->ResetNetworkState(); // Reset network state in UI
+                       
+                    } else {
+                        m_AppState = AppState::PlayLocalEngine; // Return to main menu
+                    }
+                    break;
                 case UIAction::UndoMove: m_GameState->StepBackwards(); break;
                 case UIAction::RedoMove: m_GameState->StepForwards(); break;
                 case UIAction::NewGame: m_GameState->Reset(); break;
+                case UIAction::Exit:
+                    m_AppState = AppState::Exiting; // Return to main menu
+                    break;
                 default: break;
             }
              // If GameState::IsGameOver() becomes true during GameState::Update(),
@@ -592,8 +661,17 @@ void Application::HandleUIAction(UIAction action) {
 
         case AppState::InGameDouble:
             switch(action) {
-                case UIAction::Back: m_AppState = AppState::MainMenu; m_GameState->Reset(); break;
-                
+                case UIAction::Back:
+                    m_AppState = AppState::PlayLocalHuman;
+                    m_GameState->Reset();
+                    settings->m_LocalPlayerName[0] = '\0'; // Clear player name
+                    settings->m_LocalOpponentName[0] = '\0'; // Clear opponent name
+                    break;
+                case UIAction::Resume:
+                    m_Clock->Start();
+                case UIAction::Exit:
+                    m_AppState = AppState::Exiting; // Return to main menu
+                    break;
                 default: break;
             }
             // If GameState::IsGameOver() becomes true during GameState::Update(),
@@ -611,6 +689,27 @@ void Application::HandleUIAction(UIAction action) {
                     // Keep showing dialog until CloseGameOverDialog is received
                     break;
             }
+            break;
+        case AppState::InGameDoubleNetwork:
+            switch(action) {
+                case UIAction::Back:
+    
+                    m_GameState->Reset();
+                    settings->m_LocalPlayerName[0] = '\0'; // Clear player name
+                    settings->m_LocalOpponentName[0] = '\0'; // Clear opponent name
+                    if (m_NetworkManager && m_NetworkManager->isConnected()) {
+                        m_NetworkManager->disconnect();
+                    } 
+                    m_AppState = AppState::PlayNetworkHostAnalysis; // Return to network menu
+                    break;
+                case UIAction::Exit:
+                    m_AppState = AppState::Exiting; // Return to main menu
+                    break;
+                default: break;
+            }
+            // If GameState::IsGameOver() becomes true during GameState::Update(),
+            // the AppState could be changed here or just before rendering.
+            // We added the check after LeftMouseUp, could add it after GSM->Update() too.
             break;
         case AppState::Initializing: break;
         case AppState::Exiting: break;

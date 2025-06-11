@@ -238,10 +238,12 @@ void NetworkManager::update() {
                         char clientIP[40];
                         enet_address_get_host_ip(&event.peer->address, clientIP, sizeof(clientIP));
                         m_connectedClientIPs.push_back(std::string(clientIP));
-                        if (onStatusUpdate) onStatusUpdate("Client connected: " + std::string(clientIP), false);
+                        //if (onStatusUpdate) onStatusUpdate("Client connected: " + std::string(clientIP), false);
+                        enet_peer_timeout(event.peer, 1000, 500, 2000); // Set timeouts for the peer
+                        enet_peer_ping_interval(event.peer, 250); // Set ping interval for the peer
                     } else {
                         enet_peer_disconnect(event.peer, 0);
-                        if (onStatusUpdate) onStatusUpdate("Server is full, client rejected", true);
+                        //if (onStatusUpdate) onStatusUpdate("Server is full, client rejected", true);
                         break;
                     }
                    
@@ -310,9 +312,9 @@ void NetworkManager::update() {
                     if(index < m_connectedClientIPs.size()) {
                         std::string disconnectedIP = m_connectedClientIPs[index];
                         m_connectedClientIPs.erase(m_connectedClientIPs.begin() + index);
-                        if (onStatusUpdate) onStatusUpdate("Client disconnected: " + disconnectedIP, false);
+                        //if (onStatusUpdate) onStatusUpdate("Client disconnected: " + disconnectedIP, false);
                     } else {
-                        if (onStatusUpdate) onStatusUpdate("Peer disconnected", false);
+                        //if (onStatusUpdate) onStatusUpdate("Peer disconnected", false);
                     }
                     
                     m_isConnected = !m_peers.empty();
@@ -328,6 +330,7 @@ void NetworkManager::update() {
             }
         }
     }
+
 }
 
 void NetworkManager::disconnect() {

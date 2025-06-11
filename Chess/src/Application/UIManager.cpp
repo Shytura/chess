@@ -329,8 +329,24 @@ UIAction UIManager::Draw(AppState currentAppState) {
             default: ImGui::Text("Unknown App State!"); break;
         }
 
+        if(m_ShowPauseMenu && 
+            currentAppState == AppState::InGame ||
+            currentAppState == AppState::InGameDouble ||
+            currentAppState == AppState::InGameDoubleNetwork
+        ){
+            UIAction pauseAction = DrawPauseMenu();
+            if (pauseAction != UIAction::None) {
+                requestedAction = pauseAction; // If the pause menu returns an action, we propagate it
+            }
+        
+        
+        }
+
         ImGui::End(); // End the main application window
     }
+    
+    
+    
     ImGui::PopFont();
 
     EndFrame();
@@ -349,6 +365,86 @@ UIAction UIManager::Draw(AppState currentAppState) {
 void UIManager::SetCursorForCenteredElement(float element_width, const ImVec2& window_size) {
     float pos_x = (window_size.x - element_width) * 0.5f;
     ImGui::SetCursorPosX(pos_x);
+}
+
+UIAction UIManager::DrawPauseMenu(){
+    UIAction action = UIAction::None;
+    
+    ImVec2 window_size = ImGui::GetWindowSize();
+    ImVec2 popup_size = ImVec2(window_size.x * 0.25f, window_size.y * 0.5f); // Set the size of the popup to 25% of the viewport width and 50% of the height
+    
+
+    // Open the popup if menu should be shown and popup isn't already open
+    if (m_ShowPauseMenu && !ImGui::IsPopupOpen("Game Menu")) {
+        ImGui::OpenPopup("Pause Menu");
+    }
+    
+ 
+    // Center the popup
+    ImVec2 center = ImGui::GetMainViewport()->GetCenter();
+    ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+     // Calculate the size of the popup
+    ImGui::SetNextWindowSize(popup_size); // Set the size to 50% of the viewport size
+    
+
+        // Centered buttons - 1/4 der verfügbaren Breite mit mehr Abstand
+        
+        
+        float button_spacing_y = window_size.y * 0.03f;  // Mehr Abstand zwischen Buttons
+    
+
+    if (ImGui::BeginPopupModal("Pause Menu", &m_ShowPauseMenu,
+        ImGuiWindowFlags_NoResize |
+        ImGuiWindowFlags_NoMove |
+        ImGuiWindowFlags_NoTitleBar |
+        ImGuiWindowFlags_NoScrollbar
+    )) {
+        
+
+        SetCursorForCenteredElement(ImGui::CalcTextSize("Pause Menu").x, popup_size);
+        ImGui::Text("Pause Menu");
+        ImGui::Spacing();
+        ImGui::Separator();
+        
+        ImVec2 availspace = ImGui::GetContentRegionAvail(); // Get available space for the popup content
+        
+        float button_height = availspace.y / 5.0f; // Set button height to 20% of the available height
+        float button_width = popup_size.x * 0.8f;  // 25% der Fensterbreite
+        float button_spacing_y = button_height*0.5f;
+
+        ImGui::Spacing(); // Add some space before the buttons
+        ImGui::Spacing(); // Add some space before the buttons
+
+        SetCursorForCenteredElement(button_width, popup_size);
+        if (ImGui::Button("Resume", ImVec2(button_width, button_height))){
+            action = UIAction::Resume;
+            m_ShowPauseMenu = false;
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::Dummy(ImVec2(1.0f, button_spacing_y));
+        
+        SetCursorForCenteredElement(button_width, popup_size);
+        if (ImGui::Button("Return to Main Menu", ImVec2(button_width, button_height))){
+            action = UIAction::Back;
+            m_ShowPauseMenu = false;
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::Dummy(ImVec2(1.0f, button_spacing_y));
+
+        SetCursorForCenteredElement(button_width, popup_size);
+        if (ImGui::Button("Exit", ImVec2(button_width, button_height))){
+            action = UIAction::Exit;
+            m_ShowPauseMenu = false;
+            ImGui::CloseCurrentPopup();
+        }
+        
+    
+        
+        
+        ImGui::EndPopup();
+    }
+    
+    return action;
 }
 
 
@@ -928,10 +1024,9 @@ UIAction UIManager::DrawPlayLocalEngine(){
 
 
 UIAction UIManager::DrawPlayNetworkHostP2P(){
-    static char port[16] = "54321";
-    static bool serverStarted = false;
     
-    m_NetworkPort = std::atoi(port);
+    
+    m_NetworkPort = std::atoi(m_NetworkPortBuffer);
 
     // Responsive panel sizing (gleich wie HostAnalysis)
     ImVec2 window_size = ImGui::GetWindowSize();
@@ -963,7 +1058,7 @@ UIAction UIManager::DrawPlayNetworkHostP2P(){
     ImGui::Text("Port:");
     ImGui::SameLine(labelWidth);
     ImGui::SetNextItemWidth(contentWidth - labelWidth);
-    ImGui::InputText("##Port", port, 16, ImGuiInputTextFlags_CharsDecimal);
+    ImGui::InputText("##Port", m_NetworkPortBuffer, 16, ImGuiInputTextFlags_CharsDecimal);
     ImGui::Spacing();
 
     ImGui::Text("Your Name:");
@@ -977,23 +1072,23 @@ UIAction UIManager::DrawPlayNetworkHostP2P(){
     UIAction action = UIAction::None;
     float buttonHeight = std::max(30.0f, panelSize.y * 0.1f);
     
-    if (!serverStarted) {
+    if (!m_ServerStartedP2P) {
         ImGui::BeginDisabled(!canStartServer); // Disable if no name or port is set
         if (ImGui::Button("Start Server", {contentWidth, buttonHeight})) {
             action = UIAction::StartServerP2P;
-            serverStarted = true;
+            m_ServerStartedP2P = true;
         }
         ImGui::EndDisabled(); // End disabled state
     } else {
         if (ImGui::Button("Stop Server", {contentWidth, buttonHeight})) {
             action = UIAction::StopServer;
-            serverStarted = false;
+            m_ServerStartedP2P = false;
         }
     }
     ImGui::Spacing();
     
     // Status section - USE DISPLAY DATA ONLY
-    if (!serverStarted) {
+    if (!m_ServerStartedP2P) {
         ImGui::TextColored(ImVec4(0.7f, 0.7f, 0.7f, 1), "Server stopped");
     } else {
         // Server status
@@ -1008,14 +1103,14 @@ UIAction UIManager::DrawPlayNetworkHostP2P(){
         // Client connection status - USE DISPLAY DATA ONLY
         ImGui::Text("Client: ");
         ImGui::SameLine();
-        if (m_NetworkConnected) {
+        if (m_ServerStartedP2P) {
             if (!m_ConnectedClients.empty()) {
                 ImGui::TextColored(ImVec4(0.4f, 1, 0.4f, 1), "%s connected", m_ConnectedClients[0].c_str());
             } else {
-                ImGui::TextColored(ImVec4(0.4f, 1, 0.4f, 1), "connected");
+                ImGui::TextColored(ImVec4(0.7f, 0.7f, 0.7f, 1), "[waiting...]");
             }
         } else {
-            ImGui::TextColored(ImVec4(0.7f, 0.7f, 0.7f, 1), "[waiting...]");
+            ImGui::TextColored(ImVec4(0.7f, 0.7f, 0.7f, 1), "Not connected");
         }
     }
     
@@ -1033,8 +1128,8 @@ UIAction UIManager::DrawPlayNetworkHostP2P(){
 
     ImGui::SetCursorPos({0, backButtonY});
     if (ImGui::Button("Back", {backButtonWidth, backButtonHeight})) {
-        if (serverStarted) {
-            serverStarted = false;
+        if (m_ServerStartedP2P) {
+            m_ServerStartedP2P = false;
         }
         action = UIAction::Back;
     }
@@ -1056,10 +1151,9 @@ UIAction UIManager::DrawPlayNetworkHostP2P(){
 }
 
 UIAction UIManager::DrawPlayNetworkHostAnalysis(){
-    static char port[16] = "12345";
-    static bool serverStarted = false;
+
     
-    m_NetworkPort = std::atoi(port);
+    m_NetworkPort = std::atoi(m_NetworkPortBufferAnalysis);
 
     // Responsive panel sizing
     ImVec2 window_size = ImGui::GetWindowSize();
@@ -1089,28 +1183,28 @@ UIAction UIManager::DrawPlayNetworkHostAnalysis(){
     ImGui::Text("Port:");
     ImGui::SameLine();
     ImGui::SetNextItemWidth(contentWidth);
-    ImGui::InputText("##Port", port, 16, ImGuiInputTextFlags_CharsDecimal);
+    ImGui::InputText("##Port", m_NetworkPortBufferAnalysis, 16, ImGuiInputTextFlags_CharsDecimal);
     ImGui::Spacing();
     
     // Server control button
     UIAction action = UIAction::None;
     float buttonHeight = std::max(30.0f, panelSize.y * 0.1f);
     
-    if (!serverStarted) {
+    if (!m_ServerStartedAnalysis) {
         if (ImGui::Button("Start Server", {contentWidth, buttonHeight})) {
             action = UIAction::StartServerAnalysis;
-            serverStarted = true;
+            m_ServerStartedAnalysis = true;
         }
     } else {
         if (ImGui::Button("Stop Server", {contentWidth, buttonHeight})) {
             action = UIAction::StopServer;
-            serverStarted = false;
+            m_ServerStartedAnalysis = false;
         }
     }
     ImGui::Spacing();
     
     // Status section - USE DISPLAY DATA ONLY
-    if (!serverStarted) {
+    if (!m_ServerStartedAnalysis) {
         ImGui::TextColored(ImVec4(0.7f, 0.7f, 0.7f, 1), "Server stopped");
     } else {
         // Server status
@@ -1148,8 +1242,8 @@ UIAction UIManager::DrawPlayNetworkHostAnalysis(){
 
     ImGui::SetCursorPos({0, backButtonY});
     if (ImGui::Button("Back", {backButtonWidth, backButtonHeight})) {
-        if (serverStarted) {
-            serverStarted = false;
+        if (m_ServerStartedAnalysis) {
+            m_ServerStartedAnalysis = false;
         }
         action = UIAction::Back;
     }
