@@ -9,6 +9,7 @@ public:
     void Stop();
     void Reset();
     void SwitchPlayer();
+    void SwitchPlayerWithoutTime(); // For engine timing without clock
     
     void Update();
     

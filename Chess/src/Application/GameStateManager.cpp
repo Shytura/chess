@@ -36,7 +36,10 @@ void GameStateManager::Update() {
     if(!m_gameStarted) return;
     
     if(!IsGameOver()){
-        m_ClockManager.Update();
+        // Nur bei Nicht-Engine-Spielen die Uhr aktualisieren
+        if (!m_playAgainstEngine) {
+            m_ClockManager.Update();
+        }
 
         if (!m_mate && !m_staleMate ) { //game not over
             if(m_playAgainstEngine && m_botColour == m_Board.GetPlayerTurn()){ //bot turn
@@ -100,13 +103,15 @@ bool GameStateManager::PerformMove(Square destination, PieceType promotion, Squa
             
             m_gameStarted = true; //make game startet if it its not 
 
-            if (m_Engine) {
-                //m_Engine->SetPosition(m_BoardFEN, m_botDepth);
+  
+
+            // Bei Engine-Spielen nur Timing-Referenz, keine echte Uhr
+            if (m_playAgainstEngine) {
+                m_ClockManager.SwitchPlayerWithoutTime();
+            } else {
+                m_ClockManager.Start(); //(start clock if not started; restrutre !!!)
+                m_ClockManager.SwitchPlayer();
             }
-
-
-            m_ClockManager.Start(); //(start clock if not started; restrutre !!!)
-            m_ClockManager.SwitchPlayer();
 
             return true;
         }

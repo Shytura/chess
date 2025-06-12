@@ -34,6 +34,12 @@ void ClockManager::SwitchPlayer() {
     }
 }
 
+void ClockManager::SwitchPlayerWithoutTime() {
+    // Only update timing reference, don't run the clock
+    m_lastSwitch = std::chrono::steady_clock::now();
+    m_isWhiteTurn = !m_isWhiteTurn;
+}
+
 void ClockManager::Update() {
     if (!m_isRunning) return;
     

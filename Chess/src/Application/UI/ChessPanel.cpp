@@ -98,13 +98,9 @@ ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
 
             if(strlen(m_PendingGameSettings.m_LocalOpponentName) == 0){
                 topPlayerName =  "Stockfish Level " + std::to_string(m_PendingGameSettings.engineDifficulty);
-                topTimeText = "XX:XX";
+                topTimeText = "";
                 bottomPlayerName = m_PendingGameSettings.m_LocalPlayerName;
-                bottomTimeText = "00:00";
-
-                /*
-                topTimeText=formatTime(m_ClockBlackTime);
-                bottomTimeText=formatTime(m_ClockWhiteTime);*/
+                bottomTimeText = "";
 
             }else {
                 topPlayerName = m_PendingGameSettings.m_LocalOpponentName;
