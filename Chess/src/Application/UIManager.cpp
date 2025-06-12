@@ -1023,7 +1023,7 @@ UIAction UIManager::DrawPlayLocalEngine(){
 UIAction UIManager::DrawPlayNetworkHostP2P(){
     
     
-    m_NetworkPort = std::atoi(m_NetworkPortBuffer);
+    //m_NetworkPort = std::atoi(m_NetworkPortBuffer);
 
     // Responsive panel sizing (gleich wie HostAnalysis)
     ImVec2 window_size = ImGui::GetWindowSize();
@@ -1055,7 +1055,7 @@ UIAction UIManager::DrawPlayNetworkHostP2P(){
     ImGui::Text("Port:");
     ImGui::SameLine(labelWidth);
     ImGui::SetNextItemWidth(contentWidth - labelWidth);
-    ImGui::InputText("##Port", m_NetworkPortBuffer, 16, ImGuiInputTextFlags_CharsDecimal);
+    ImGui::InputText("##Port", m_PendingGameSettings.networkPort, 6, ImGuiInputTextFlags_CharsDecimal);
     ImGui::Spacing();
 
     ImGui::Text("Your Name:");
@@ -1064,7 +1064,7 @@ UIAction UIManager::DrawPlayNetworkHostP2P(){
     ImGui::InputText("##PlayerName", m_PendingGameSettings.m_LocalPlayerName, IM_ARRAYSIZE(m_PendingGameSettings.m_LocalPlayerName));
     ImGui::Spacing();
     // Server control button
-    bool canStartServer = strlen(m_PendingGameSettings.m_LocalPlayerName) > 0 && m_NetworkPort > 0;
+    bool canStartServer = strlen(m_PendingGameSettings.m_LocalPlayerName) > 0 && atoi(m_PendingGameSettings.networkPort) > 0;
 
     UIAction action = UIAction::None;
     float buttonHeight = std::max(30.0f, panelSize.y * 0.1f);
@@ -1147,10 +1147,11 @@ UIAction UIManager::DrawPlayNetworkHostP2P(){
     return action;
 }
 
+
 UIAction UIManager::DrawPlayNetworkHostAnalysis(){
 
     
-    m_NetworkPort = std::atoi(m_NetworkPortBufferAnalysis);
+    //m_NetworkPort = std::atoi(m_NetworkPortBufferAnalysis);
 
     // Responsive panel sizing
     ImVec2 window_size = ImGui::GetWindowSize();
@@ -1180,7 +1181,7 @@ UIAction UIManager::DrawPlayNetworkHostAnalysis(){
     ImGui::Text("Port:");
     ImGui::SameLine();
     ImGui::SetNextItemWidth(contentWidth);
-    ImGui::InputText("##Port", m_NetworkPortBufferAnalysis, 16, ImGuiInputTextFlags_CharsDecimal);
+    ImGui::InputText("##Port", m_PendingGameSettings.networkPort, 6, ImGuiInputTextFlags_CharsDecimal);
     ImGui::Spacing();
     
     // Server control button
@@ -1264,12 +1265,12 @@ UIAction UIManager::DrawPlayNetworkHostAnalysis(){
 
 
 UIAction UIManager::DrawPlayNetworkJoin(){
-    static char ipAddress[64] = "127.0.0.1";
-    static char port[16] = "54321";
+    //static char ipAddress[64] = "127.0.0.1";
+    //static char port[16] = "54321";
 
     // Store values for Application access
-    m_NetworkIP = std::string(ipAddress);
-    m_NetworkPort = std::atoi(port);
+    //m_NetworkIP = std::string(ipAddress);
+    //m_NetworkPort = std::atoi(port);
 
     // Responsive panel sizing (gleich wie andere Panels)
     ImVec2 window_size = ImGui::GetWindowSize();
@@ -1301,13 +1302,13 @@ UIAction UIManager::DrawPlayNetworkJoin(){
     ImGui::Text("Host:");
     ImGui::SameLine(labelWidth);
     ImGui::SetNextItemWidth(contentWidth - labelWidth);
-    ImGui::InputText("##IPAddress", ipAddress, IM_ARRAYSIZE(ipAddress));
+    ImGui::InputText("##IPAddress", m_PendingGameSettings.nettworkAddress, 16);
     ImGui::Spacing();
 
     ImGui::Text("Port:");
     ImGui::SameLine(labelWidth);
     ImGui::SetNextItemWidth(contentWidth - labelWidth);
-    ImGui::InputText("##Port", port, IM_ARRAYSIZE(port), ImGuiInputTextFlags_CharsDecimal);
+    ImGui::InputText("##Port", m_PendingGameSettings.networkPort, 6, ImGuiInputTextFlags_CharsDecimal);
     ImGui::Spacing();
 
     ImGui::Text("Your Name:");
@@ -1322,12 +1323,20 @@ UIAction UIManager::DrawPlayNetworkJoin(){
     
     bool canConnect = strlen(m_PendingGameSettings.m_LocalPlayerName) > 0;
     if (!m_NetworkConnected) {
-        
-        ImGui::BeginDisabled(!canConnect);
-        if (ImGui::Button("Connect", {contentWidth, buttonHeight})) {
-            action = UIAction::ConnectToServer;
+        if(!m_NetworkStatusMessage.empty() && !m_NetworkStatusIsError && 
+            m_NetworkStatusMessage.find("Connecting") != std::string::npos
+        ){
+            if (ImGui::Button("Stop", {contentWidth, buttonHeight})) {
+                action = UIAction::DisconnectFromServer;
+            }
+        }else {
+            ImGui::BeginDisabled(!canConnect);
+            if (ImGui::Button("Connect", {contentWidth, buttonHeight})) {
+                action = UIAction::ConnectToServer;
+            }
+            ImGui::EndDisabled();
         }
-        ImGui::EndDisabled();
+        
     } else {
         if (ImGui::Button("Disconnect", {contentWidth, buttonHeight})) {
             action = UIAction::DisconnectFromServer;
@@ -1348,7 +1357,7 @@ UIAction UIManager::DrawPlayNetworkJoin(){
             ImGui::TextColored(ImVec4(0.7f, 0.7f, 0.7f, 1), "Not connected");
         }
     } else {
-        ImGui::TextColored(ImVec4(0.4f, 1, 0.4f, 1), "Connected to %s", ipAddress);
+        ImGui::TextColored(ImVec4(0.4f, 1, 0.4f, 1), "Connected to %s", m_PendingGameSettings.nettworkAddress);
     }
     
     // Error messages

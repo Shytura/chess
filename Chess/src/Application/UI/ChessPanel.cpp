@@ -101,6 +101,11 @@ ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
                 topTimeText = "XX:XX";
                 bottomPlayerName = m_PendingGameSettings.m_LocalPlayerName;
                 bottomTimeText = "00:00";
+
+                /*
+                topTimeText=formatTime(m_ClockBlackTime);
+                bottomTimeText=formatTime(m_ClockWhiteTime);*/
+
             }else {
                 topPlayerName = m_PendingGameSettings.m_LocalOpponentName;
                 topTimeText = rotate ? formatTime(m_ClockWhiteTime) : formatTime(m_ClockBlackTime);

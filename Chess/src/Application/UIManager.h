@@ -48,6 +48,15 @@ public:
         m_NetworkConnected = false;
         m_ConnectedClients.clear();
         
+        
+    }
+
+    void ResetPlayerSettings(){
+        strncpy(m_PendingGameSettings.nettworkAddress, "127.0.0.1\0", sizeof(m_PendingGameSettings.nettworkAddress));
+        strncpy(m_PendingGameSettings.networkPort, "12345\0", sizeof(m_PendingGameSettings.networkPort));
+        strncpy(m_PendingGameSettings.m_LocalPlayerName, "\0", sizeof(m_PendingGameSettings.m_LocalPlayerName));
+        strncpy(m_PendingGameSettings.m_LocalOpponentName, "\0", sizeof(m_PendingGameSettings.m_LocalOpponentName));
+
     }
 
     

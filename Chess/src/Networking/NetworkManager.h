@@ -57,6 +57,7 @@ private:
     std::vector<ENetPeer*> m_peers; // For server with multiple clients
     bool m_isServer;
     bool m_isConnected;
+    bool m_disconnecting = false;
     std::vector<std::string> m_connectedClientIPs; // For server with multiple clients
     int m_maxPeers;
 

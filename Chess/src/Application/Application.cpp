@@ -192,12 +192,14 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
                     if (m_UI) {
                         m_UI->ResetNetworkState(); // Reset network state in UI
                     }
+                    m_NetworkManager->disconnect();
                 } else if (m_AppState == AppState::InGameDoubleNetwork){
                     m_AppState = AppState::PlayNetworkHostAnalysis; // Go back to host analysis screen
                     if( m_UI) {
                         m_UI->ResetNetworkState(); // Reset network state in UI
                     }
-                } else if (m_AppState == AppState::JoinScreen){
+                    m_NetworkManager->disconnect();
+                } else if (m_AppState == AppState::PlayNetworkJoin){
                     if( m_UI) {
                         m_UI->SetNetworkStatus(false, "Disconnected", true);
                         m_UI->SetConnectedClients({}); // Clear connected clients
@@ -501,12 +503,13 @@ void Application::HandleUIAction(UIAction action) {
                 case UIAction::Back: 
                     if (m_NetworkManager && m_NetworkManager->isServer()) {
                         m_NetworkManager->disconnect();
-                    }
+                    }   
+                    if(m_UI) m_UI->ResetPlayerSettings();
                     m_AppState = AppState::PlayNetwork; 
                     break;
                 case UIAction::StartServerP2P:
                     if (m_NetworkManager) {
-                        int port = m_UI->m_NetworkPort; // Get port from UI
+                        int port = atoi(settings->networkPort); // Get port from UI
                         
                         m_NetworkManager->startServer(port, 1);
                     }
@@ -538,12 +541,13 @@ void Application::HandleUIAction(UIAction action) {
                     if (m_NetworkManager && m_NetworkManager->isServer()) {
                         m_NetworkManager->disconnect();
                     }
+                    if(m_UI) m_UI->ResetPlayerSettings();
                     m_AppState = AppState::PlayNetwork; 
                     break;
                 default: break;
                 case UIAction::StartServerAnalysis:
                     if (m_NetworkManager) {
-                        int port = m_UI->m_NetworkPort; // Get port from UI
+                        int port = atoi(settings->networkPort); // Get port from UI
                         m_NetworkManager->startServer(port, 2);
                     }
                     break;
@@ -574,12 +578,15 @@ void Application::HandleUIAction(UIAction action) {
                     if (m_NetworkManager && m_NetworkManager->isConnected()) {
                         m_NetworkManager->disconnect();
                     }
+                    if(m_UI) m_UI->ResetPlayerSettings();
+                    
+
                     m_AppState = AppState::PlayNetwork; 
                     break;
                 case UIAction::ConnectToServer:
                     if (m_NetworkManager) {
-                        std::string ip = m_UI->m_NetworkIP;     // Get IP from UI
-                        int port = m_UI->m_NetworkPort;         // Get port from UI
+                        std::string ip = std::string(settings->nettworkAddress);     // Get IP from UI
+                        int port = atoi(settings->networkPort);         // Get port from UI
                         m_NetworkManager->connectToServer(ip, port);
                     }
                     break;
@@ -587,6 +594,7 @@ void Application::HandleUIAction(UIAction action) {
                     if (m_NetworkManager) {
                         m_NetworkManager->disconnect();
                     }
+                    if(m_UI) m_UI->ResetNetworkState();
                     break;
                 default: break;
             }
@@ -615,7 +623,11 @@ void Application::HandleUIAction(UIAction action) {
         
         case AppState::PlayLocalHuman:
             switch(action) {
-                case UIAction::Back: m_AppState = AppState::PlayLocal; break;
+                case UIAction::Back:{
+                    m_AppState = AppState::PlayLocal;
+                    if(m_UI) m_UI->ResetPlayerSettings();
+                    break;
+                }
                 case UIAction::StartGame:{
                     m_GameState->Reset();
                     m_GameState->SetPlayAgainstEngine(false);
@@ -644,7 +656,6 @@ void Application::HandleUIAction(UIAction action) {
                 case UIAction::Back:
                     
                     m_GameState->Reset();
-                    settings->m_LocalPlayerName[0] = '\0'; // Clear player name
                     settings->m_LocalOpponentName[0] = '\0'; // Clear opponent name
                     if(m_NetworkManager && m_NetworkManager->isConnected()) {
                         if (m_NetworkManager->isServer()) {
@@ -653,7 +664,7 @@ void Application::HandleUIAction(UIAction action) {
                             m_AppState = AppState::PlayNetworkJoin; // Return to network menu
                         }
                         m_NetworkManager->disconnect();
-                        m_UI->ResetNetworkState(); // Reset network state in UI
+                        if(m_UI) m_UI->ResetNetworkState(); // Reset network state in UI
                        
                     } else {
                         m_AppState = AppState::PlayLocalEngine; // Return to main menu
@@ -677,8 +688,6 @@ void Application::HandleUIAction(UIAction action) {
                 case UIAction::Back:
                     m_AppState = AppState::PlayLocalHuman;
                     m_GameState->Reset();
-                    settings->m_LocalPlayerName[0] = '\0'; // Clear player name
-                    settings->m_LocalOpponentName[0] = '\0'; // Clear opponent name
                     break;
                 case UIAction::Resume:
                     m_Clock->Start();
@@ -712,7 +721,9 @@ void Application::HandleUIAction(UIAction action) {
                     settings->m_LocalOpponentName[0] = '\0'; // Clear opponent name
                     if (m_NetworkManager && m_NetworkManager->isConnected()) {
                         m_NetworkManager->disconnect();
-                    } 
+                        if(m_UI) m_UI->ResetNetworkState(); // Reset network state in UI
+                    }
+                    
                     m_AppState = AppState::PlayNetworkHostAnalysis; // Return to network menu
                     break;
                 case UIAction::Exit:

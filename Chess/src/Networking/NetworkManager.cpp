@@ -229,7 +229,7 @@ void NetworkManager::update() {
     if (m_host == nullptr) return;
 
     ENetEvent event;
-    while (enet_host_service(m_host, &event, 0) > 0) {
+    while (m_host != nullptr && enet_host_service(m_host, &event, 0) > 0) {
         switch (event.type) {
             case ENET_EVENT_TYPE_CONNECT:{
                 if (m_isServer) {
@@ -319,7 +319,7 @@ void NetworkManager::update() {
                     
                     m_isConnected = !m_peers.empty();
 
-                    if(m_peers.empty() && onDisconnected) {
+                    if(onDisconnected) {
                         onDisconnected();
                     }
                 }
@@ -334,6 +334,8 @@ void NetworkManager::update() {
 }
 
 void NetworkManager::disconnect() {
+  
+    
     for (auto* peer : m_peers) {
         if (peer != nullptr) {
             enet_peer_disconnect_later(peer, 0);
@@ -357,10 +359,10 @@ void NetworkManager::disconnect() {
         m_isServer = false;
     }
 
-    if (wasConnected) {
+    /*if (wasConnected) {
         if (onStatusUpdate) onStatusUpdate("Disconnected", false);
         if (onDisconnected) onDisconnected();
-    }
+    }*/
 }
 
 bool NetworkManager::isConnected() const {
