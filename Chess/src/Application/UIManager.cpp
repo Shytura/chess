@@ -1008,7 +1008,7 @@ UIAction UIManager::DrawPlayLocalEngine(){
     ImGui::BeginDisabled(!canStartGame); // Disable if no name is set
         if (ImGui::Button("Start Game", {startButtonWidth, backButtonHeight})) {
             m_lockRotate = true;
-            m_rotate = (m_PendingGameSettings.selectedColor == 1); // Rotate the board if the player is black
+            //m_rotate = (m_PendingGameSettings.selectedColor == 1); // Rotate the board if the player is black
             action =  UIAction::StartGame;
         }
     ImGui::EndDisabled(); // End disabled state

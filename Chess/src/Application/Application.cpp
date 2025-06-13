@@ -614,8 +614,16 @@ void Application::HandleUIAction(UIAction action) {
                     
                     m_GameState->Reset();
                     m_GameState->SetPlayAgainstEngine(true);
-                    m_GameState->SetPlayerColor(settings->selectedColor == 0 ? Colour::White : Colour::Black); // Player chooses color
-                    m_GameState->SetBotColour(settings->selectedColor == 0 ? Colour::Black : Colour::White); //NEED RANDOMIZE
+                    Colour selectedColor;
+                    if(settings->selectedColor == 2) {
+                        // Randomly choose color
+                        selectedColor = (rand() % 2 == 0) ? Colour::White : Colour::Black;
+                    } else {
+                        selectedColor = (settings->selectedColor == 0) ? Colour::White : Colour::Black;
+                    }
+                    m_GameState->SetPlayerColor(selectedColor); // Player chooses color
+                    m_UI->SetBoardRotation(selectedColor == Colour::Black); // Rotate board if player is black
+                    m_GameState->SetBotColour(selectedColor == Colour::White ? Colour::Black : Colour::White); //NEED RANDOMIZE
                     m_GameState->SetBotDepth(settings->engineDifficulty);
                     m_GameState->SetEnginePosition(settings->engineDifficulty);
                     m_GameState->SetGameStarted(true); // FIX: Enable game logic to run
