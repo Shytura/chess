@@ -10,6 +10,7 @@ enum class AppState
     PlayLocal,
     OptionsScreen,  // Showing options
     CreditsScreen,  // Showing credits
+    PlayDatabaseGame,
     Exiting,        // App is shutting down
     PlayLocalHuman, // Showing options for playing against another human
     PlayAgainstHumanLocalScreen, // Showing options for local game

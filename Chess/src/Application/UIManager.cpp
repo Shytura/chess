@@ -294,7 +294,7 @@ UIAction UIManager::Draw(AppState currentAppState) {
             case AppState::PlayNetworkHostP2P: requestedAction = DrawPlayNetworkHostP2P(); break;
             case AppState::PlayNetworkHostAnalysis: requestedAction = DrawPlayNetworkHostAnalysis(); break;
             case AppState::PlayNetworkJoin: requestedAction = DrawPlayNetworkJoin(); break;
-
+            case AppState::PlayDatabaseGame: requestedAction = DrawDatabaseGame(); break;
 
 
 
@@ -447,11 +447,132 @@ UIAction UIManager::DrawPauseMenu(){
     return action;
 }
 
+UIAction UIManager::DrawDatabaseGame()
+{
+    UIAction requestedAction = UIAction::None;
+    ImVec2 window_size = ImGui::GetWindowSize(); // oder viewport->WorkSize
+
+    // --- Titel für den Replay-Modus ---
+    const char* title = "Datenbank Spiel-Replay";
+    ImVec2 title_size = ImGui::CalcTextSize(title);
+    SetCursorForCenteredElement(title_size.x, window_size);
+    // ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 20.0f); // Etwas Platz oben
+    ImGui::TextUnformatted(title);
+    ImGui::Separator();
+    ImGui::Spacing();
+
+    // --- Informationen zum geladenen Spiel (aus GameStateManager holen oder hier zwischenspeichern) ---
+    // Annahme: GameStateManager hat Methoden, um Infos zum aktuellen DB-Spiel zu liefern
+    // oder du speicherst GameHeader, wenn ein Spiel geladen wird.
+    // Hier als Platzhalter:
+    if (m_GameStateManager->GetDatabaseGame()) { // Prüfen, ob wirklich ein DB-Spiel aktiv ist
+        // Beispiel: Hole Infos über das aktuell geladene Spiel
+        // const auto& gameHeader = m_GameStateManager->GetCurrentDatabaseGameHeader(); // Methode annehmen
+        // ImGui::Text("Spiel: %s vs %s (%s)", gameHeader.white_player_name.c_str(), gameHeader.black_player_name.c_str(), gameHeader.result.c_str());
+        // ImGui::Text("Event: %s, Datum: %s", gameHeader.event.c_str(), gameHeader.date.c_str());
+        // ImGui::Text("ECO: %s", gameHeader.eco_code.c_str());
+        ImGui::TextWrapped("Aktuell wird ein Spiel aus der Datenbank abgespielt. Informationen zum Spiel könnten hier angezeigt werden.");
+        ImGui::Spacing();
+    } else {
+        ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f), "Fehler: Kein Datenbankspiel zum Abspielen geladen!");
+        if (ImGui::Button("Zurück zum Datenbank-Browser")) {
+            // requestedAction = UIAction::OpenDatabaseBrowser; // Eine Aktion, um zu AppState::AnalyzeGamesScreen zurückzukehren
+            // Oder direkt den State wechseln, wenn HandleUIAction das nicht macht:
+            // Application::Get().SetAppState(AppState::AnalyzeGamesScreen);
+        }
+        return requestedAction;
+    }
+
+
+    // --- Schachbrett-Anzeige ---
+    // Du rufst wahrscheinlich deine bestehende RenderChessPanel-Funktion auf,
+    // aber sie muss die FEN vom aktuellen Replay-Index nehmen.
+    const auto& fen_history = m_GameStateManager->GetMBoardFENprev(); // Holt alle FENs des geladenen Spiels
+    if (fen_history.empty()) {
+        ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f), "Fehler: Keine Züge (FENs) für das Replay verfügbar!");
+    } else {
+        // Stelle sicher, dass m_db_replay_current_move_idx im gültigen Bereich ist
+        if (m_db_replay_current_move_idx < 0) m_db_replay_current_move_idx = 0;
+        if (m_db_replay_current_move_idx >= fen_history.size()) m_db_replay_current_move_idx = fen_history.size() - 1;
+
+        // Setze die aktuelle FEN im GameStateManager, damit RenderChessPanel sie verwendet
+        // ODER: Modifiziere RenderChessPanel, um eine FEN direkt zu akzeptieren
+        m_GameStateManager->SetCurrentFENForDisplay(fen_history[m_db_replay_current_move_idx]);
+        RenderChessPanel(m_rotate, 1, false); // Annahme: 4. Parameter ist 'isReplay' o.ä.
+                                                     // und RenderChessPanel holt sich FEN über GetCurrentFENForDisplay()
+
+        ImGui::Spacing();
+
+        // --- Replay-Steuerelemente ---
+        ImGui::Text("Zug: %d / %zu", m_db_replay_current_move_idx, fen_history.size() -1); // 0 ist Startposition
+        // ImGui::SameLine();
+        // Hier könnten SAN-Züge angezeigt werden, wenn du sie speicherst:
+        // if (m_db_replay_current_move_idx > 0 && m_db_replay_current_move_idx <= m_db_replay_sans.size()) {
+        //    ImGui::Text(" (%s)", m_db_replay_sans[m_db_replay_current_move_idx - 1].c_str());
+        // }
+
+
+        float button_width = 100;
+        float button_height = 30;
+
+        if (ImGui::Button("|< (Anfang)", ImVec2(button_width, button_height))) {
+            m_db_replay_current_move_idx = 0;
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("< (Zurück)", ImVec2(button_width, button_height))) {
+            if (m_db_replay_current_move_idx > 0) {
+                m_db_replay_current_move_idx--;
+            }
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("> (Vor)", ImVec2(button_width, button_height))) {
+            if (m_db_replay_current_move_idx < fen_history.size() - 1) {
+                m_db_replay_current_move_idx++;
+            }
+        }
+        ImGui::SameLine();
+        if (ImGui::Button(">| (Ende)", ImVec2(button_width, button_height))) {
+            m_db_replay_current_move_idx = fen_history.size() - 1;
+        }
+        ImGui::Spacing();
+
+        // Optional: Slider für die Zugnavigation
+        ImGui::PushItemWidth(ImGui::GetContentRegionAvail().x * 0.8f); // Nutze 80% der Breite
+        if (ImGui::SliderInt("##MoveSlider", &m_db_replay_current_move_idx, 0, fen_history.size() - 1, "%d")) {
+            // Wert wurde durch Slider geändert
+        }
+        ImGui::PopItemWidth();
+        ImGui::Spacing();
+    }
+
+
+    // --- Button zum Verlassen des Replay-Modus ---
+    ImGui::Separator();
+    if (ImGui::Button("Datenbank-Browser öffnen", ImVec2(window_size.x * 0.25f, 40))) {
+        // s_ShowDatabaseWindow = true; // Öffne das Such-Panel
+        // requestedAction = UIAction::OpenDatabaseBrowser; // Um zum Such-UI-State zu wechseln
+        // Besser: Der State-Wechsel sollte das erledigen.
+        // GameStateManager zurücksetzen für DB-Replay:
+        m_GameStateManager->SetDatabaseGame(false); // Signalisiere, dass kein DB-Spiel mehr aktiv wiedergegeben wird
+       // m_GameStateManager->ResetPartialForNewGame(); // Eine Methode, die nur Replay-Daten löscht, nicht alles
+        m_db_replay_current_move_idx = 0;
+        // Wechsel zurück zum AnalyzeGamesScreen, wo das DatabasePanel angezeigt wird.
+        // Dies muss in Application::HandleUIAction passieren oder direkt hier, wenn erlaubt.
+       // Application::Get().SetAppState(AppState::AnalyzeGamesScreen); // Beispiel für direkten Wechsel
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Zurück zum Hauptmenü", ImVec2(window_size.x * 0.25f, 40))) {
+        m_GameStateManager->Reset(); // Komplettes Reset
+        m_db_replay_current_move_idx = 0;
+        requestedAction = UIAction::BackToMainMenu; // Oder wie deine Aktion für Hauptmenü heißt
+    }
+
+
+    return requestedAction;
+}
 
 UIAction UIManager::DrawMainMenu()
 {
-
-
     ImVec2 window_size = ImGui::GetWindowSize();
     UIAction requestedAction = UIAction::None;
 
@@ -1466,5 +1587,3 @@ void UIManager::EngineUpdate(const Engine::BestContinuation& c){
 void UIManager::OnSuccessfulMove() {
     //if(!m_lockRotate) m_rotate = !m_rotate;
 }
-
-

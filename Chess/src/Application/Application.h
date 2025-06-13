@@ -14,6 +14,7 @@
 #include <imgui.h>
 
 #include <chrono>
+#include <memory>
 
 #include "WindowManager.h"
 #include "GameStateManager.h"
@@ -24,7 +25,7 @@
 
 #include "Enums.h"
 
-
+#include "../Database/database.h"
 #include "../Networking/NetworkManager.h"
 #include <memory> // Für std::unique_ptr
 
@@ -153,7 +154,17 @@ public:
      */
     glm::mat4 m_CoordinateTransform;
 
+    Application() {
+        try {
+            // Passe "chess.db" an den tatsächlichen Pfad/Namen deiner Datenbank an
+            m_chess_db = std::make_unique<ChessDatabase>("chess.db");
+        } catch (const std::exception& e) {
+            std::cerr << "Failed to initialize database: " << e.what() << std::endl;
+            // Handle den Fehler, evtl. m_chess_db auf nullptr lassen und im UI anzeigen
+        }
+    }
 
+    std::unique_ptr<ChessDatabase> m_chess_db;
     
     bool m_LeftMouseButtonPressed = false;
     bool m_RightMouseButtonPressed = false;

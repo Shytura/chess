@@ -1,193 +1,176 @@
-#include "../Application.h" // Stellen Sie sicher, dass Application m_ChessViewport2 etc. hat
-#include "Graphics/Renderer.h"
+// UIManager.cpp
+#include "../UIManager.h"
+#include "../Application.h" // Für Zugriff auf Application::Get() und m_chess_db
+#include "../GameStateManager.h" // Für m_GameStateManager
+// #include "Graphics/Renderer.h" // Falls benötigt
 #include <imgui.h>
-#include <glm/gtc/matrix_transform.hpp>
+#include <sstream> // Für String-Formatierung
 
-// Annahme: In Application.h / .cpp haben Sie etwas Ähnliches hinzugefügt:
-// std::shared_ptr<Framebuffer> m_ChessViewport2;
-// glm::vec2 m_ChessViewportSize2 = {0.0f, 0.0f};
-// Und m_ChessViewport2 wird im Konstruktor von Application initialisiert.
+// (Diese g_List1 ist nicht mehr nötig, wenn du die DB verwendest)
+// std::vector<std::string> g_List1 = { ... };
 
-void AdjustViewPortSize2() {
-    Application& application = Application::Get();
-    // Verwenden Sie den Framebuffer und die Größe des zweiten Viewports
-    FramebufferSpecification spec = application.m_ChessViewport2->GetSpecification();
-    if ((float)spec.Width != application.m_ChessViewportSize2.x || (float)spec.Height != application.m_ChessViewportSize2.y) {
-        application.m_ChessViewport2->Resize((uint32_t)application.m_ChessViewportSize2.x, (uint32_t)application.m_ChessViewportSize2.y);
-
-        constexpr float temp = 4.5f;
-        float aspectRatio = application.m_ChessViewportSize2.x / application.m_ChessViewportSize2.y;
-
-        if (aspectRatio <= 1.0f) Renderer::UpdateProjectionMatrix(glm::ortho(-temp, temp, -temp / aspectRatio, temp / aspectRatio));
-        else Renderer::UpdateProjectionMatrix(glm::ortho(-temp * aspectRatio, temp * aspectRatio, -temp, temp));
-
-        // Diese Transformation ist für ein reines Anzeigefenster ohne Mausinteraktion nicht zwingend notwendig.
-        // Wenn Sie sie dennoch benötigen (z.B. für Debugging), können Sie sie beibehalten.
-        // application.m_CoordinateTransform2 = glm::inverse(Renderer::GetProjectionMatrix());
-        // application.m_CoordinateTransform2 = glm::scale(application.m_CoordinateTransform2, { 1 / (application.m_ChessViewportSize2.x * 0.5f), 1 / (application.m_ChessViewportSize2.y * -0.5f), 1.0f });
-        // application.m_CoordinateTransform2 = glm::translate(application.m_CoordinateTransform2, { application.m_ChessViewportSize2.x * -0.5f, application.m_ChessViewportSize2.y * -0.5f, 0.0f });
-    }
+void UIManager::InitializeDatabasePanel() {
+    // Diese Methode könnte beim Start aufgerufen werden oder wenn das Panel zum ersten Mal sichtbar wird,
+    // um die Liste initial zu füllen.
+    m_db_needs_list_refresh = true;
 }
 
-void UIManager::RenderChessPanel2() {
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{ 0.0f, 0.0f });
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, { 400.f, 400.f });
+void UIManager::RenderDatabasePanel(bool* show) {
+    if (!*show) {
+        return;
+    }
 
-    Application& application = Application::Get();
+    ImGui::Begin("Database", show);
 
-    ImGui::Begin("Chessboard2_Rotated_View"); // Eindeutiger Name für das zweite Fenster
+    Application& app = Application::Get(); // Hol dir die Application-Instanz
+    ChessDatabase* db = app.m_chess_db.get(); // Hol dir den Zeiger zur Datenbank
 
-    // Render chessboard to framebuffer2
-    application.m_ChessViewport2->Bind(); // Binden des zweiten Framebuffers
-    Renderer::ClearScreen(m_BackgroundColour);
+    if (!db) {
+        ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f), "FEHLER: Datenbankverbindung nicht verfügbar!");
+        ImGui::End();
+        return;
+    }
 
-    AdjustViewPortSize2();
+    // --- Ansicht 1: Spiele suchen und auswählen ---
+    if (!m_GameStateManager->GetDatabaseGame()) {
+        ImGui::Text("Spiele suchen:");
+        ImGui::Separator();
 
-    RenderBoard2();  // Rotiertes Brett zeichnen
-    RenderLabels2(); // Rotierte Labels zeichnen
-    RenderPieces2(); // Rotierte Figuren zeichnen
+        // Filtereingaben
+        bool search_triggered = false;
+        ImGui::InputText("Weiß##DBFilter", m_db_filter_white, IM_ARRAYSIZE(m_db_filter_white));
+        if (ImGui::IsItemDeactivatedAfterEdit()) search_triggered = true;
+        ImGui::SameLine();
+        ImGui::InputText("Schwarz##DBFilter", m_db_filter_black, IM_ARRAYSIZE(m_db_filter_black));
+        if (ImGui::IsItemDeactivatedAfterEdit()) search_triggered = true;
 
-    if (m_GameStateManager->GetPromotionMode()) RenderPromotionOptions2(); // Rotierte Promotionsoptionen
+        ImGui::InputText("Event##DBFilter", m_db_filter_event, IM_ARRAYSIZE(m_db_filter_event));
+        if (ImGui::IsItemDeactivatedAfterEdit()) search_triggered = true;
+        ImGui::SameLine();
+        ImGui::InputText("ECO##DBFilter", m_db_filter_eco, IM_ARRAYSIZE(m_db_filter_eco));
+        if (ImGui::IsItemDeactivatedAfterEdit()) search_triggered = true;
 
-    // Keine Mausinteraktion oder Fokusprüfung für dieses Nur-Anzeige-Board nötig
-    // if (ImGui::IsWindowFocused(ImGuiFocusedFlags_None)){}
+        if (ImGui::Button("Suchen##DBSearch") || m_db_needs_list_refresh) {
+            search_triggered = true;
+        }
 
-    Renderer::Flush();
+        if (search_triggered) {
+            m_db_game_list_cache = db->findGames(m_db_filter_white, m_db_filter_black, m_db_filter_event, m_db_filter_eco, 100); // Limit 100
+            m_db_selected_game_idx = -1; // Auswahl zurücksetzen
+            m_db_needs_list_refresh = false;
+        }
 
-    application.m_ChessViewport2->Unbind(); // Unbinden des zweiten Framebuffers
+        ImGui::Separator();
+        ImGui::Text("Gefundene Spiele: %zu", m_db_game_list_cache.size());
 
-    auto [offsetX, offsetY] = ImGui::GetCursorPos();
-    ImVec2 viewportSize = ImGui::GetContentRegionAvail();
-    application.m_ChessViewportSize2 = { viewportSize.x, viewportSize.y }; // Größe des zweiten Viewports aktualisieren
+        // Liste der Spiele
+        float list_height = ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing() * 2.5f; // Platz für Button unten lassen
+        if (list_height < ImGui::GetTextLineHeightWithSpacing() * 5) list_height = ImGui::GetTextLineHeightWithSpacing() * 5; // Mindesthöhe
 
-    ImGui::ImageButton(
-        (void*)(intptr_t)application.m_ChessViewport2->GetColourAttachment(), // Farb-Attachment des zweiten Framebuffers
-        viewportSize,
-        { 0, 1 }, // UV-Koordinaten für OpenGL-Texturen (Y ist invertiert)
-        { 1, 0 },
-        0,
-        ImVec4(0.0f, 0.0f, 0.0f, 1.0f),
-        ImVec4(1.0f, 1.0f, 1.0f, 1.0f)
-    );
+        if (ImGui::BeginListBox("##DBGameList", ImVec2(-FLT_MIN, list_height))) {
+            for (int i = 0; i < m_db_game_list_cache.size(); ++i) {
+                const auto& header = m_db_game_list_cache[i];
+                // Formatierung für die Anzeige in der Liste
+                std::stringstream ss;
+                ss << "#" << header.game_db_id << ": "
+                   << header.white_player_name << " (" << (header.white_elo ? std::to_string(*header.white_elo) : "----") << ") vs "
+                   << header.black_player_name << " (" << (header.black_elo ? std::to_string(*header.black_elo) : "----") << ") "
+                   << "[" << header.result << "] "
+                   << (header.event != "Unknown" && !header.event.empty() ? header.event : "")
+                   << (!header.eco_code.empty() && header.eco_code != "?" ? " (" + header.eco_code + ")" : "");
 
-    // Mauspositionsberechnung für das zweite Board ist nicht erforderlich, da es nur zur Ansicht dient.
-    // auto [mouseX, mouseY] = ImGui::GetMousePos();
-    // auto [windowX, windowY] = ImGui::GetWindowPos();
-    // glm::vec2 mousePosition = { mouseX, mouseY };
-    // glm::vec2 viewportPosition = { windowX + offsetX, windowY + offsetY };
-    // glm::vec2 relativeMousePos = mousePosition - viewportPosition;
-    // application.m_BoardMousePosition2 = application.m_CoordinateTransform2 * glm::vec4{ relativeMousePos.x, relativeMousePos.y, 1.0f, 1.0f };
+                if (ImGui::Selectable(ss.str().c_str(), m_db_selected_game_idx == i)) {
+                    m_db_selected_game_idx = i;
+                }
+                if (ImGui::IsItemHovered() && m_db_selected_game_idx == i) {
+                    ImGui::BeginTooltip();
+                    ImGui::Text("ID: %d", header.game_db_id);
+                    ImGui::Text("Datum: %s", header.date.c_str());
+                    ImGui::Text("Ort: %s", header.site.c_str());
+                    ImGui::Text("Runde: %s", header.round.c_str());
+                    ImGui::Text("ECO: %s", header.eco_code.c_str());
+                    // Optional: Opening Name, wenn du ihn lädst
+                    ImGui::EndTooltip();
+                }
+            }
+            ImGui::EndListBox();
+        }
+
+        if (m_db_selected_game_idx != -1) {
+            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.2f, 0.6f, 0.2f, 1.0f)); // Grüner Button
+            if (ImGui::Button("Ausgewähltes Spiel laden und abspielen", ImVec2(-FLT_MIN, 0))) {
+                int game_to_load_id = m_db_game_list_cache[m_db_selected_game_idx].game_db_id;
+                std::optional<FullGameData> game_data_opt = db->loadFullGame(game_to_load_id);
+
+                if (game_data_opt) {
+                    const FullGameData& full_game = *game_data_opt;
+                    m_db_loaded_game_header = full_game.header; // Speichere Header für Anzeige
+
+                    m_GameStateManager->Reset();
+
+                    if (app.m_Engine) { // Zugriff auf Engine über Application
+                        app.m_Engine->Stop();
+                    }
+                    m_GameStateManager->SetPlayAgainstEngine(false);
+                    m_GameStateManager->SetEngineAnalyzing(false);
+                    m_GameStateManager->SetDatabaseGame(true);
+
+                    std::vector<std::string> fen_history_for_replay;
+                    fen_history_for_replay.push_back(full_game.initial_fen);
+                    for (const auto& move_data : full_game.moves) {
+                        fen_history_for_replay.push_back(move_data.fen_after_move);
+                    }
+                    m_GameStateManager->SetMBoardFENprev(fen_history_for_replay);
+                    
+                    // TODO: Optional: SAN-Züge an GameStateManager übergeben, wenn benötigt für Anzeige
+                    // std::vector<std::string> san_moves;
+                    // for (const auto& move_data : full_game.moves) san_moves.push_back(move_data.san);
+                    // m_GameStateManager->SetGameMovesSAN(san_moves); // Du bräuchtest so eine Methode
+
+                    std::cout << "UIManager: Spiel ID " << full_game.header.game_db_id << " geladen (" << full_game.moves.size() << " Züge)." << std::endl;
+                    // Das Replay-Panel (oder wo auch immer die Steuerung ist) kann nun loslegen.
+                } else {
+                    std::cerr << "UIManager: Fehler beim Laden von Spiel ID " << game_to_load_id << std::endl;
+                    // TODO: Benutzerfeedback, z.B. ImGui::OpenPopup("ErrorLoadingGame");
+                }
+            }
+            ImGui::PopStyleColor();
+        } else {
+            ImGui::BeginDisabled();
+            ImGui::Button("Ausgewähltes Spiel laden und abspielen", ImVec2(-FLT_MIN, 0));
+            ImGui::EndDisabled();
+        }
+    }
+    // --- Ansicht 2: Spiel ist geladen ---
+    else {
+        ImGui::Text("Datenbankspiel geladen:");
+        ImGui::Separator();
+        if (m_db_loaded_game_header) {
+            const auto& h = *m_db_loaded_game_header;
+            ImGui::Text("ID: %d", h.game_db_id);
+            ImGui::TextWrapped("Weiß: %s (%s)", h.white_player_name.c_str(), (h.white_elo ? std::to_string(*h.white_elo) : "N/A").c_str());
+            ImGui::TextWrapped("Schwarz: %s (%s)", h.black_player_name.c_str(), (h.black_elo ? std::to_string(*h.black_elo) : "N/A").c_str());
+            ImGui::Text("Event: %s, Runde: %s", h.event.c_str(), h.round.c_str());
+            ImGui::Text("Datum: %s, Ort: %s", h.date.c_str(), h.site.c_str());
+            ImGui::Text("Ergebnis: %s, ECO: %s", h.result.c_str(), h.eco_code.c_str());
+        } else {
+            ImGui::Text("Keine Header-Informationen für das geladene Spiel verfügbar.");
+        }
+
+        ImGui::Separator();
+        ImGui::Text("Züge im Replay-Puffer: %zu", m_GameStateManager->GetMBoardFENprev().size());
+        // Hier könnten die Replay-Steuerelemente (Vor, Zurück, etc.) sein,
+        // oder sie sind in einem anderen Panel und dieses Panel zeigt nur Infos.
+
+        ImGui::Spacing();
+        if (ImGui::Button("Geladenes Spiel schließen / Zurück zur Liste", ImVec2(-FLT_MIN, 0))) {
+            m_GameStateManager->Reset(); // Setzt DatabaseGame-Flag etc. zurück
+            // m_GameStateManager->SetDatabaseGame(false); // Wird durch Reset() erledigt, wenn Reset() das so implementiert.
+            m_db_needs_list_refresh = true; // Liste beim nächsten Mal neu laden
+            m_db_loaded_game_header = std::nullopt; // Geladene Header-Infos löschen
+            m_db_selected_game_idx = -1; // Auswahl in der Liste zurücksetzen
+        }
+    }
 
     ImGui::End();
-    ImGui::PopStyleVar(2);
-}
-
-void UIManager::RenderLabels2() {
-    float scale = 0.2f;
-    //Rows
-    float x = -4.0f + scale/2;
-    float y = -3.0f - scale/2;
-    for (int i = 0; i < 8; i++) {
-        
-        Renderer::DrawChar('1' + i, {x, y, 0.0f}, i%2==0 ? m_LightSquareColour : m_DarkSquareColour, scale);
-        y += 1;
-    }
-
-    //Columns
-    x = -3.0f - scale/2;
-    y = -4.0f + scale/2;
-    for (int i = 0; i < 8; i++) {
-        Renderer::DrawChar('a' + i, {x, y, 0.0f},i%2==0 ? m_LightSquareColour : m_DarkSquareColour, scale);
-        x += 1;
-    }
-}
-
-void UIManager::RenderBoard2() {
-    // Zeichne Schachbrett (rotiert)
-    // Die Schleifenindizes x, y können als logische Feldindizes (0-7) betrachtet werden.
-    for (int r_idx = 0; r_idx < 8; r_idx++) { // r_idx: logischer Rang-Index 0..7
-        for (int f_idx = 0; f_idx < 8; f_idx++) { // f_idx: logischer Datei-Index 0..7
-            // Ursprüngliche Position des Mittelpunkts des Feldes (f_idx, r_idx)
-            glm::vec3 original_pos = { -3.5f + f_idx, -3.5f + r_idx, 0.0f };
-            // Rotierte Position: einfach negieren, da Zentrum (0,0) ist
-            glm::vec3 rotated_pos = -original_pos;
-            rotated_pos.z = 0.0f; // Sicherstellen, dass Z auf der Brettebene bleibt
-
-            const glm::vec4 colour = (f_idx + r_idx) % 2 == 0 ? m_LightSquareColour : m_DarkSquareColour;
-            Renderer::DrawRect(rotated_pos, { 1.0f, 1.0f }, colour);
-        }
-    }
-
-    // Zeichne legale Züge (rotiert)
-    for (BitBoard legalMoves = m_GameStateManager->GetLegalMoves(); legalMoves; legalMoves &= legalMoves - 1) {
-        Square square = GetSquare(legalMoves);
-        // Ursprüngliche Position des Mittelpunkts des Feldes
-        glm::vec3 original_move_coord = { -3.5f + FileOf(square), -3.5f + RankOf(square), 0.0f };
-        // Rotierte Position
-        glm::vec3 rotated_move_coord = -original_move_coord;
-        rotated_move_coord.z = 0.0f; // Auf Brettebene
-        Renderer::DrawRect(rotated_move_coord, { 1.0f, 1.0f }, m_LegalMoveColour);
-    }
-
-    // Zeichne Schachmatt-Feld (rotiert)
-    BitBoard kingCheck = m_GameStateManager->GetKingCheck();
-    if (kingCheck) {
-        Square square = GetSquare(kingCheck);
-        // Ursprüngliche Position
-        glm::vec3 original_check_coord = { -3.5f + FileOf(square), -3.5f + RankOf(square), 0.0f };
-        // Rotierte Position
-        glm::vec3 rotated_check_coord = -original_check_coord;
-        rotated_check_coord.z = 0.0f; // Auf Brettebene
-        Renderer::DrawRect(rotated_check_coord, { 1.0f, 1.0f }, m_KingCheckColour);
-    }
-}
-
-void UIManager::RenderPieces2() {
-    // Zeichne Figuren (rotiert)
-    // Die Schleifenindizes r_idx, f_idx sind logische Feldindizes (0-7).
-    // r_idx=0 ist die 1. Reihe (aus Sicht von Weiß), f_idx=0 ist die a-Linie.
-    for (int r_idx = 0; r_idx < 8; r_idx++) {
-        for (int f_idx = 0; f_idx < 8; f_idx++) {
-            // Ursprüngliche Position für die Figur auf Feld (f_idx, r_idx)
-            glm::vec3 original_piece_coord = { -3.5f + f_idx, -3.5f + r_idx, 0.0f };
-            // Rotierte Position
-            glm::vec3 rotated_piece_coord = -original_piece_coord;
-            rotated_piece_coord.z = 0.1f; // Leicht über dem Brett, um Clipping zu vermeiden
-
-            // Die Figur selbst ist immer noch m_GameStateManager->GetBoard()[r_idx * 8 + f_idx]
-            std::shared_ptr<SubTexture> piece_sprite = GetChessSprite(m_GameStateManager->GetBoard()[r_idx * 8 + f_idx]);
-            
-            // Es gibt keine "ausgewählte Figur", die der Maus folgt, in diesem Anzeigemodus.
-            if (piece_sprite) {
-                Renderer::DrawRect(rotated_piece_coord, { 1.0f, 1.0f }, piece_sprite);
-            }
-        }
-    }
-    // Die Logik für "ausgewählte Figur folgt der Maus" wird hier entfernt,
-    // da dies ein reines Anzeigefeld ist.
-}
-
-void UIManager::RenderPromotionOptions2() {
-    int x = FileOf(m_GameStateManager->GetPromotionSquare());
-    int y = RankOf(m_GameStateManager->GetPromotionSquare());
-    std::shared_ptr<SubTexture> promotionOptionsBlack[4] = {GetChessSprite(BlackQueen), GetChessSprite(BlackKnight), GetChessSprite(BlackRook), GetChessSprite(BlackBishop)};
-    std::shared_ptr<SubTexture> promotionOptionsWhite[4] = {GetChessSprite(WhiteQueen), GetChessSprite(WhiteKnight), GetChessSprite(WhiteRook), GetChessSprite(WhiteBishop)};
-
-    for(int option=0; option<4; option++){
-        glm::vec3 optionCoord = { -3.5f + x, -3.5f + option, 0.0f };
-        std::shared_ptr<SubTexture> t  =  promotionOptionsBlack[option];
-        
-        if(y != 0){
-            optionCoord.y *= -1;
-            t =  promotionOptionsWhite[option];
-        }
-        
-        if(m_rotate){
-            optionCoord *= -1;
-        }
-        
-        Renderer::DrawRect(optionCoord, {1.0f, 1.0f}, {1.0f, 1.0f, 1.0f, 1.0f});
-        Renderer::DrawRect(optionCoord, {1.0f, 1.0f}, t);
-        
-    } 
 }

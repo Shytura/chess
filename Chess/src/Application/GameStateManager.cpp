@@ -116,6 +116,10 @@ bool GameStateManager::PerformMove(Square destination, PieceType promotion, Squa
 
     
 }
+void GameStateManager::SetCurrentFENForDisplay(const std::string& fen) {
+    m_currentFENForDisplay = fen;
+    m_hasSpecificFENForDisplay = true;
+}
 void GameStateManager::SelectPiece(Square boardSquare){
     if(m_playAgainstEngine && m_botColour == m_Board.GetPlayerTurn()){
         m_selectedPiece = INVALID_SQUARE;

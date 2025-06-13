@@ -16,7 +16,8 @@ set(SOURCES
     "src/Application/UI/DatabasePanel.cpp"
     "src/Application/UI/FENPanel.cpp"
     "src/Application/UI/Menus.cpp"
-    "src/Application/UI/HomeMenu.cpp" 
+    "src/Application/UI/HomeMenu.cpp"
+    
 
     "src/Application/Enums.h"
     
@@ -69,6 +70,9 @@ set(SOURCES
     "src/Utility/FileDialog.h"
     "src/Utility/StringParser.h"
     "src/Utility/Timer.h"
+
+    "src/Database/database.cpp" 
+    "src/Database/database.h" 
 
     "dependencies/imgui/imgui.cpp"
     "dependencies/imgui/imgui_demo.cpp"

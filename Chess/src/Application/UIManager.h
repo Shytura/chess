@@ -5,6 +5,7 @@
 #include <imgui.h>
 #include "Enums.h"
 #include "GameSettings.h"
+#include "../Database/database.h" 
 
 class Application; // Forward declaration
 
@@ -77,6 +78,8 @@ public:
     void TogglePauseMenu() {
         m_ShowPauseMenu = !m_ShowPauseMenu;
     }
+
+    void InitializeDatabasePanel(); // Eventuell eine Methode zum initialen Laden
 private:
     WindowManager *m_WindowManager;
     GameStateManager *m_GameStateManager;
@@ -131,7 +134,7 @@ private:
     //bool m_ServerStatusIsError = false;
 
     bool m_ShowPauseMenu = false; // Flag to show/hide the pause menu
-    
+    int m_db_replay_current_move_idx = 0;
 
     UIAction DrawPauseMenu();
     //main menu 
@@ -166,6 +169,7 @@ private:
 
     void RenderGameUI();          // Draws the chessboard, clocks, panels etc when InGame
     void DrawLoadingScreen();     // Draws a loading screen
+    UIAction DrawDatabaseGame();
     UIAction DrawGameOverDialog();    // Draws the game over popup/dialog
 
     
@@ -215,6 +219,17 @@ private:
     char m_LocalOpponentName[32] = "";   // Used in local human vs human (for other player)
     char m_NetworkDisplayName[32] = "";  // Your name shown in network games
     char m_ConnectedPlayerName[32] = "";
+
+    char m_db_filter_white[128] = "";
+    char m_db_filter_black[128] = "";
+    char m_db_filter_event[128] = "";
+    char m_db_filter_eco[128] = "";
+    std::vector<GameHeader> m_db_game_list_cache;
+    int m_db_selected_game_idx = -1;
+    bool m_db_needs_list_refresh = true;
+
+    // Optional: Für die Anzeige von Details des geladenen Spiels
+    std::optional<GameHeader> m_db_loaded_game_header;
 
     
 };
