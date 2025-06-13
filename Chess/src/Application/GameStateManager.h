@@ -5,6 +5,7 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/type_ptr.hpp>
 #include "ClockManager.h"
+#include "Enums.h"
 class Application; // Forward declaration
 
 class GameStateManager {
@@ -13,12 +14,16 @@ public:
     ~GameStateManager() = default;
     GameStateManager(const GameStateManager&) = delete;
     
-    void Update();
+    UIAction Update();
    
+
     
     const Board& GetBoard() const { return m_Board; }
     bool IsGameOver() const { return m_mate || m_staleMate; };
     bool IsMate() const { return m_mate; };
+    bool IsStaleMate() const { return m_staleMate; }
+    void SetMate(bool mate) { m_mate = mate; }
+    void SetStaleMate(bool staleMate) { m_staleMate = staleMate; }
     
     bool GetPromotionMode() const { return m_promotionMode; }
     Square GetPromotionSquare() const { return m_promotionSquare; }

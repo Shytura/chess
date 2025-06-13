@@ -15,13 +15,14 @@
 #include <glm/gtc/type_ptr.hpp>
 #include <unistd.h>
 #include <libgen.h>
+#include <algorithm>
 
 #include "Graphics/DebugContext.h"
 #include "Graphics/Texture.h"
 #include "Graphics/Framebuffer.h"
 #include "ClockManager.h"
 
-
+#
 
 #include "Utility/FileDialog.h"
 
@@ -321,7 +322,7 @@ UIAction UIManager::Draw(AppState currentAppState) {
                 }
                 break;
             case AppState::GameOverScreen:
-                RenderFrame(); // Still show the board? Or a static background?
+                //RenderFrame(); // Still show the board? Or a static background?
                 requestedAction = DrawGameOverDialog(); // Draw the game over popup
                 break;
            
@@ -1390,43 +1391,52 @@ UIAction UIManager::DrawGameOverDialog() {
     bool isMate = m_GameStateManager->IsMate();
     bool isStalemate = m_GameStateManager->IsGameOver() && !isMate; // Simple way to check stalemate if not mate
     UIAction action = UIAction::None;
-    const char* popup_title = nullptr;
+    const char* popup_title = "Game Over!";
     if (isMate) {
        // Determine winner based on who's turn it is when mate is detected
        // This logic might need refinement depending on how GSM reports winner
        Colour playerTurn = m_GameStateManager->GetBoard().GetPlayerTurn(); // Player *to move* is checkmated
-       popup_title = (playerTurn == Colour::White) ? "Black Wins (Checkmate)!" : "White Wins (Checkmate)!";
+       popup_title = (playerTurn == Colour::White) ? "Checkmate! (Black Wins)" : "Checkmate! (White Wins)";
     } else if (isStalemate) {
        popup_title = "Stalemate!";
     }
 
-    if (popup_title) {
-        // Always try to open the popup if game over and title is set.
-        // ImGui will handle showing it only once or when relevant.
-        ImGui::OpenPopup(popup_title);
-    }
+    ImGui::OpenPopup(popup_title);
+    
+    char *buttonText = "Return to Main Menu.";
+    ImVec2 textSize = ImGui::CalcTextSize(buttonText);
 
     // Center the popup
     ImVec2 center = ImGui::GetMainViewport()->GetCenter();
-    ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    ImVec2 window_size = ImGui::GetWindowSize();
+    float popupwidth = std::max(textSize.x * 1.5f * 1.1f, window_size.x * 0.25f);
+    
+    ImGui::SetNextWindowPos(center, ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowSize(ImVec2(popupwidth, window_size.y*0.25f), ImGuiCond_Always);
 
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowTitleAlign, ImVec2(0.5f, 0.5f));
+    // Open the popup modal
     if (ImGui::BeginPopupModal(popup_title, NULL, ImGuiWindowFlags_AlwaysAutoResize)) {
         // Add more details about the game result here if needed
-        ImGui::Text("Game Over!");
-        ImGui::Separator();
-
+        
+        ImVec2 spaceAvailable = ImGui::GetContentRegionAvail();
+        spaceAvailable.x = popupwidth;
+        
+        SetCursorForCenteredElement(textSize.x*1.5f, spaceAvailable);
+        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + spaceAvailable.y/2 - textSize.y*1.0f); // Center vertically
         // Add buttons
-        if (ImGui::Button("Return to Main Menu", ImVec2(150, 0))) {
+        if (ImGui::Button("Return to Main Menu.", ImVec2(textSize.x*1.5f, textSize.y*2.0f))) {
             // This button requests an action that will be handled by Application
             ImGui::CloseCurrentPopup();
             // The action will cause AppState to change in HandleUIAction
             // The game state will be reset by Application when transitioning away
-            ImGui::EndPopup(); // End popup before returning
-            action =  UIAction::BackToMainMenu; // Request action to return to main menu
+            //ImGui::EndPopup(); // End popup before returning
+            action =  UIAction::Back; // Request action to return to main menu
         }
 
         ImGui::EndPopup();
     }
+    ImGui::PopStyleVar(); // Pop the style variable for window title alignment
     // No action returned if the dialog isn't open or a button wasn't clicked
     return action; // Return None if no action from the dialog
 }

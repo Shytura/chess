@@ -9,6 +9,7 @@
 #include <libgen.h>
 #include "Chess/ChessException.h"
 
+#include "Enums.h"
 #include "sys/time.h"
 #include "ClockManager.h"
 
@@ -31,9 +32,11 @@ GameStateManager::GameStateManager(Engine* engine) {
 
 
 
-void GameStateManager::Update() {
+UIAction GameStateManager::Update() {
     
-    if(!m_gameStarted) return;
+    UIAction action = UIAction::None;
+
+    if(!m_gameStarted) return action;
     
     if(!IsGameOver()){
         // Nur bei Nicht-Engine-Spielen die Uhr aktualisieren
@@ -53,7 +56,14 @@ void GameStateManager::Update() {
                 }
             } 
         }
+    } 
+
+    if(m_mate || m_staleMate) {
+        m_ClockManager.Stop(); // Stop the clock when the game is over
+        action = UIAction::GameOver;
     }
+    return action;
+    
     
 }
 
@@ -61,14 +71,37 @@ void GameStateManager::BotMove() {
     if(!m_Engine) return ;
     std::string bestMove = m_Engine->m_BestMove;
     
-    m_BoardFEN = m_Engine->GetResultingFen(m_BoardFEN, bestMove);
+    if (bestMove.length() < 4) {
+        std::cerr << "Invalid move format received: " << bestMove << std::endl;
+        return;
+    }
+    /*m_BoardFEN = m_Engine->GetResultingFen(m_BoardFEN, bestMove);
     m_Board.FromFEN(m_BoardFEN);
 
     if(m_BoardFENprev.size() != m_BoardFENidx) m_BoardFENprev.resize(m_BoardFENidx+1); //increase history array
     m_BoardFENprev.push_back(m_BoardFEN); //add current fen to history
-    m_BoardFENidx++; //increase index in history array by one
+    m_BoardFENidx++; //increase index in history array by one*/
+
+    // Extract start and destination squares
+    Square start = SquareFromAlgebraic(bestMove.substr(0, 2));
+    Square destination = SquareFromAlgebraic(bestMove.substr(2, 2));
+    
+    // Check for promotion
+    PieceType promotion = Queen; // Default promotion piece
+    if (bestMove.length() > 4) {
+        char promChar = bestMove[4];
+        switch(promChar) {
+            case 'q': promotion = Queen; break;
+            case 'r': promotion = Rook; break;
+            case 'b': promotion = Bishop; break;
+            case 'n': promotion = Knight; break;
+            default: promotion = Queen; break;
+        }
+    }
+    ApplyNetworkMove(start, destination, promotion);
 
     m_Engine->m_BestMove = ""; //reset best move
+    m_KingCheck = m_Board.GetKingCheck(m_Board.GetPlayerTurn()); // Update king check status
 }
 bool GameStateManager::PerformMove(Square destination, PieceType promotion, Square start ) {
     if(m_promotionMode )destination = m_promotionSquare;
@@ -293,7 +326,7 @@ void GameStateManager::ApplyNetworkMove(Square start, Square destination, PieceT
     if (m_Engine) {
         //m_Engine->SetPosition(m_BoardFEN, m_botDepth);
     }
-    
+    m_KingCheck = m_Board.GetKingCheck(m_Board.GetPlayerTurn()); // Update king check status
     // Clear any selections
     CancelSelection();
 }

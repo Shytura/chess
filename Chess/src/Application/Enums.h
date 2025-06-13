@@ -96,5 +96,6 @@ enum class UIAction
     PlayLocal,
     PlayNetwork,
     Exit,
-    Resume
+    Resume,
+    GameOver
 };

@@ -274,13 +274,14 @@ void Application::Run() {
         HandleUIAction(requestedAction);
         
         if(m_AppState == AppState::InGame || m_AppState == AppState::InGameDouble || m_AppState == AppState::InGameDoubleNetwork){
-            m_GameState->Update();
+            UIAction action = m_GameState->Update();
+            if(action == UIAction::GameOver) m_AppState = AppState::GameOverScreen;
             int blackTime  = m_Clock->GetBlackTimeRemaining();
             int whiteTime = m_Clock->GetWhiteTimeRemaining();
             m_UI->SetClockTimes(whiteTime, blackTime);
         }
-        else if(m_AppState == AppState::GameOverScreen);
-        else if (m_AppState == AppState::Exiting) m_Running = false;
+        //else if(m_AppState == AppState::GameOverScreen);
+        //else if (m_AppState == AppState::Exiting) m_Running = false;
 
         m_WindowManager->SwapBuffers();
         m_WindowManager->PollEvents();
@@ -391,14 +392,14 @@ void Application::OnMouseButton(int button, int action, int mods) {
         
         if (button == GLFW_MOUSE_BUTTON_LEFT) {
             
-            bool boardRotated = m_UI->IsBoardRotated();
+            //bool boardRotated = m_UI->IsBoardRotated();
             if (action == GLFW_PRESS) {
                 m_GameState->LeftMouseDown(m_BoardMousePosition, false);
             } else if (action == GLFW_RELEASE) {
                 bool movePerformed = m_GameState->LeftMouseUp(m_BoardMousePosition, false);
                 if(movePerformed){
                     // Send move over network if in a network game
-                    
+                    if(m_UI) m_UI->OnSuccessfulMove();
                     if (m_NetworkManager && m_NetworkManager->isConnected()) {
                         // Get the last move from the game state and send it
                         const Move& lastMove = m_GameState->GetLastMove();
@@ -412,9 +413,9 @@ void Application::OnMouseButton(int button, int action, int mods) {
                     }
                     
                     m_UI->OnSuccessfulMove();
-                    if(m_GameState->IsGameOver()){
+                    /*if(m_GameState->IsGameOver()){
                         m_AppState = AppState::GameOverScreen;
-                    }
+                    }*/
                 }
             }
         } else if (button == GLFW_MOUSE_BUTTON_RIGHT) {
@@ -603,7 +604,12 @@ void Application::HandleUIAction(UIAction action) {
         
         case AppState::PlayLocalEngine:
             switch(action) {
-                case UIAction::Back: m_AppState = AppState::PlayLocal; break;
+                case UIAction::Back:{
+                    m_AppState = AppState::PlayLocal;
+                    if(m_UI) m_UI->ResetPlayerSettings();
+                    settings->engineDifficulty = 1;
+                    break;
+                }
                 case UIAction::StartGame:{
                     
                     m_GameState->Reset();
@@ -702,9 +708,21 @@ void Application::HandleUIAction(UIAction action) {
             break;
         case AppState::GameOverScreen:
             switch(action) {
-                case UIAction::CloseGameOverDialog:
-                    m_AppState = AppState::MainMenu; // Return to main menu after closing dialog
+                case UIAction::Back:
+                    m_AppState = AppState::PlayMenu; // Return to main menu after closing dialog
                     m_GameState->Reset(); // Reset the game state
+                    if(m_NetworkManager && m_NetworkManager->isConnected()) {
+                        m_NetworkManager->disconnect(); // Disconnect from network if connected
+                        if(m_UI) m_UI->ResetNetworkState(); // Reset network state in UI
+                    }
+                    if(m_UI) m_UI->ResetPlayerSettings(); // Reset player settings in UI
+                    m_GameState->SetGameStarted(false); // Reset game started state
+                    m_GameState->SetEnginePosition(); // Reset engine position if applicable
+                    m_Clock->Reset(); // Reset the clock
+                    m_GameState->SetPlayAgainstEngine(false); // Reset play against engine state
+                    m_GameState->SetMate(false); // Reset mate state
+                    m_GameState->SetStaleMate(false);
+
                     break;
                  // Maybe allow "Play Again" action?
                 default:
