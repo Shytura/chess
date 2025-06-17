@@ -1,11 +1,11 @@
-// database.cpp
-#include "Database/database.h" 
+// ChessDatabase.cpp
+#include "Database/database.h" // Dein Header für die ChessDatabase Klasse
 #include <sqlite3.h>
 #include <stdexcept>
 #include <iostream>
 #include <sstream>
 
-
+// --- Implementierung der statischen Hilfsmethoden der Klasse ChessDatabase ---
 std::string ChessDatabase::safe_get_text(sqlite3_stmt* stmt, int col_idx) {
     if (sqlite3_column_type(stmt, col_idx) == SQLITE_NULL) {
         return "";
@@ -28,24 +28,25 @@ std::optional<double> ChessDatabase::safe_get_double(sqlite3_stmt* stmt, int col
     return sqlite3_column_double(stmt, col_idx);
 }
 
-
+// --- Implementierung der ChessDatabase Methoden ---
 ChessDatabase::ChessDatabase(const std::string& db_path) {
+    // Öffnet die Verbindung zur Datenbank, die von deinem Python-Skript erstellt wurde.
     if (sqlite3_open(db_path.c_str(), &m_db_handle_) != SQLITE_OK) {
-        std::string errmsg = m_db_handle_ ? sqlite3_errmsg(m_db_handle_) : "SQLite C-API error: sqlite3_open failed and could not allocate memory for error message.";
-        if (m_db_handle_) { // Nur schließen, wenn Handle != nullptr
-            sqlite3_close(m_db_handle_);
-        }
+        std::string errmsg = m_db_handle_ ? sqlite3_errmsg(m_db_handle_) : "SQLite konnte Fehlerpuffer nicht allokieren";
+        if (m_db_handle_) sqlite3_close(m_db_handle_);
         m_db_handle_ = nullptr;
-        throw std::runtime_error("Cannot open database: " + db_path + " - Error: " + errmsg);
+        throw std::runtime_error("Kann Datenbank nicht öffnen: " + db_path + " - Fehler: " + errmsg);
     }
-    std::cout << "ChessDatabase: Datenbank '" << db_path << "' erfolgreich geöffnet/erstellt." << std::endl;
+    // Optional: PRAGMA foreign_keys = ON; (obwohl Python das schon setzt)
+    // sqlite3_exec(m_db_handle_, "PRAGMA foreign_keys = ON;", 0, 0, 0);
+    std::cout << "Datenbank erfolgreich geöffnet: " << db_path << std::endl;
 }
 
 ChessDatabase::~ChessDatabase() {
     if (m_db_handle_) {
         sqlite3_close(m_db_handle_);
         m_db_handle_ = nullptr;
-        std::cout << "ChessDatabase: Datenbankverbindung geschlossen." << std::endl;
+        std::cout << "Datenbankverbindung geschlossen." << std::endl;
     }
 }
 
@@ -55,56 +56,107 @@ std::vector<GameHeader> ChessDatabase::findGames(
     const std::string& event_filter,
     const std::string& eco_filter,
     int limit) {
+    // ... (Implementierung ist schon korrekt und passt zum Python-Schema) ...
+    // Beispielhafte Query:
+    // SELECT g.game_id, g.date, g.event, g.site, g.round, g.result, g.eco,
+    //        g.white_elo, g.black_elo, p_white.name AS white_name, p_black.name AS black_name
+    // FROM games g
+    // JOIN players p_white ON g.white_player_id = p_white.player_id
+    // JOIN players p_black ON g.black_player_id = p_black.player_id
+    // WHERE ... (Filterbedingungen) ...
+    // ORDER BY g.game_id DESC LIMIT ?;
 
     std::vector<GameHeader> games;
-    const char* sql = "SELECT game_id, white, black, result FROM games LIMIT 10;"; // Nur ein paar Spalten zum Testen
+    std::string sql_base = "SELECT g.game_id, g.date, g.event, g.site, g.round, g.result, g.eco, "
+                           "g.white_elo, g.black_elo, p_white.name AS white_name, p_black.name AS black_name "
+                           "FROM games g "
+                           "JOIN players p_white ON g.white_player_id = p_white.player_id "
+                           "JOIN players p_black ON g.black_player_id = p_black.player_id";
+    std::stringstream sql_query_ss;
+    sql_query_ss << sql_base;
+
+    std::vector<std::string> conditions;
+    std::vector<std::string> bind_params;
+
+    if (!white_player_filter.empty()) {
+        conditions.push_back("p_white.name LIKE ?");
+        bind_params.push_back("%" + white_player_filter + "%");
+    }
+    if (!black_player_filter.empty()) {
+        conditions.push_back("p_black.name LIKE ?");
+        bind_params.push_back("%" + black_player_filter + "%");
+    }
+    if (!event_filter.empty()) {
+        conditions.push_back("g.event LIKE ?");
+        bind_params.push_back("%" + event_filter + "%");
+    }
+    if (!eco_filter.empty()) { // Annahme: eco_filter ist der ECO-Code
+        conditions.push_back("g.eco LIKE ?");
+        bind_params.push_back(eco_filter + "%"); // Suche nach Präfix oder exakt, je nach Bedarf
+    }
+
+    if (!conditions.empty()) {
+        sql_query_ss << " WHERE ";
+        for (size_t i = 0; i < conditions.size(); ++i) {
+            sql_query_ss << conditions[i] << (i < conditions.size() - 1 ? " AND " : "");
+        }
+    }
+    sql_query_ss << " ORDER BY g.game_id DESC LIMIT ?;";
+
     sqlite3_stmt* stmt = nullptr;
-
-    std::cout << "TEST-SQL (findGames): " << sql << std::endl;
-
-    if (sqlite3_prepare_v2(m_db_handle_, sql, -1, &stmt, nullptr) != SQLITE_OK) {
-        std::cerr << "Fehler beim Vorbereiten des Test-SQL (games): " << sqlite3_errmsg(m_db_handle_) << std::endl;
+    if (sqlite3_prepare_v2(m_db_handle_, sql_query_ss.str().c_str(), -1, &stmt, nullptr) != SQLITE_OK) {
+        std::cerr << "Fehler beim Vorbereiten der findGames-Anweisung: " << sqlite3_errmsg(m_db_handle_) << std::endl;
         return games;
     }
 
-    std::cout << "Test-SQL (games) vorbereitet. Versuche, Zeilen zu lesen..." << std::endl;
-    int row_count = 0;
+    int param_idx = 1;
+    for (const auto& param_val : bind_params) {
+        sqlite3_bind_text(stmt, param_idx++, param_val.c_str(), -1, SQLITE_STATIC);
+    }
+    sqlite3_bind_int(stmt, param_idx, limit);
+
     while (sqlite3_step(stmt) == SQLITE_ROW) {
-        row_count++;
-        int id = sqlite3_column_int(stmt, 0);
-        const unsigned char* white_player_raw = sqlite3_column_text(stmt, 1);
-        std::string white_player = white_player_raw ? (const char*)white_player_raw : "N/A";
-        // ... (weitere Spalten bei Bedarf lesen) ...
-        std::cout << "Gefundenes Spiel (Test): ID=" << id << ", Weiß=" << white_player << std::endl;
-
-        // Du könntest hier auch versuchen, es in einen GameHeader zu packen,
-        // aber für den reinen "Lesetest" reicht die Ausgabe.
+        GameHeader header;
+        header.game_db_id = sqlite3_column_int(stmt, 0);
+        header.date = safe_get_text(stmt, 1);
+        header.event = safe_get_text(stmt, 2);
+        header.site = safe_get_text(stmt, 3);
+        header.round = safe_get_text(stmt, 4);
+        header.result = safe_get_text(stmt, 5);
+        header.eco_code = safe_get_text(stmt, 6);
+        header.white_elo = safe_get_int(stmt, 7); // SQLite holt int, Konvertierung zu optional<int>
+        header.black_elo = safe_get_int(stmt, 8);
+        header.white_player_name = safe_get_text(stmt, 9);
+        header.black_player_name = safe_get_text(stmt, 10);
+        games.push_back(header);
     }
-    std::cout << "Test-SQL (games): " << row_count << " Zeilen verarbeitet." << std::endl;
-
-    if (row_count == 0 && sqlite3_errcode(m_db_handle_) != SQLITE_DONE && sqlite3_errcode(m_db_handle_) != SQLITE_OK) {
-         std::cerr << "Fehler beim Ausführen von sqlite3_step (games): " << sqlite3_errmsg(m_db_handle_) << std::endl;
-    }
-
 
     sqlite3_finalize(stmt);
-    return games; // Gibt eine leere Liste zurück, da wir nichts hinzugefügt haben, aber wir sehen die couts
+    return games;
 }
 
 std::vector<MoveData> ChessDatabase::getMovesForGame(int game_db_id) {
-    std::vector<MoveData> moves;
+    // ... (Implementierung ist schon korrekt und passt zum Python-Schema) ...
+    // Beispielhafte Query:
+    // SELECT m.move_id, m.move_number, m.white_move, m.move_san, m.move_uci,
+    //        p.fen AS fen_after_move, m.eval_before, m.eval_after, m.eval_diff
+    // FROM moves m
+    // JOIN positions p ON m.position_id = p.position_id
+    // WHERE m.game_id = ?
+    // ORDER BY m.move_id ASC; // Stellt chronologische Reihenfolge sicher
+
+    std::vector<MoveData> moves_data; // Geändert von 'moves' zu 'moves_data' um Namenskonflikt zu vermeiden
     std::string sql = "SELECT m.move_id, m.move_number, m.white_move, m.move_san, m.move_uci, "
-                      "m.position_fen AS fen_after_move, m.eval_before, m.eval_after, m.eval_diff "
+                      "p.fen AS fen_after_move, m.eval_before, m.eval_after, m.eval_diff "
                       "FROM moves m "
+                      "JOIN positions p ON m.position_id = p.position_id "
                       "WHERE m.game_id = ? "
                       "ORDER BY m.move_id ASC;";
 
-    // std::cout << "Executing SQL (getMovesForGame for game_id " << game_db_id << "): " << sql << std::endl;
-
     sqlite3_stmt* stmt = nullptr;
     if (sqlite3_prepare_v2(m_db_handle_, sql.c_str(), -1, &stmt, nullptr) != SQLITE_OK) {
-        std::cerr << "ChessDatabase Error: Failed to prepare getMovesForGame statement: " << sqlite3_errmsg(m_db_handle_) << std::endl;
-        return moves;
+        std::cerr << "Fehler beim Vorbereiten der getMovesForGame-Anweisung: " << sqlite3_errmsg(m_db_handle_) << std::endl;
+        return moves_data;
     }
 
     sqlite3_bind_int(stmt, 1, game_db_id);
@@ -113,33 +165,34 @@ std::vector<MoveData> ChessDatabase::getMovesForGame(int game_db_id) {
         MoveData move;
         move.move_db_id = sqlite3_column_int(stmt, 0);
         move.move_number_in_game = sqlite3_column_int(stmt, 1);
-        move.played_by_white = (sqlite3_column_int(stmt, 2) == 1);
+        move.played_by_white = (sqlite3_column_int(stmt, 2) == 1); // Dein Python speichert 0/1
         move.san = safe_get_text(stmt, 3);
         move.uci = safe_get_text(stmt, 4);
         move.fen_after_move = safe_get_text(stmt, 5);
-        move.eval_score_before_move = safe_get_double(stmt, 6).value_or(0.0);
+        move.eval_score_before_move = safe_get_double(stmt, 6).value_or(0.0); // value_or für Default
         move.eval_score_after_move = safe_get_double(stmt, 7).value_or(0.0);
         move.eval_difference = safe_get_double(stmt, 8).value_or(0.0);
-        moves.push_back(move);
+        moves_data.push_back(move);
     }
 
     sqlite3_finalize(stmt);
-    return moves;
+    return moves_data;
 }
 
 std::optional<FullGameData> ChessDatabase::loadFullGame(int game_db_id) {
+    // ... (Implementierung ist schon korrekt: lädt erst Header, dann Züge via getMovesForGame) ...
     FullGameData full_game_data;
 
     std::string sql_header = "SELECT g.game_id, g.date, g.event, g.site, g.round, g.result, g.eco, "
-                             "g.white_elo, g.black_elo, g.white AS white_name, g.black AS black_name "
+                             "g.white_elo, g.black_elo, p_white.name AS white_name, p_black.name AS black_name "
                              "FROM games g "
+                             "JOIN players p_white ON g.white_player_id = p_white.player_id "
+                             "JOIN players p_black ON g.black_player_id = p_black.player_id "
                              "WHERE g.game_id = ?;";
-
-    // std::cout << "Executing SQL (loadFullGame header for game_id " << game_db_id << "): " << sql_header << std::endl;
 
     sqlite3_stmt* stmt_header = nullptr;
     if (sqlite3_prepare_v2(m_db_handle_, sql_header.c_str(), -1, &stmt_header, nullptr) != SQLITE_OK) {
-        std::cerr << "ChessDatabase Error: Failed to prepare loadFullGame (header) statement: " << sqlite3_errmsg(m_db_handle_) << std::endl;
+        std::cerr << "Fehler beim Vorbereiten von loadFullGame (Header): " << sqlite3_errmsg(m_db_handle_) << std::endl;
         return std::nullopt;
     }
 
@@ -158,17 +211,14 @@ std::optional<FullGameData> ChessDatabase::loadFullGame(int game_db_id) {
         full_game_data.header.white_player_name = safe_get_text(stmt_header, 9);
         full_game_data.header.black_player_name = safe_get_text(stmt_header, 10);
     } else {
-        std::cerr << "ChessDatabase: Game with ID " << game_db_id << " not found in games table." << std::endl;
+        std::cerr << "Spiel mit ID " << game_db_id << " nicht gefunden." << std::endl;
         sqlite3_finalize(stmt_header);
         return std::nullopt;
     }
     sqlite3_finalize(stmt_header);
 
     full_game_data.moves = getMovesForGame(game_db_id);
-    if (full_game_data.moves.empty() && sqlite3_errcode(m_db_handle_) == SQLITE_OK) { // Prüfe, ob getMovesForGame leer zurückgab, aber kein DB Fehler vorlag
-        std::cerr << "ChessDatabase: No moves found for game with ID " << game_db_id << ". This might be expected if the game has no moves." << std::endl;
-    }
-
+    // full_game_data.initial_fen wird vom Default-Konstruktor gesetzt.
 
     return full_game_data;
 }

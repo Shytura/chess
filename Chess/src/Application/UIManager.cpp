@@ -233,48 +233,7 @@ void UIManager::Init() {
     m_rotate = false;
     m_lockRotate = true;
     m_db_needs_list_refresh = false;
-    GameHeader test_game1;
-    test_game1.game_db_id = 1;
-    test_game1.white_player_name = "Test Spieler Weiß 1";
-    test_game1.black_player_name = "Test Spieler Schwarz 1";
-    test_game1.white_elo = 1600;
-    test_game1.black_elo = 1550;
-    test_game1.date = "2023.10.26";
-    test_game1.event = "Test Turnier";
-    test_game1.site = "Testhausen";
-    test_game1.round = "1";
-    test_game1.result = "1-0";
-    test_game1.eco_code = "B01";
-    m_db_game_list_cache.push_back(test_game1);
-
-    GameHeader test_game2;
-    test_game2.game_db_id = 2;
-    test_game2.white_player_name = "Anna Log";
-    test_game2.black_player_name = "Otto Normal";
-    test_game2.white_elo = std::nullopt; // Kein Elo bekannt
-    test_game2.black_elo = 1200;
-    test_game2.date = "2023.11.15";
-    test_game2.event = "Freundschaftsspiel";
-    test_game2.site = "Online";
-    test_game2.round = "-";
-    test_game2.result = "1/2-1/2";
-    test_game2.eco_code = "C47";
-    m_db_game_list_cache.push_back(test_game2);
-
-    GameHeader test_game3;
-    test_game3.game_db_id = 3;
-    test_game3.white_player_name = "Meister Zufall";
-    test_game3.black_player_name = "Dr. Fehler";
-    test_game3.white_elo = 2200;
-    test_game3.black_elo = 1900;
-    test_game3.date = "????.??.??";
-    test_game3.event = "Blitzturnier";
-    test_game3.site = "?";
-    test_game3.round = "3.2";
-    test_game3.result = "0-1";
-    test_game3.eco_code = "A00";
-    m_db_game_list_cache.push_back(test_game3);
-
+    
 }
 
 
@@ -885,9 +844,9 @@ void UIManager::NotifyGameLoadedFromDatabase(const FullGameData& game_data) {
     m_GameStateManager->Reset(); // Oder spezifischeres Reset
 
     std::vector<std::string> fen_history_for_replay;
-    fen_history_for_replay.push_back(game_data.initial_fen);
+    //fen_history_for_replay.push_back(game_data.initial_fen);
     for (const auto& move : game_data.moves) {
-        fen_history_for_replay.push_back(move.fen_after_move);
+        //fen_history_for_replay.push_back(move.fen_after_move);
     }
     m_GameStateManager->SetMBoardFENprev(fen_history_for_replay);
     // m_GameStateManager->SetCurrentGameHeader(game_data.header); // Falls GameStateManager den Header speichert
@@ -936,7 +895,7 @@ UIAction UIManager::DrawPlayDatabase() {
                            header.black_player_name.c_str(),
                            (header.black_elo ? std::to_string(*header.black_elo) : "N/A").c_str(),
                            header.result.c_str());
-        ImGui::Text("Event: %s, Datum: %s, ECO: %s", header.event.c_str(), header.date.c_str(), header.eco_code.c_str());
+        ImGui::Text("Event: %s, ECO: %s", header.event.c_str(), header.eco_code.c_str());
         ImGui::Spacing();
     } else {
         ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f), "Fehler: Kein Datenbankspiel zum Abspielen aktiv!");
@@ -999,9 +958,12 @@ UIAction UIManager::DrawPlayDatabase() {
     }
     ImGui::SameLine();
     if (ImGui::Button("Zurück zum Hauptmenü", ImVec2(window_size.x * 0.3f, 40))) { // Etwas breiter
-        //this->EndDatabaseReplay();
-        m_GameStateManager->Reset(); // Komplettes Reset für GameStateManager
-        requestedAction = UIAction::BackToMainMenu;
+        
+            //this->EndDatabaseReplay(); // Beende den Replay-Modus korrekt
+            s_ShowDatabaseWindow = false; // Schließe das Such-Panel
+            ImGui::CloseCurrentPopup();
+            requestedAction =  UIAction::Back; // Request action to return to main menu
+        
     }
 
     return requestedAction;
@@ -1086,7 +1048,7 @@ void UIManager::RenderDatabasePanel(bool* p_open) {
             }
             if (ImGui::IsItemHovered()) {
                 ImGui::BeginTooltip();
-                ImGui::Text("ID: %d, Datum: %s", header.game_db_id, header.date.c_str());
+                ImGui::Text("ID: %d", header.game_db_id);
                 ImGui::Text("Event: %s, Ort: %s, Runde: %s", header.event.c_str(), header.site.c_str(), header.round.c_str());
                 ImGui::EndTooltip();
             }
@@ -1098,23 +1060,10 @@ void UIManager::RenderDatabasePanel(bool* p_open) {
         if (ImGui::Button("Ausgewähltes Spiel laden und abspielen", ImVec2(-FLT_MIN, 0))) {
             int game_to_load_id = m_db_game_list_cache[m_db_selected_game_idx].game_db_id;
             std::cout << "Versuche Spiel zu laden, ID: " << game_to_load_id << std::endl;
-            //std::optional<FullGameData> game_data_opt = db_instance->loadFullGame(game_to_load_id);
-            std::optional<FullGameData> game_data_opt;
+            std::optional<FullGameData> game_data_opt = db_instance->loadFullGame(game_to_load_id);
+            //std::optional<FullGameData> game_data_opt;
 
-            ///////test
-            if (game_to_load_id == 1) { // Speziell für unser Testspiel 1
-                FullGameData test_full_game;
-                test_full_game.header = m_db_game_list_cache[m_db_selected_game_idx]; // Nimm den Header, den wir haben
-                // Füge ein paar Testzüge hinzu
-                MoveData move1;
-                move1.san = "e4"; move1.uci = "e2e4"; move1.fen_after_move = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1";
-                test_full_game.moves.push_back(move1);
-                MoveData move2;
-                move2.san = "e5"; move2.uci = "e7e5"; move2.fen_after_move = "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2";
-                test_full_game.moves.push_back(move2);
-                game_data_opt = test_full_game;
-                ///////////////////////
-            }
+           
             if (game_data_opt) {
                 std::cout << "Spiel ID " << game_to_load_id << " erfolgreich geladen." << std::endl;
                 this->NotifyGameLoadedFromDatabase(*game_data_opt);
