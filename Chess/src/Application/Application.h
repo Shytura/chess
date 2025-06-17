@@ -153,7 +153,12 @@ public:
      */
     glm::mat4 m_CoordinateTransform;
 
-
+    ChessDatabase* GetChessDatabase() {
+        if (m_chess_db) {
+            return m_chess_db.get();
+        }
+        return nullptr;
+    }
     
     bool m_LeftMouseButtonPressed = false;
     bool m_RightMouseButtonPressed = false;
@@ -417,7 +422,7 @@ private:
 
     bool m_gameStarted = false;
 
-
+    std::unique_ptr<ChessDatabase> m_chess_db;
 
     std::chrono::_V2::system_clock::time_point lastFrame;
 

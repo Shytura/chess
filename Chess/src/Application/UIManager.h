@@ -5,6 +5,8 @@
 #include <imgui.h>
 #include "Enums.h"
 #include "GameSettings.h"
+#include "../Database/database.h"
+//#include "Application.h"
 
 class Application; // Forward declaration
 
@@ -37,7 +39,14 @@ public:
     void ShowGameControlPanel(bool show) { s_ShowGameControlWindow = show; }
     void ShowDatabasePanel(bool show) { s_ShowDatabaseWindow = show; }
     
+    UIAction DrawPlayDatabase(); // Deine Funktion für das DB-Replay-UI
+    void RenderDatabasePanel(bool* p_open); // Dein Panel zum Suchen/Laden von DB-Spielen
+    void InitializeDatabasePanel();
 
+    // Methode, die vom DatabasePanel aufgerufen wird, wenn ein Spiel geladen wurde
+    void NotifyGameLoadedFromDatabase(const FullGameData& game_data);
+    // Methode, um das Datenbank-Replay zu beenden
+    void EndDatabaseReplay();
     
 
     void ResetNetworkState() {
@@ -104,7 +113,7 @@ private:
     bool s_ShowFENWindow = false;     // Boolean flag to show/hide the FEN window
     bool s_ShowEngineWindow = false; // Boolean flag to show/hide the engine window
     bool s_ShowGameControlWindow = false;
-    bool s_ShowDatabaseWindow = false;
+    bool s_ShowDatabaseWindow = true;
 
     bool m_rotate = false;
     bool m_lockRotate = true;
@@ -162,6 +171,7 @@ private:
     UIAction DrawPlayNetworkHostAnalysis();
     UIAction DrawPlayNetworkJoin();
     UIAction DrawPlayAnalysis();
+    //UIAction DrawPlayDatabase();
     UIAction DrawPlayQuizzes();
 
     UIAction DrawPlayAgainstHumanLocalMenu();
@@ -208,7 +218,7 @@ private:
 
     void RenderSettingsPanel(bool* show);
    
-    void RenderDatabasePanel(bool* show);
+    //void RenderDatabasePanel(bool* show);
     
 
     void RenderEnginePanel(bool* show);
@@ -225,5 +235,15 @@ private:
     char m_NetworkDisplayName[32] = "";  // Your name shown in network games
     char m_ConnectedPlayerName[32] = "";
 
-    
+    bool m_is_database_replay_active = false;          // <<< NEU: Zeigt an, ob ein DB-Spiel aktiv wiedergegeben wird
+    std::optional<GameHeader> m_active_replay_game_header; // <<< NEU: Header des aktiven Replay-Spiels
+    int m_db_replay_current_move_idx = 0;       
+    Application* m_app;
+    bool m_db_needs_list_refresh = true;
+    char m_db_filter_white[128] = "";
+    char m_db_filter_black[128] = "";
+    char m_db_filter_event[128] = "";
+    char m_db_filter_eco[128] = "";
+    std::vector<GameHeader> m_db_game_list_cache;
+    int m_db_selected_game_idx = -1;
 };

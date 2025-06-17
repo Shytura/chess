@@ -171,6 +171,19 @@ void GameStateManager::CancelSelection(){
     
 }
 
+/*void GameStateManager::SetCurrentFEN(std::string fen) {
+    //Reset();
+    m_BoardFEN = fen;
+    m_BoardFENprev[0] = m_BoardFEN;
+    m_Board.FromFEN(m_BoardFEN);
+    Colour playerTurn = m_Board.GetPlayerTurn();
+    if(playerTurn == Black) m_ClockManager.SwitchPlayer();
+}*/
+void GameStateManager::SetCurrentFENForDisplay(const std::string& fen) {
+    m_currentFENForDisplay = fen;
+    m_hasSpecificFENForDisplay = true;
+}
+
 
 Square GameStateManager::GetBoardSquareFromMousePosition(glm::vec2 point, bool boardRotated) const {
     Square selectedSquare = INVALID_SQUARE;

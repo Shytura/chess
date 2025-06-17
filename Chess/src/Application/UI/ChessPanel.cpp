@@ -167,11 +167,11 @@ float chessboardRightScreen = ((chessboardRightWorld - worldLeft) / (worldRight 
 // Use this margin for text padding
 ImGui::SetCursorPosY(ImGui::GetCursorPosY() + ImGui::GetFontSize()*2);
 ImGui::SetCursorPosX(chessboardLeftScreen);
-ImGui::Text(topPlayerName.c_str());
+ImGui::Text("%s", topPlayerName.c_str());
 
 float topTimeTextWidth = ImGui::CalcTextSize(topTimeText.c_str()).x;
 ImGui::SameLine(chessboardRightScreen - topTimeTextWidth);
-ImGui::Text(topTimeText.c_str());
+ImGui::Text("%s", topTimeText.c_str());
 
 
 
@@ -243,11 +243,11 @@ ImGui::Text(topTimeText.c_str());
     application.m_ChessViewportSize = originalViewportSize; // Reset viewport size to original after rendering
     
     ImGui::SetCursorPosX(chessboardLeftScreen);
-    ImGui::Text(bottomPlayerName.c_str());
+    ImGui::Text("%s",bottomPlayerName.c_str());
 
     float bottomTimeTextWidth = ImGui::CalcTextSize(topTimeText.c_str()).x;
     ImGui::SameLine(chessboardRightScreen - bottomTimeTextWidth);
-    ImGui::Text(bottomTimeText.c_str());
+    ImGui::Text("%s",bottomTimeText.c_str());
     ImGui::End();
     ImGui::PopStyleVar(4); 
 

@@ -78,7 +78,19 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
         "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ .,:;!?\"(){}<>_+-*/\\~=#$%&'@^äöüßÄÖÜ"
     );
 
-
+    try {
+        const std::string db_filename = "C:/Users/Dell/chess/Chess/src/Application/chess.db"; // <<< DEIN DATENBANKDATEINAME
+        // Du kannst hier auch einen Pfad angeben, z.B. "data/chess_games.db"
+        // Stelle sicher, dass das Verzeichnis existiert oder SQLite es erstellen kann.
+        m_chess_db = std::make_unique<ChessDatabase>(db_filename);
+        std::cout << "Datenbank '" << db_filename << "' erfolgreich initialisiert." << std::endl;
+    } catch (const std::runtime_error& e) {
+        std::cerr << "FEHLER beim Initialisieren der Datenbank: " << e.what() << std::endl;
+        m_chess_db = nullptr; // Wichtig für Fehlerfälle
+    } catch (...) {
+        std::cerr << "Unbekannter FEHLER beim Initialisieren der Datenbank." << std::endl;
+        m_chess_db = nullptr;
+    }
 
 
     m_GameState = std::make_unique<GameStateManager>(m_Engine.get());
@@ -476,7 +488,7 @@ void Application::HandleUIAction(UIAction action) {
                 case UIAction::PlayNetwork: m_AppState = AppState::PlayNetwork; break;
                 case UIAction::Quizzes: m_AppState = AppState::QuizzesScreen; break;
                 case UIAction::AnalyzeGames: m_AppState = AppState::AnalyzeGamesScreen; break;
-                
+                case UIAction::DatabaseMenu: m_AppState = AppState::DatabaseScreen; break;
                 default: break;
             }
             break;
@@ -665,6 +677,11 @@ void Application::HandleUIAction(UIAction action) {
                 default: break;
             }
             break;
+        case AppState::DatabaseScreen:
+            switch(action) {
+                case UIAction::Back: m_AppState = AppState::PlayMenu; break;
+                default: break;    
+            }
         case AppState::InGame:
             switch(action) {
                 case UIAction::Back:

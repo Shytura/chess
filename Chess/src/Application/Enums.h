@@ -19,6 +19,7 @@ enum class AppState
     PlayLocalEngine, // Showing options for playing against the engine
     QuizzesScreen,       // Showing options for quizzes
     AnalyzeGamesScreen,  // Showing options for analyzing games
+    DatabaseScreen,
     PlayOptions,  // Showing options for playing (e.g., against engine, time controls)
     InGame,         // Actively playing or viewing a game/analysis
     InGameDouble,
@@ -48,6 +49,7 @@ enum class UIAction
     AnalyzeGames,    // From GameModeMenu, requests transition to InGame (Analysis mode)
     Quizzes,       // From GameModeMenu, requests transition to a Quiz state (if you add one)
     BackToMainMenu,   // From GameModeMenu or other screens
+    DatabaseMenu,
 
     // Actions within InGame (could be reported by UI like buttons)
     // NewGame, UndoMove, RedoMove, SaveGame, LoadGame etc.

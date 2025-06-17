@@ -16,8 +16,7 @@ public:
     
     UIAction Update();
    
-
-    
+    void SetCurrentFENForDisplay(const std::string& fen);
     const Board& GetBoard() const { return m_Board; }
     bool IsGameOver() const { return m_mate || m_staleMate; };
     bool IsMate() const { return m_mate; };
@@ -120,6 +119,9 @@ private:
     BitBoard m_KingCheck = 0;
 
     Move m_lastMove;
+    std::string m_currentFENForDisplay;         // <<< NEUE MEMBER-VARIABLE
+    bool m_hasSpecificFENForDisplay = false;    // <<< NEUER FLAG
+    
     
 
 };

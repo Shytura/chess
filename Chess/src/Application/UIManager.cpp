@@ -22,7 +22,7 @@
 #include "Graphics/Framebuffer.h"
 #include "ClockManager.h"
 
-#
+#include "Application.h"
 
 #include "Utility/FileDialog.h"
 
@@ -232,6 +232,49 @@ void UIManager::Init() {
 
     m_rotate = false;
     m_lockRotate = true;
+    m_db_needs_list_refresh = false;
+    GameHeader test_game1;
+    test_game1.game_db_id = 1;
+    test_game1.white_player_name = "Test Spieler Weiß 1";
+    test_game1.black_player_name = "Test Spieler Schwarz 1";
+    test_game1.white_elo = 1600;
+    test_game1.black_elo = 1550;
+    test_game1.date = "2023.10.26";
+    test_game1.event = "Test Turnier";
+    test_game1.site = "Testhausen";
+    test_game1.round = "1";
+    test_game1.result = "1-0";
+    test_game1.eco_code = "B01";
+    m_db_game_list_cache.push_back(test_game1);
+
+    GameHeader test_game2;
+    test_game2.game_db_id = 2;
+    test_game2.white_player_name = "Anna Log";
+    test_game2.black_player_name = "Otto Normal";
+    test_game2.white_elo = std::nullopt; // Kein Elo bekannt
+    test_game2.black_elo = 1200;
+    test_game2.date = "2023.11.15";
+    test_game2.event = "Freundschaftsspiel";
+    test_game2.site = "Online";
+    test_game2.round = "-";
+    test_game2.result = "1/2-1/2";
+    test_game2.eco_code = "C47";
+    m_db_game_list_cache.push_back(test_game2);
+
+    GameHeader test_game3;
+    test_game3.game_db_id = 3;
+    test_game3.white_player_name = "Meister Zufall";
+    test_game3.black_player_name = "Dr. Fehler";
+    test_game3.white_elo = 2200;
+    test_game3.black_elo = 1900;
+    test_game3.date = "????.??.??";
+    test_game3.event = "Blitzturnier";
+    test_game3.site = "?";
+    test_game3.round = "3.2";
+    test_game3.result = "0-1";
+    test_game3.eco_code = "A00";
+    m_db_game_list_cache.push_back(test_game3);
+
 }
 
 
@@ -303,6 +346,7 @@ UIAction UIManager::Draw(AppState currentAppState) {
    
             case AppState::QuizzesScreen: requestedAction = DrawPlayQuizzes(); break;
             case AppState::AnalyzeGamesScreen: requestedAction = DrawPlayAnalysis(); break;
+            case AppState::DatabaseScreen: requestedAction = DrawPlayDatabase(); break;
             case AppState::OptionsScreen: requestedAction = DrawOptionsScreen(); break;
             case AppState::CreditsScreen: requestedAction = DrawCreditsScreen(); break;
             case AppState::InGameDouble:
@@ -701,6 +745,9 @@ UIAction UIManager::DrawPlay()
     if (ImGui::Button("Analyze Games", ImVec2(button_width, button_height))) requestedAction = UIAction::AnalyzeGames;
     ImGui::Dummy(ImVec2(1.0f, button_spacing_y * 2.0f));  // Doppelter Abstand vor Back-Button
 
+    SetCursorForCenteredElement(button_width, window_size);
+    if (ImGui::Button("Database", ImVec2(button_width, button_height))) requestedAction = UIAction::DatabaseMenu;
+    ImGui::Dummy(ImVec2(1.0f, button_spacing_y * 2.0f));  
 
     return requestedAction;
 }
@@ -833,7 +880,256 @@ UIAction UIManager::DrawPlayAnalysis() {
     return requestedAction;
 }
 
+// UIManager.cpp
+void UIManager::NotifyGameLoadedFromDatabase(const FullGameData& game_data) {
+    m_GameStateManager->Reset(); // Oder spezifischeres Reset
 
+    std::vector<std::string> fen_history_for_replay;
+    fen_history_for_replay.push_back(game_data.initial_fen);
+    for (const auto& move : game_data.moves) {
+        fen_history_for_replay.push_back(move.fen_after_move);
+    }
+    m_GameStateManager->SetMBoardFENprev(fen_history_for_replay);
+    // m_GameStateManager->SetCurrentGameHeader(game_data.header); // Falls GameStateManager den Header speichert
+
+    m_active_replay_game_header = game_data.header;
+    m_is_database_replay_active = true;
+    m_db_replay_current_move_idx = 0;
+
+    s_ShowDatabaseWindow = false; // Schließe das Such-Panel
+    std::cout << "UIManager: Spiel ID " << game_data.header.game_db_id << " für Replay vorbereitet." << std::endl;
+}
+
+void UIManager::EndDatabaseReplay() {
+    m_is_database_replay_active = false;
+    m_active_replay_game_header.reset();
+    m_GameStateManager->SetMBoardFENprev({});
+    m_db_replay_current_move_idx = 0;
+}
+
+void UIManager::InitializeDatabasePanel() {
+    m_db_needs_list_refresh = true;
+    m_is_database_replay_active = false; // Stelle sicher, dass kein Replay aktiv ist, wenn das Panel geöffnet wird
+}
+
+// --- Deine UIAction UIManager::DrawPlayDatabase() Funktion ---
+UIAction UIManager::DrawPlayDatabase() {
+    UIAction requestedAction = UIAction::None;
+    ImVec2 window_size = ImGui::GetWindowSize(); // oder viewport->WorkSize
+
+    // --- Titel für den Replay-Modus ---
+    const char* title = "Datenbank Spiel-Replay";
+    ImVec2 title_size = ImGui::CalcTextSize(title);
+    SetCursorForCenteredElement(title_size.x, window_size);
+    ImGui::TextUnformatted(title);
+    ImGui::Separator();
+    ImGui::Spacing();
+    if (s_ShowDatabaseWindow) { // s_ShowDatabaseWindow steuert das Such-Panel
+    RenderDatabasePanel(&s_ShowDatabaseWindow);
+    }
+    // Verwende m_is_database_replay_active
+    if (m_is_database_replay_active && m_active_replay_game_header) {
+        const auto& header = *m_active_replay_game_header;
+        ImGui::TextWrapped("Spiel: %s (%s) vs %s (%s) - Ergebnis: %s",
+                           header.white_player_name.c_str(),
+                           (header.white_elo ? std::to_string(*header.white_elo) : "N/A").c_str(),
+                           header.black_player_name.c_str(),
+                           (header.black_elo ? std::to_string(*header.black_elo) : "N/A").c_str(),
+                           header.result.c_str());
+        ImGui::Text("Event: %s, Datum: %s, ECO: %s", header.event.c_str(), header.date.c_str(), header.eco_code.c_str());
+        ImGui::Spacing();
+    } else {
+        ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f), "Fehler: Kein Datenbankspiel zum Abspielen aktiv!");
+        if (ImGui::Button("Zum Datenbank-Browser")) {
+            //this->EndDatabaseReplay(); // Beende den Replay-Modus korrekt
+            s_ShowDatabaseWindow = true; // Öffne das Such-Panel wieder
+            //Application::Get().SetAppState(AppState::AnalyzeGamesScreen); // Gehe zum Such-State
+        }
+        return requestedAction;
+    }
+
+    // --- Schachbrett-Anzeige ---
+    const auto& fen_history = m_GameStateManager->GetMBoardFENprev();
+    if (fen_history.empty()) {
+        ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f), "Fehler: Keine Züge (FENs) für das Replay verfügbar!");
+    } else {
+        if (m_db_replay_current_move_idx < 0) m_db_replay_current_move_idx = 0;
+        if (m_db_replay_current_move_idx >= fen_history.size()) m_db_replay_current_move_idx = fen_history.size() - 1;
+
+        m_GameStateManager->SetCurrentFENForDisplay(fen_history[m_db_replay_current_move_idx]);
+        RenderChessPanel(m_rotate, 1, false); // Annahme: RenderChessPanel nutzt GetCurrentFENForDisplay
+
+        ImGui::Spacing();
+
+        // --- Replay-Steuerelemente ---
+        ImGui::Text("Zug: %d / %zu", m_db_replay_current_move_idx, fen_history.size() - 1);
+
+        float button_width = 100;
+        float button_height = 30;
+
+        if (ImGui::Button("|< (Anfang)", ImVec2(button_width, button_height))) {
+            m_db_replay_current_move_idx = 0;
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("< (Zurück)", ImVec2(button_width, button_height))) {
+            if (m_db_replay_current_move_idx > 0) m_db_replay_current_move_idx--;
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("> (Vor)", ImVec2(button_width, button_height))) {
+            if (m_db_replay_current_move_idx < fen_history.size() - 1) m_db_replay_current_move_idx++;
+        }
+        ImGui::SameLine();
+        if (ImGui::Button(">| (Ende)", ImVec2(button_width, button_height))) {
+            m_db_replay_current_move_idx = fen_history.size() - 1;
+        }
+        ImGui::Spacing();
+
+        ImGui::PushItemWidth(ImGui::GetContentRegionAvail().x * 0.8f);
+        ImGui::SliderInt("##MoveSlider", &m_db_replay_current_move_idx, 0, fen_history.size() - 1, "%d");
+        ImGui::PopItemWidth();
+        ImGui::Spacing();
+    }
+
+    // --- Button zum Verlassen des Replay-Modus ---
+    ImGui::Separator();
+    if (ImGui::Button("Datenbank-Browser öffnen", ImVec2(window_size.x * 0.3f, 40))) { // Etwas breiter
+        //this->EndDatabaseReplay();
+        s_ShowDatabaseWindow = true; // Öffne das Such-Panel wieder
+        //Application::Get().SetAppState(AppState::AnalyzeGamesScreen); // Gehe zum Such-State
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Zurück zum Hauptmenü", ImVec2(window_size.x * 0.3f, 40))) { // Etwas breiter
+        //this->EndDatabaseReplay();
+        m_GameStateManager->Reset(); // Komplettes Reset für GameStateManager
+        requestedAction = UIAction::BackToMainMenu;
+    }
+
+    return requestedAction;
+}
+void UIManager::RenderDatabasePanel(bool* p_open) {
+    if (!*p_open) {
+        m_db_needs_list_refresh = true; // Setze für den nächsten Öffnungsversuch zurück
+        return;
+    }
+
+    ImGui::Begin("Datenbank-Browser", p_open);
+
+    ChessDatabase* db_instance = nullptr;
+    try {
+        Application& app = Application::Get(); // Holt die Referenz
+        db_instance = app.GetChessDatabase();  // Ruft die Getter-Methode aus Application auf
+    } catch (const std::exception& e) {
+        ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f), "FEHLER: Application-Instanz nicht verfügbar!");
+        ImGui::TextWrapped("Details: %s", e.what());
+        ImGui::End();
+        return;
+    }
+
+    if (!db_instance) {
+        ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f), "FEHLER: Datenbankverbindung nicht verfügbar!");
+        ImGui::TextWrapped("Stellen Sie sicher, dass die Datenbank-Datei korrekt initialisiert wurde.");
+        ImGui::End();
+        return;
+    }
+
+    // UI-Elemente für Filter (verwendet UIManager-Member m_db_filter_white etc.)
+    ImGui::Text("Spiele suchen:");
+    ImGui::InputText("Weiß##DBFilter", m_db_filter_white, IM_ARRAYSIZE(m_db_filter_white));
+    ImGui::SameLine();
+    ImGui::InputText("Schwarz##DBFilter", m_db_filter_black, IM_ARRAYSIZE(m_db_filter_black));
+    ImGui::InputText("Event##DBFilter", m_db_filter_event, IM_ARRAYSIZE(m_db_filter_event));
+    ImGui::SameLine();
+    ImGui::InputText("ECO##DBFilter", m_db_filter_eco, IM_ARRAYSIZE(m_db_filter_eco));
+
+    if (ImGui::Button("Suchen##DBFilter") || m_db_needs_list_refresh) {
+        std::cout << "Suche Spiele mit Filtern: W='" << m_db_filter_white
+                  << "', B='" << m_db_filter_black << "', E='" << m_db_filter_event
+                  << "', ECO='" << m_db_filter_eco << "'" << std::endl;
+
+        m_db_game_list_cache = db_instance->findGames(
+            m_db_filter_white,
+            m_db_filter_black,
+            m_db_filter_event,
+            m_db_filter_eco,
+            100 // Limit der Ergebnisse
+        );
+        m_db_selected_game_idx = -1;
+        m_db_needs_list_refresh = false;
+        if (m_db_game_list_cache.empty()) {
+            // Erwäge hier ein ImGui-Popup statt std::cout
+            std::cout << "Keine Spiele für die aktuellen Filter gefunden." << std::endl;
+            // this->ShowModalPopup("Suche", "Keine Spiele für die Filter gefunden.");
+        } else {
+            std::cout << m_db_game_list_cache.size() << " Spiele gefunden." << std::endl;
+        }
+    }
+    ImGui::Separator();
+
+    ImGui::Text("Gefundene Spiele: %zu", m_db_game_list_cache.size());
+
+    float list_height = ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing() * 2.5f;
+    if (list_height < ImGui::GetTextLineHeightWithSpacing() * 5) list_height = ImGui::GetTextLineHeightWithSpacing() * 5;
+
+    if (ImGui::BeginListBox("##DBGameList", ImVec2(-FLT_MIN, list_height))) {
+        for (int i = 0; i < m_db_game_list_cache.size(); ++i) {
+            const auto& header = m_db_game_list_cache[i];
+            std::stringstream ss;
+            ss << "#" << header.game_db_id << ": "
+               << header.white_player_name << " (" << (header.white_elo ? std::to_string(*header.white_elo) : "----") << ") vs "
+               << header.black_player_name << " (" << (header.black_elo ? std::to_string(*header.black_elo) : "----") << ") "
+               << "[" << header.result << "]";
+            if (header.event != "Unknown" && !header.event.empty()) ss << " - " << header.event;
+            if (!header.eco_code.empty() && header.eco_code != "?") ss << " (" << header.eco_code << ")";
+
+            if (ImGui::Selectable(ss.str().c_str(), m_db_selected_game_idx == i)) {
+                m_db_selected_game_idx = i;
+            }
+            if (ImGui::IsItemHovered()) {
+                ImGui::BeginTooltip();
+                ImGui::Text("ID: %d, Datum: %s", header.game_db_id, header.date.c_str());
+                ImGui::Text("Event: %s, Ort: %s, Runde: %s", header.event.c_str(), header.site.c_str(), header.round.c_str());
+                ImGui::EndTooltip();
+            }
+        }
+        ImGui::EndListBox();
+    }
+
+    if (m_db_selected_game_idx != -1 && m_db_selected_game_idx < m_db_game_list_cache.size()) {
+        if (ImGui::Button("Ausgewähltes Spiel laden und abspielen", ImVec2(-FLT_MIN, 0))) {
+            int game_to_load_id = m_db_game_list_cache[m_db_selected_game_idx].game_db_id;
+            std::cout << "Versuche Spiel zu laden, ID: " << game_to_load_id << std::endl;
+            //std::optional<FullGameData> game_data_opt = db_instance->loadFullGame(game_to_load_id);
+            std::optional<FullGameData> game_data_opt;
+
+            ///////test
+            if (game_to_load_id == 1) { // Speziell für unser Testspiel 1
+                FullGameData test_full_game;
+                test_full_game.header = m_db_game_list_cache[m_db_selected_game_idx]; // Nimm den Header, den wir haben
+                // Füge ein paar Testzüge hinzu
+                MoveData move1;
+                move1.san = "e4"; move1.uci = "e2e4"; move1.fen_after_move = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1";
+                test_full_game.moves.push_back(move1);
+                MoveData move2;
+                move2.san = "e5"; move2.uci = "e7e5"; move2.fen_after_move = "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2";
+                test_full_game.moves.push_back(move2);
+                game_data_opt = test_full_game;
+                ///////////////////////
+            }
+            if (game_data_opt) {
+                std::cout << "Spiel ID " << game_to_load_id << " erfolgreich geladen." << std::endl;
+                this->NotifyGameLoadedFromDatabase(*game_data_opt);
+            } else {
+                std::cerr << "UIManager: Fehler beim Laden von Spiel ID " << game_to_load_id << std::endl;
+                // this->ShowModalPopup("Fehler", "Spiel konnte nicht geladen werden.", true);
+            }
+        }
+    } else {
+        ImGui::BeginDisabled();
+        ImGui::Button("Ausgewähltes Spiel laden und abspielen", ImVec2(-FLT_MIN, 0));
+        ImGui::EndDisabled();
+    }
+    ImGui::End();
+}
 
 UIAction UIManager::DrawPlayLocalHuman() {
     // Static variables to store the user's selections
@@ -1403,7 +1699,7 @@ UIAction UIManager::DrawGameOverDialog() {
 
     ImGui::OpenPopup(popup_title);
     
-    char *buttonText = "Return to Main Menu.";
+    const char *buttonText = "Return to Main Menu.";
     ImVec2 textSize = ImGui::CalcTextSize(buttonText);
 
     // Center the popup
