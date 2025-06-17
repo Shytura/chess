@@ -520,4 +520,6 @@ private:
 
     AppState m_AppState = AppState::Initializing;
     
+
+    std::filesystem::path m_executablePath;
 };

@@ -30,7 +30,8 @@ enum class AppState
     PlayNetwork,
     PlayNetworkHostP2P,
     PlayNetworkHostAnalysis,
-    PlayNetworkJoin
+    PlayNetworkJoin,
+    DatabaseGame
 };
 
 // Actions initiated by the UI (Reported by UIManager)
@@ -99,5 +100,8 @@ enum class UIAction
     PlayNetwork,
     Exit,
     Resume,
-    GameOver
+    GameOver,
+
+    RefreshDatabase,
+    LoadDatabaseGame
 };

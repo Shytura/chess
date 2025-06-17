@@ -73,13 +73,22 @@ void UIManager::RenderRotationRow(){
     }
 }
 void UIManager::RenderGameControlPanel(bool* show) {
-    if (*show){
-        ImGui::Begin("GameControl", show);
-        RenderNavigationRow();
-        RenderClockRow();
-        RenderRotationRow();
-        ImGui::End();
-    }
+    if (!*show) return;
+
+    const ImGuiViewport* viewport = ImGui::GetMainViewport();
+    ImVec2 windowSize = ImVec2(viewport->WorkSize.x, viewport->WorkSize.y / 3.0f);
+    ImVec2 windowPos = ImVec2(viewport->WorkPos.x, viewport->WorkPos.y + viewport->WorkSize.y * (2.0f/3.0f)); // Position at bottom
+    
+    ImGui::SetNextWindowSize(windowSize, ImGuiCond_Always);
+    ImGui::SetNextWindowPos(windowPos, ImGuiCond_Always);
+
+    ImGuiWindowFlags window_flags = ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoTitleBar;
+    ImGui::Begin("GameControl", show, window_flags);
+    RenderNavigationRow();
+    //RenderClockRow();
+    //RenderRotationRow();
+    ImGui::End();
+    
 }
 
 

@@ -227,12 +227,12 @@ void UIManager::Init() {
     s_ShowFENWindow = false;      // Boolean flag to show/hide the FEN window
     s_ShowEngineWindow = false;   // Boolean flag to show/hide the engine window
     s_ShowGameControlWindow = false; 
-    s_ShowDatabaseWindow = true; //
+    s_ShowDatabaseWindow = false; //
     //if(m_playAgainstEngine || m_gameStarted) s_ShowGameControlWindow = false;
 
     m_rotate = false;
     m_lockRotate = true;
-    m_db_needs_list_refresh = false;
+    
     
 }
 
@@ -316,6 +316,11 @@ UIAction UIManager::Draw(AppState currentAppState) {
                 RenderChessPanel( false, 1, true);
                 RenderChessPanel(true, 2, true);
                 RenderEnginePanel(&show);
+                break;
+            case AppState::DatabaseGame:
+                RenderChessPanel( false, 1, true);
+                RenderChessPanel(true, 2, true);
+                RenderGameControlPanel(&show);
                 break;
             case AppState::InGame:
                 RenderChessPanel(m_rotate);
@@ -839,144 +844,171 @@ UIAction UIManager::DrawPlayAnalysis() {
     return requestedAction;
 }
 
-// UIManager.cpp
-void UIManager::NotifyGameLoadedFromDatabase(const FullGameData& game_data) {
-    m_GameStateManager->Reset(); // Oder spezifischeres Reset
 
-    std::vector<std::string> fen_history_for_replay;
-    //fen_history_for_replay.push_back(game_data.initial_fen);
-    for (const auto& move : game_data.moves) {
-        //fen_history_for_replay.push_back(move.fen_after_move);
-    }
-    m_GameStateManager->SetMBoardFENprev(fen_history_for_replay);
-    // m_GameStateManager->SetCurrentGameHeader(game_data.header); // Falls GameStateManager den Header speichert
 
-    m_active_replay_game_header = game_data.header;
-    m_is_database_replay_active = true;
-    m_db_replay_current_move_idx = 0;
-
-    s_ShowDatabaseWindow = false; // Schließe das Such-Panel
-    std::cout << "UIManager: Spiel ID " << game_data.header.game_db_id << " für Replay vorbereitet." << std::endl;
-}
-
-void UIManager::EndDatabaseReplay() {
-    m_is_database_replay_active = false;
-    m_active_replay_game_header.reset();
-    m_GameStateManager->SetMBoardFENprev({});
-    m_db_replay_current_move_idx = 0;
-}
-
-void UIManager::InitializeDatabasePanel() {
-    m_db_needs_list_refresh = true;
-    m_is_database_replay_active = false; // Stelle sicher, dass kein Replay aktiv ist, wenn das Panel geöffnet wird
-}
 
 // --- Deine UIAction UIManager::DrawPlayDatabase() Funktion ---
 UIAction UIManager::DrawPlayDatabase() {
     UIAction requestedAction = UIAction::None;
-    ImVec2 window_size = ImGui::GetWindowSize(); // oder viewport->WorkSize
+    ImVec2 window_size = ImGui::GetWindowSize();
 
-    // --- Titel für den Replay-Modus ---
-    const char* title = "Datenbank Spiel-Replay";
-    ImVec2 title_size = ImGui::CalcTextSize(title);
+
+
+    // Clean centered layout without panels
+    const char* sub_menu_title = "Database Replay Menu";
+    ImVec2 title_size = ImGui::CalcTextSize(sub_menu_title);
     SetCursorForCenteredElement(title_size.x, window_size);
-    ImGui::TextUnformatted(title);
-    ImGui::Separator();
-    ImGui::Spacing();
-    if (s_ShowDatabaseWindow) { // s_ShowDatabaseWindow steuert das Such-Panel
-    RenderDatabasePanel(&s_ShowDatabaseWindow);
-    }
-    // Verwende m_is_database_replay_active
-    if (m_is_database_replay_active && m_active_replay_game_header) {
-        const auto& header = *m_active_replay_game_header;
-        ImGui::TextWrapped("Spiel: %s (%s) vs %s (%s) - Ergebnis: %s",
-                           header.white_player_name.c_str(),
-                           (header.white_elo ? std::to_string(*header.white_elo) : "N/A").c_str(),
-                           header.black_player_name.c_str(),
-                           (header.black_elo ? std::to_string(*header.black_elo) : "N/A").c_str(),
-                           header.result.c_str());
-        ImGui::Text("Event: %s, ECO: %s", header.event.c_str(), header.eco_code.c_str());
-        ImGui::Spacing();
-    } else {
-        ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f), "Fehler: Kein Datenbankspiel zum Abspielen aktiv!");
-        if (ImGui::Button("Zum Datenbank-Browser")) {
-            //this->EndDatabaseReplay(); // Beende den Replay-Modus korrekt
-            s_ShowDatabaseWindow = true; // Öffne das Such-Panel wieder
-            //Application::Get().SetAppState(AppState::AnalyzeGamesScreen); // Gehe zum Such-State
-        }
-        return requestedAction;
-    }
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 50.0f);
+    ImGui::TextUnformatted(sub_menu_title);
 
-    // --- Schachbrett-Anzeige ---
-    const auto& fen_history = m_GameStateManager->GetMBoardFENprev();
-    if (fen_history.empty()) {
-        ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f), "Fehler: Keine Züge (FENs) für das Replay verfügbar!");
-    } else {
-        if (m_db_replay_current_move_idx < 0) m_db_replay_current_move_idx = 0;
-        if (m_db_replay_current_move_idx >= fen_history.size()) m_db_replay_current_move_idx = fen_history.size() - 1;
+    ImGui::Spacing(); ImGui::Spacing();
 
-        m_GameStateManager->SetCurrentFENForDisplay(fen_history[m_db_replay_current_move_idx]);
-        RenderChessPanel(m_rotate, 1, false); // Annahme: RenderChessPanel nutzt GetCurrentFENForDisplay
-
-        ImGui::Spacing();
-
-        // --- Replay-Steuerelemente ---
-        ImGui::Text("Zug: %d / %zu", m_db_replay_current_move_idx, fen_history.size() - 1);
-
-        float button_width = 100;
-        float button_height = 30;
-
-        if (ImGui::Button("|< (Anfang)", ImVec2(button_width, button_height))) {
-            m_db_replay_current_move_idx = 0;
-        }
-        ImGui::SameLine();
-        if (ImGui::Button("< (Zurück)", ImVec2(button_width, button_height))) {
-            if (m_db_replay_current_move_idx > 0) m_db_replay_current_move_idx--;
-        }
-        ImGui::SameLine();
-        if (ImGui::Button("> (Vor)", ImVec2(button_width, button_height))) {
-            if (m_db_replay_current_move_idx < fen_history.size() - 1) m_db_replay_current_move_idx++;
-        }
-        ImGui::SameLine();
-        if (ImGui::Button(">| (Ende)", ImVec2(button_width, button_height))) {
-            m_db_replay_current_move_idx = fen_history.size() - 1;
-        }
-        ImGui::Spacing();
-
-        ImGui::PushItemWidth(ImGui::GetContentRegionAvail().x * 0.8f);
-        ImGui::SliderInt("##MoveSlider", &m_db_replay_current_move_idx, 0, fen_history.size() - 1, "%d");
-        ImGui::PopItemWidth();
-        ImGui::Spacing();
-    }
-
-    // --- Button zum Verlassen des Replay-Modus ---
-    ImGui::Separator();
-    if (ImGui::Button("Datenbank-Browser öffnen", ImVec2(window_size.x * 0.3f, 40))) { // Etwas breiter
-        //this->EndDatabaseReplay();
-        s_ShowDatabaseWindow = true; // Öffne das Such-Panel wieder
-        //Application::Get().SetAppState(AppState::AnalyzeGamesScreen); // Gehe zum Such-State
-    }
+    // Single search bar section
+    ImVec2 search_size = ImVec2(window_size.x * 0.6f, 40.0f);
+    SetCursorForCenteredElement(search_size.x, window_size);
+    
+    ImGui::Text("Search games:");
     ImGui::SameLine();
-    if (ImGui::Button("Zurück zum Hauptmenü", ImVec2(window_size.x * 0.3f, 40))) { // Etwas breiter
-        
-            //this->EndDatabaseReplay(); // Beende den Replay-Modus korrekt
-            s_ShowDatabaseWindow = false; // Schließe das Such-Panel
-            ImGui::CloseCurrentPopup();
-            requestedAction =  UIAction::Back; // Request action to return to main menu
-        
+    ImGui::SetNextItemWidth(search_size.x * 0.7f);
+    bool searchChanged = ImGui::InputTextWithHint("##GlobalSearch", "Search players, results, dates...", 
+        m_DatabaseFilters.globalSearch, sizeof(m_DatabaseFilters.globalSearch));
+    
+    if (searchChanged) {
+        //printf("Search changed: %s\n", m_DatabaseFilters.globalSearch);
+        requestedAction = UIAction::RefreshDatabase;
     }
+
+    
+    ImGui::SameLine();
+    if (ImGui::Button("Clear")) {
+        m_DatabaseFilters.globalSearch[0] = '\0';
+        printf("Cleared search\n");
+        requestedAction = UIAction::RefreshDatabase;
+    }
+
+    ImGui::Spacing(); ImGui::Spacing();
+
+    // Table with scrollable content
+    ImVec2 table_size = ImVec2(window_size.x * 0.8f, window_size.y * 0.5f);
+    SetCursorForCenteredElement(table_size.x, window_size);
+    static int selectedRow = -1;
+    if (ImGui::BeginTable("DatabaseTable", 5, 
+        ImGuiTableFlags_Borders | 
+        ImGuiTableFlags_Resizable | 
+        ImGuiTableFlags_ScrollY | 
+        ImGuiTableFlags_RowBg |
+        ImGuiTableFlags_SizingFixedFit |
+        ImGuiTableFlags_Sortable,
+        table_size)) {
+        
+        // Setup columns with sorting
+        ImGui::TableSetupColumn("ID", ImGuiTableColumnFlags_WidthFixed | ImGuiTableColumnFlags_DefaultSort, 85.0f);
+        ImGui::TableSetupColumn("White Player", ImGuiTableColumnFlags_WidthStretch);
+        ImGui::TableSetupColumn("Black Player", ImGuiTableColumnFlags_WidthStretch);
+        ImGui::TableSetupColumn("Result", ImGuiTableColumnFlags_WidthFixed, 100.0f);
+        ImGui::TableSetupColumn("Date", ImGuiTableColumnFlags_WidthFixed, 120.0f);
+        ImGui::TableSetupScrollFreeze(0, 1);
+        ImGui::TableHeadersRow();
+
+        // Check for sorting changes
+        ImGuiTableSortSpecs* sortSpecs = ImGui::TableGetSortSpecs();
+        if (sortSpecs && sortSpecs->SpecsDirty) {
+            if (sortSpecs->SpecsCount > 0) {
+                const ImGuiTableColumnSortSpecs& spec = sortSpecs->Specs[0];
+                m_DatabaseFilters.sortColumn = spec.ColumnIndex;
+                m_DatabaseFilters.sortAscending = (spec.SortDirection == ImGuiSortDirection_Ascending);
+                printf("Sort changed: column %d, ascending: %s\n", spec.ColumnIndex, spec.SortDirection == ImGuiSortDirection_Ascending ? "true" : "false");
+                requestedAction = UIAction::RefreshDatabase;
+            }
+            sortSpecs->SpecsDirty = false;
+        }
+
+        // **DISPLAY THE ACTUAL DATA FROM m_CachedDatabaseGames**
+        
+        for (int row = 0; row < m_CachedGameHeaders.size(); row++) {
+            const auto& game = m_CachedGameHeaders[row];
+            
+            ImGui::TableNextRow();
+            
+           
+            
+            // Display the data
+            ImGui::TableSetColumnIndex(0);
+            ImGui::Text("%d", game.game_db_id);
+            
+            ImGui::TableSetColumnIndex(1);
+            ImGui::Text("%s", game.white_player_name.c_str());
+            
+            ImGui::TableSetColumnIndex(2);
+            ImGui::Text("%s", game.black_player_name.c_str());
+            
+            ImGui::TableSetColumnIndex(3);
+            ImGui::Text("%s", game.result.c_str());
+            
+            ImGui::TableSetColumnIndex(4);
+            ImGui::Text("%s", game.date.c_str());
+
+             // Make the entire row selectable
+             ImGui::TableSetColumnIndex(0);
+             bool isSelected = (selectedRow == row);
+             
+             if (ImGui::Selectable(("##row" + std::to_string(row)).c_str(), isSelected, 
+                 ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowItemOverlap)) {
+                 selectedRow = row;
+                 printf("Selected game ID: %d\n", game.game_db_id);
+             }
+             
+             // Highlight selected row
+             if (isSelected) {
+                 ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg0, 
+                     ImGui::GetColorU32(ImVec4(0.3f, 0.3f, 0.7f, 0.3f)));
+             }
+        }
+        
+        ImGui::EndTable();
+    }
+
+    ImGui::Spacing(); ImGui::Spacing();
+
+    // Display result count
+    ImGui::Text("Found %zu games", m_CachedGameHeaders.size());
+    ImGui::Spacing();
+
+    // Buttons
+    float button_width = window_size.x * 0.25f;
+    float button_height = 60.0f;
+
+    ImGui::SetCursorPosX(0);
+    if (ImGui::Button("Back", ImVec2(button_width * 0.9f, button_height))) {
+        requestedAction = UIAction::Back;
+    }
+    
+   
+    bool canStartGame = selectedRow >= 0 && selectedRow < m_CachedGameHeaders.size();
+    float startButtonWidth = std::max(100.0f, window_size.y * 0.25f);
+    
+    ImGui::SameLine();
+    ImGui::SetCursorPosX(window_size.x - startButtonWidth);
+    ImGui::BeginDisabled(!canStartGame);
+        if (ImGui::Button("Load Game", {startButtonWidth, button_height})) {
+            m_SelectedDatabaseGameId = m_CachedGameHeaders[selectedRow].game_db_id;
+            printf("Loading game with ID: %d\n", m_SelectedDatabaseGameId);
+            requestedAction = UIAction::LoadDatabaseGame;
+        }
+    ImGui::EndDisabled();
 
     return requestedAction;
 }
+
 void UIManager::RenderDatabasePanel(bool* p_open) {
     if (!*p_open) {
-        m_db_needs_list_refresh = true; // Setze für den nächsten Öffnungsversuch zurück
+        //m_db_needs_list_refresh = true; // Setze für den nächsten Öffnungsversuch zurück
         return;
     }
 
     ImGui::Begin("Datenbank-Browser", p_open);
 
-    ChessDatabase* db_instance = nullptr;
+    /*ChessDatabase* db_instance = nullptr;
     try {
         Application& app = Application::Get(); // Holt die Referenz
         db_instance = app.GetChessDatabase();  // Ruft die Getter-Methode aus Application auf
@@ -1076,8 +1108,12 @@ void UIManager::RenderDatabasePanel(bool* p_open) {
         ImGui::BeginDisabled();
         ImGui::Button("Ausgewähltes Spiel laden und abspielen", ImVec2(-FLT_MIN, 0));
         ImGui::EndDisabled();
-    }
+    }*/
     ImGui::End();
+}
+
+void UIManager::SetDatabaseGames(const std::vector<GameHeader>& games) {
+    m_CachedGameHeaders = games;
 }
 
 UIAction UIManager::DrawPlayLocalHuman() {

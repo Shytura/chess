@@ -3,6 +3,7 @@
 
 #include <string>
 #include <vector>
+#include <filesystem> // Für Dateipfade und Dateisystemoperationen
 #include <optional> // Für C++17. Wenn nicht verfügbar, alternative Lösungen bedenken.
 
 // Forward-Deklarationen für SQLite-Typen, um #include <sqlite3.h> im Header zu vermeiden.
@@ -70,7 +71,7 @@ public:
      * @param db_path Der Dateipfad zur SQLite-Datenbank (z.B. "chess.db").
      * @throws std::runtime_error Wenn die Datenbank nicht geöffnet werden kann.
      */
-    explicit ChessDatabase(const std::string& db_path);
+    explicit ChessDatabase(const std::filesystem::path& db_path);
 
     /**
      * @brief Destruktor. Schließt die Datenbankverbindung, falls sie offen ist.
@@ -97,8 +98,12 @@ public:
         const std::string& black_player_filter = "",
         const std::string& event_filter = "",
         const std::string& eco_filter = "",
+        int sort_column = 0,
+        bool sort_ascending = true,
         int limit = 100 // Ein sinnvolles Standardlimit
     );
+
+    std::vector<GameHeader> findGamesGlobalSearch(const std::string& search_term, int sort_column = 0, bool sort_ascending = true, int limit=100);
 
     /**
      * @brief Lädt die vollständigen Daten eines bestimmten Spiels anhand seiner Datenbank-ID.
@@ -108,15 +113,17 @@ public:
      */
     std::optional<FullGameData> loadFullGame(int game_db_id);
 
-private:
-    sqlite3* m_db_handle_ = nullptr; // Das SQLite-Datenbank-Handle.
-
-    /**
+     /**
      * @brief Interne Hilfsmethode zum Laden aller Züge für ein gegebenes Spiel.
      * @param game_db_id Die ID des Spiels.
      * @return Ein Vektor von MoveData-Objekten für das angegebene Spiel.
      */
     std::vector<MoveData> getMovesForGame(int game_db_id);
+
+private:
+    sqlite3* m_db_handle_ = nullptr; // Das SQLite-Datenbank-Handle.
+
+   
 
     // Statische Hilfsmethoden zum sicheren Abrufen von Daten aus SQLite-Statements.
     // Diese könnten auch public sein, wenn sie außerhalb nützlich sind, aber für die Kapselung hier private.

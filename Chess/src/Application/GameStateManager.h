@@ -83,6 +83,17 @@ public:
     ClockManager* GetClockManager() { return &m_ClockManager; }
 
     void SetEnginePosition(int depth = 0);
+
+    void AddFENToHistory(const std::string& fen) {
+        m_BoardFENprev.push_back(fen);
+        m_BoardFENidx = static_cast<int>(m_BoardFENprev.size()) - 1;
+    }
+    void SetFENHistoryIndex(int idx) {
+        if (idx >= 0 && idx < static_cast<int>(m_BoardFENprev.size())) {
+            m_BoardFENidx = idx;
+            m_BoardFEN = m_BoardFENprev[m_BoardFENidx];
+        }
+    }
 private:
     void BotMove();
 

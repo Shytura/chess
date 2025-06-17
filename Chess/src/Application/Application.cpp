@@ -57,6 +57,38 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
         OnKeyPressed(key, scancode, action, mods);
     });
 
+
+    char exePath[PATH_MAX];
+    #ifdef _WIN32
+        // Windows implementation
+        DWORD length = GetModuleFileNameA(NULL, exePath, PATH_MAX);
+        
+        if (length != 0 && length < PATH_MAX) {
+            m_executablePath = std::filesystem::path(std::string(exePath, length));
+            // Go to parent directory of executable
+            m_executablePath = m_executablePath.parent_path().parent_path();
+        } else {
+            std::cerr << "Warning: Could not determine executable path on Windows\n";
+            m_executablePath = std::filesystem::current_path();
+        }
+    #else
+        ssize_t count = readlink("/proc/self/exe", exePath, PATH_MAX);
+        if (count != -1) {
+            m_executablePath = std::filesystem::path(std::string(exePath, count));
+            // Go to parent directory of executable
+            m_executablePath = m_executablePath.parent_path().parent_path();
+        } else {
+            std::cerr << "Warning: Could not determine executable path\n";
+            m_executablePath = std::filesystem::current_path();
+        }
+    
+    #endif
+
+
+
+
+
+
     InitializeEngine();
 
     m_ChessViewportSize = glm::vec2(width, height);  
@@ -79,7 +111,8 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
     );
 
     try {
-        const std::string db_filename = "C:/Users/Dell/chess/Chess/src/Application/chess.db"; // <<< DEIN DATENBANKDATEINAME
+        const std::filesystem::path db_filename = m_executablePath / "src" / "Application" / "chess.db"; // <<< DEIN DATENBANKDATEINAME
+
         // Du kannst hier auch einen Pfad angeben, z.B. "data/chess_games.db"
         // Stelle sicher, dass das Verzeichnis existiert oder SQLite es erstellen kann.
         m_chess_db = std::make_unique<ChessDatabase>(db_filename);
@@ -93,10 +126,18 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
     }
 
 
+
     m_GameState = std::make_unique<GameStateManager>(m_Engine.get());
     m_UI = std::make_unique<UIManager>(m_WindowManager.get(), m_GameState.get(), m_Engine.get());
     m_UI->Init();
+    if(m_UI && m_chess_db) {
+        m_UI->SetDatabaseGames(m_chess_db->findGames("", "", "", "", 100));
+    } else {
+        std::cerr << "UIManager or ChessDatabase not initialized properly!" << std::endl;
+    }
+
     settings = m_UI->GetPendingGameSettings();
+    
 
     // Initialize NetworkManager
     m_NetworkManager = std::make_unique<NetworkManager>();
@@ -314,33 +355,12 @@ void Application::InitializeEngine() {
     
     #ifdef _WIN32
     // Windows implementation
-    DWORD length = GetModuleFileNameA(NULL, exePath, PATH_MAX);
-    std::filesystem::path executablePath;
-    if (length != 0 && length < PATH_MAX) {
-        executablePath = std::filesystem::path(std::string(exePath, length));
-        // Go to parent directory of executable
-        executablePath = executablePath.parent_path().parent_path();
-    } else {
-        std::cerr << "Warning: Could not determine executable path on Windows\n";
-        executablePath = std::filesystem::current_path();
-    }
-    
-    std::filesystem::path enginePath = executablePath / "Chess/engines/stockfish.exe";
+
+    std::filesystem::path enginePath = m_executablePath / "Chess/engines/stockfish.exe";
     
     #else
     
-    ssize_t count = readlink("/proc/self/exe", exePath, PATH_MAX);
-    std::filesystem::path executablePath;
-    if (count != -1) {
-        executablePath = std::filesystem::path(std::string(exePath, count));
-        // Go to parent directory of executable
-        executablePath = executablePath.parent_path().parent_path();
-    } else {
-        std::cerr << "Warning: Could not determine executable path\n";
-        executablePath = std::filesystem::current_path();
-    }
-    
-    std::filesystem::path enginePath = executablePath / "engines/stockfish";
+    std::filesystem::path enginePath = m_executablePath / "engines/stockfish";
     
     #endif
     
@@ -679,6 +699,58 @@ void Application::HandleUIAction(UIAction action) {
             break;
         case AppState::DatabaseScreen:
             switch(action) {
+                case UIAction::RefreshDatabase: {
+                    UIManager::DatabaseFilters filters = m_UI->GetDatabaseFilters();
+
+                    m_UI->SetDatabaseGames(m_chess_db->findGamesGlobalSearch(filters.globalSearch, filters.sortColumn, filters.sortAscending));
+                    break;
+                }
+                case UIAction::LoadDatabaseGame: {
+                    int gameId = m_UI->GetSelectedDatabaseGameId();
+                    if (gameId == -1) {
+                        std::cout << "No game selected!" << std::endl;
+                        break;
+                    }
+                    std::cout << "Loading game with ID: " << gameId << std::endl;
+                    std::optional<FullGameData> game = m_chess_db->loadFullGame(gameId);
+                    if(game){
+                        FullGameData fullGame = game.value();
+                        GameHeader header = fullGame.header;
+                        std::vector<MoveData> moves = fullGame.moves;
+                        
+                        
+
+                        char* whitename = (char*)(header.white_player_name.c_str());
+                        char* blackname = (char*)(header.black_player_name.c_str());
+
+                        
+                        strncpy(settings->m_LocalPlayerName, whitename, strlen(whitename) - 1);
+                        settings->m_LocalPlayerName[strlen(whitename) - 1] = '\0';
+                        strncpy(settings->m_LocalOpponentName, blackname, strlen(blackname) - 1);
+                        settings->m_LocalOpponentName[strlen(blackname) - 1] = '\0';
+             
+                        std::cout << settings->m_LocalPlayerName<< " vs " << settings->m_LocalOpponentName << std::endl;
+                        m_GameState->Reset();
+                        for (const MoveData& moveData : moves) {
+                            m_GameState->AddFENToHistory(moveData.fen_after_move);
+                        }
+                        m_GameState->SetFENHistoryIndex(0); // Reset history index to the start
+
+                        m_GameState->SetPlayAgainstEngine(false);
+                        m_GameState->SetGameStarted(true); // Enable game logic to run
+                        m_GameState->SetEnginePosition(); // Set the initial position from the FEN history
+                        m_UI->SetClockTimes(m_Clock->GetWhiteTimeRemaining(), m_Clock->GetBlackTimeRemaining());
+
+                       
+                        m_AppState = AppState::DatabaseGame; // Switch to in-game state
+                        
+                    } else {
+                        std::cout << "Failed to load game with ID: " << gameId << std::endl;
+                    }
+
+                    
+                    break;
+                }
                 case UIAction::Back: m_AppState = AppState::PlayMenu; break;
                 default: break;    
             }

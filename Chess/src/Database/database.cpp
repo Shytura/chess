@@ -4,6 +4,7 @@
 #include <stdexcept>
 #include <iostream>
 #include <sstream>
+#include <filesystem>
 
 // --- Implementierung der statischen Hilfsmethoden der Klasse ChessDatabase ---
 std::string ChessDatabase::safe_get_text(sqlite3_stmt* stmt, int col_idx) {
@@ -29,13 +30,13 @@ std::optional<double> ChessDatabase::safe_get_double(sqlite3_stmt* stmt, int col
 }
 
 // --- Implementierung der ChessDatabase Methoden ---
-ChessDatabase::ChessDatabase(const std::string& db_path) {
+ChessDatabase::ChessDatabase(const std::filesystem::path& db_path) {
     // Öffnet die Verbindung zur Datenbank, die von deinem Python-Skript erstellt wurde.
     if (sqlite3_open(db_path.c_str(), &m_db_handle_) != SQLITE_OK) {
         std::string errmsg = m_db_handle_ ? sqlite3_errmsg(m_db_handle_) : "SQLite konnte Fehlerpuffer nicht allokieren";
         if (m_db_handle_) sqlite3_close(m_db_handle_);
         m_db_handle_ = nullptr;
-        throw std::runtime_error("Kann Datenbank nicht öffnen: " + db_path + " - Fehler: " + errmsg);
+        throw std::runtime_error("Kann Datenbank nicht öffnen: " + db_path.string() + " - Fehler: " + errmsg);
     }
     // Optional: PRAGMA foreign_keys = ON; (obwohl Python das schon setzt)
     // sqlite3_exec(m_db_handle_, "PRAGMA foreign_keys = ON;", 0, 0, 0);
@@ -50,11 +51,101 @@ ChessDatabase::~ChessDatabase() {
     }
 }
 
+std::vector<GameHeader> ChessDatabase::findGamesGlobalSearch(
+    const std::string& search_term, 
+    int sort_column, 
+    bool sort_ascending, 
+    int limit) {
+    
+    std::vector<GameHeader> games;
+    
+    // Map UI column indices to SQL column names
+    const char* column_names[] = {
+        "g.game_id",        // 0 - ID
+        "p_white.name",     // 1 - White Player
+        "p_black.name",     // 2 - Black Player  
+        "g.result",         // 3 - Result
+        "g.date"            // 4 - Date
+    };
+    
+    // Build SQL query - with or without WHERE clause based on search_term
+    std::string sql = "SELECT g.game_id, g.date, g.event, g.site, g.round, g.result, g.eco, "
+                      "g.white_elo, g.black_elo, p_white.name AS white_name, p_black.name AS black_name "
+                      "FROM games g "
+                      "JOIN players p_white ON g.white_player_id = p_white.player_id "
+                      "JOIN players p_black ON g.black_player_id = p_black.player_id ";
+    
+    // Only add WHERE clause if search term is not empty
+    if (!search_term.empty()) {
+        sql += "WHERE (p_white.name LIKE ? OR "
+               "       p_black.name LIKE ? OR "
+               "       g.event LIKE ? OR "
+               "       g.site LIKE ? OR "
+               "       g.result LIKE ? OR "
+               "       g.date LIKE ? OR "
+               "       g.eco LIKE ? OR "
+               "       g.round LIKE ?) ";
+    }
+    
+    // Add sorting
+    if (sort_column >= 0 && sort_column < 5) {
+        sql += "ORDER BY " + std::string(column_names[sort_column]);
+    } else {
+        sql += "ORDER BY g.game_id "; // Default sorting
+    }
+    sql += sort_ascending ? " ASC " : " DESC ";
+    
+    sql += " LIMIT ?;";
+
+    printf("SQL Query: %s\n", sql.c_str());
+
+    sqlite3_stmt* stmt = nullptr;
+    if (sqlite3_prepare_v2(m_db_handle_, sql.c_str(), -1, &stmt, nullptr) != SQLITE_OK) {
+        std::cerr << "Fehler beim Vorbereiten der findGamesGlobalSearch-Anweisung: " << sqlite3_errmsg(m_db_handle_) << std::endl;
+        return games;
+    }
+
+    int param_index = 1;
+    
+    // Only bind search parameters if search term is not empty
+    if (!search_term.empty()) {
+        std::string search_pattern = "%" + search_term + "%";
+        for (int i = 1; i <= 8; i++) {
+            sqlite3_bind_text(stmt, param_index++, search_pattern.c_str(), -1, SQLITE_STATIC);
+        }
+    }
+    
+    // Bind the limit parameter (always the last parameter)
+    sqlite3_bind_int(stmt, param_index, limit);
+
+    while (sqlite3_step(stmt) == SQLITE_ROW) {
+        GameHeader header;
+        header.game_db_id = sqlite3_column_int(stmt, 0);
+        header.date = safe_get_text(stmt, 1);
+        header.event = safe_get_text(stmt, 2);
+        header.site = safe_get_text(stmt, 3);
+        header.round = safe_get_text(stmt, 4);
+        header.result = safe_get_text(stmt, 5);
+        header.eco_code = safe_get_text(stmt, 6);
+        header.white_elo = safe_get_int(stmt, 7);
+        header.black_elo = safe_get_int(stmt, 8);
+        header.white_player_name = safe_get_text(stmt, 9);
+        header.black_player_name = safe_get_text(stmt, 10);
+        games.push_back(header);
+    }
+
+    sqlite3_finalize(stmt);
+    printf("Found %zu games\n", games.size());
+    return games;
+}
+
 std::vector<GameHeader> ChessDatabase::findGames(
     const std::string& white_player_filter,
     const std::string& black_player_filter,
     const std::string& event_filter,
     const std::string& eco_filter,
+    int sort_column ,
+    bool sort_ascending,
     int limit) {
     // ... (Implementierung ist schon korrekt und passt zum Python-Schema) ...
     // Beispielhafte Query:

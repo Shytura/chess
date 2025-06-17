@@ -6,6 +6,7 @@
 #include "Enums.h"
 #include "GameSettings.h"
 #include "../Database/database.h"
+#include "../Database/database.h"
 //#include "Application.h"
 
 class Application; // Forward declaration
@@ -95,6 +96,20 @@ public:
     void TogglePauseMenu() {
         m_ShowPauseMenu = !m_ShowPauseMenu;
     }
+
+  
+
+    struct DatabaseFilters {
+        char globalSearch[128] = "";  // Single search field for all columns
+        int sortColumn = 0;
+        bool sortAscending = true;
+    };
+
+    void SetDatabaseGames(const std::vector<GameHeader>& games);
+    const DatabaseFilters& GetDatabaseFilters() const { return m_DatabaseFilters; }
+    int GetSelectedDatabaseGameId() const { return m_SelectedDatabaseGameId; }
+    void ClearSelectedDatabaseGame() { m_SelectedDatabaseGameId = -1; }
+
 private:
     WindowManager *m_WindowManager;
     GameStateManager *m_GameStateManager;
@@ -113,7 +128,7 @@ private:
     bool s_ShowFENWindow = false;     // Boolean flag to show/hide the FEN window
     bool s_ShowEngineWindow = false; // Boolean flag to show/hide the engine window
     bool s_ShowGameControlWindow = false;
-    bool s_ShowDatabaseWindow = true;
+    bool s_ShowDatabaseWindow = false;
 
     bool m_rotate = false;
     bool m_lockRotate = true;
@@ -151,6 +166,10 @@ private:
     bool m_ShowPauseMenu = false; // Flag to show/hide the pause menu
     
 
+    DatabaseFilters m_DatabaseFilters;
+    std::vector<GameHeader> m_CachedGameHeaders;
+    int m_SelectedDatabaseGameId = -1;
+
     UIAction DrawPauseMenu();
     //main menu 
     UIAction DrawMainMenu();      // Draws the main menu screen, returns action
@@ -171,7 +190,6 @@ private:
     UIAction DrawPlayNetworkHostAnalysis();
     UIAction DrawPlayNetworkJoin();
     UIAction DrawPlayAnalysis();
-    //UIAction DrawPlayDatabase();
     UIAction DrawPlayQuizzes();
 
     UIAction DrawPlayAgainstHumanLocalMenu();
@@ -235,15 +253,5 @@ private:
     char m_NetworkDisplayName[32] = "";  // Your name shown in network games
     char m_ConnectedPlayerName[32] = "";
 
-    bool m_is_database_replay_active = false;          // <<< NEU: Zeigt an, ob ein DB-Spiel aktiv wiedergegeben wird
-    std::optional<GameHeader> m_active_replay_game_header; // <<< NEU: Header des aktiven Replay-Spiels
-    int m_db_replay_current_move_idx = 0;       
-    Application* m_app;
-    bool m_db_needs_list_refresh = true;
-    char m_db_filter_white[128] = "";
-    char m_db_filter_black[128] = "";
-    char m_db_filter_event[128] = "";
-    char m_db_filter_eco[128] = "";
-    std::vector<GameHeader> m_db_game_list_cache;
-    int m_db_selected_game_idx = -1;
+
 };
