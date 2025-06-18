@@ -1,0 +1,18 @@
+
+Header
+- Title, Personen, Status (Belegarbeit in Softwaretechnik)
+
+Bilder
+- Haupt Fakts; zur Illustration bei Gespräch
+
+Text
+- implementiert in Cpp
+- Original-Quelle
+- Idee: Speichere aktuelles Spiel in Db  ->  Fundus von eigenen Spielen
+-- Real-Time Analyse von Partie
+-- Netzwerk von Instanzen der App
+
+
+
+
+
