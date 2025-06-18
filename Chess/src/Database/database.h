@@ -71,8 +71,11 @@ public:
      * @param db_path Der Dateipfad zur SQLite-Datenbank (z.B. "chess.db").
      * @throws std::runtime_error Wenn die Datenbank nicht geöffnet werden kann.
      */
+    #ifdef _WIN32
+    ChessDatabase(const std::string& db_path_as_string);
+    #else
     explicit ChessDatabase(const std::filesystem::path& db_path);
-
+    #endif
     /**
      * @brief Destruktor. Schließt die Datenbankverbindung, falls sie offen ist.
      */

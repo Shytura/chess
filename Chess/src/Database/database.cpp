@@ -28,7 +28,16 @@ std::optional<double> ChessDatabase::safe_get_double(sqlite3_stmt* stmt, int col
     }
     return sqlite3_column_double(stmt, col_idx);
 }
-
+#ifdef _WIN32
+ChessDatabase::ChessDatabase(const std::string& db_path_as_string) { // db_path_as_string ist der Dateiname als std::string
+    // Direkt db_path_as_string.c_str() verwenden, da es schon ein char* ist
+    if (sqlite3_open(db_path_as_string.c_str(), &m_db_handle_) != SQLITE_OK) {
+        // ... Fehlerbehandlung ...
+        throw std::runtime_error("Kann Datenbank nicht öffnen: " + db_path_as_string + " - Fehler: " + sqlite3_errmsg(m_db_handle_));
+    }
+    std::cout << "Datenbank erfolgreich geöffnet: " << db_path_as_string << std::endl;
+}
+#else
 // --- Implementierung der ChessDatabase Methoden ---
 ChessDatabase::ChessDatabase(const std::filesystem::path& db_path) {
     // Öffnet die Verbindung zur Datenbank, die von deinem Python-Skript erstellt wurde.
@@ -42,7 +51,7 @@ ChessDatabase::ChessDatabase(const std::filesystem::path& db_path) {
     // sqlite3_exec(m_db_handle_, "PRAGMA foreign_keys = ON;", 0, 0, 0);
     std::cout << "Datenbank erfolgreich geöffnet: " << db_path << std::endl;
 }
-
+#endif
 ChessDatabase::~ChessDatabase() {
     if (m_db_handle_) {
         sqlite3_close(m_db_handle_);

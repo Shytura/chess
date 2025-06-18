@@ -109,7 +109,24 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
         10,
         "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ .,:;!?\"(){}<>_+-*/\\~=#$%&'@^äöüßÄÖÜ"
     );
+    #ifdef _WIN32
+    try {
+        std::filesystem::path db_fs_path = "C:/Users/Dell/chess/Chess/src/Application/chess.db"; // Erstelle als filesystem::path
 
+        // Konvertiere zu std::string (UTF-8 bevorzugt) bevor du es an ChessDatabase übergibst
+        std::string db_path_for_constructor = db_fs_path.u8string(); // oder .string()
+
+        m_chess_db = std::make_unique<ChessDatabase>(db_path_for_constructor); // Übergib std::string
+        std::cout << "Datenbank '" << db_path_for_constructor << "' erfolgreich initialisiert." << std::endl;
+
+    } catch (const std::runtime_error& e) {
+        std::cerr << "FEHLER beim Initialisieren der Datenbank: " << e.what() << std::endl;
+        m_chess_db = nullptr; // Wichtig für Fehlerfälle
+    } catch (...) {
+        std::cerr << "Unbekannter FEHLER beim Initialisieren der Datenbank." << std::endl;
+        m_chess_db = nullptr;
+    }
+    #else
     try {
         const std::filesystem::path db_filename = m_executablePath / "src" / "Application" / "chess.db"; // <<< DEIN DATENBANKDATEINAME
 
@@ -124,7 +141,7 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
         std::cerr << "Unbekannter FEHLER beim Initialisieren der Datenbank." << std::endl;
         m_chess_db = nullptr;
     }
-
+    #endif
 
 
     m_GameState = std::make_unique<GameStateManager>(m_Engine.get());
