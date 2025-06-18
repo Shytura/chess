@@ -85,6 +85,8 @@ class DatabaseManager:
                     black_elo INTEGER,
                     result TEXT,
                     eco TEXT,
+                    source TEXT,
+                    is_quiz INTEGER,
                     FOREIGN KEY (white_player_id) REFERENCES players (player_id),
                     FOREIGN KEY (black_player_id) REFERENCES players (player_id)
                 )''',
@@ -100,6 +102,7 @@ class DatabaseManager:
                     eval_before REAL,
                     eval_after REAL,
                     eval_diff REAL,
+                    comment TEXT,
                     FOREIGN KEY (game_id) REFERENCES games (game_id),
                     FOREIGN KEY (position_id) REFERENCES positions (position_id)
                 )'''
