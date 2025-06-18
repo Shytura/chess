@@ -88,7 +88,7 @@ std::vector<GameHeader> ChessDatabase::findGamesGlobalSearch(
     
     // Only add WHERE clause if search term is not empty
     if (!search_term.empty()) {
-        sql += "WHERE (p_white.name LIKE ? OR "
+        sql += "WHERE g.is_quiz = 0 AND (p_white.name LIKE ? OR "
                "       p_black.name LIKE ? OR "
                "       g.event LIKE ? OR "
                "       g.site LIKE ? OR "
@@ -96,6 +96,8 @@ std::vector<GameHeader> ChessDatabase::findGamesGlobalSearch(
                "       g.date LIKE ? OR "
                "       g.eco LIKE ? OR "
                "       g.round LIKE ?) ";
+    } else {
+        sql += "WHERE g.is_quiz = 0 "; // Nur Spiele, die keine Quizspiele sind
     }
     
     // Add sorting

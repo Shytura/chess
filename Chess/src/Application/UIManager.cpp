@@ -697,11 +697,11 @@ UIAction UIManager::DrawPlay()
     float button_spacing_y = 30.0f;  // Mehr Abstand zwischen Buttons
 
     SetCursorForCenteredElement(button_width, window_size);
-    if (ImGui::Button("Local", ImVec2(button_width, button_height))) requestedAction = UIAction::PlayLocal;
+    if (ImGui::Button("Local Game", ImVec2(button_width, button_height))) requestedAction = UIAction::PlayLocal;
     ImGui::Dummy(ImVec2(1.0f, button_spacing_y));
 
     SetCursorForCenteredElement(button_width, window_size);
-    if (ImGui::Button("Network", ImVec2(button_width, button_height))) requestedAction = UIAction::PlayNetwork;
+    if (ImGui::Button("Network Game", ImVec2(button_width, button_height))) requestedAction = UIAction::PlayNetwork;
     ImGui::Dummy(ImVec2(1.0f, button_spacing_y));
 
     SetCursorForCenteredElement(button_width, window_size);
@@ -709,12 +709,8 @@ UIAction UIManager::DrawPlay()
     ImGui::Dummy(ImVec2(1.0f, button_spacing_y));
 
     SetCursorForCenteredElement(button_width, window_size);
-    if (ImGui::Button("Analyze Games", ImVec2(button_width, button_height))) requestedAction = UIAction::AnalyzeGames;
-    ImGui::Dummy(ImVec2(1.0f, button_spacing_y * 2.0f));  // Doppelter Abstand vor Back-Button
-
-    SetCursorForCenteredElement(button_width, window_size);
     if (ImGui::Button("Database", ImVec2(button_width, button_height))) requestedAction = UIAction::DatabaseMenu;
-    ImGui::Dummy(ImVec2(1.0f, button_spacing_y * 2.0f));  
+    ImGui::Dummy(ImVec2(1.0f, button_spacing_y));  
 
     return requestedAction;
 }
@@ -855,24 +851,33 @@ UIAction UIManager::DrawPlayDatabase() {
     UIAction requestedAction = UIAction::None;
     ImVec2 window_size = ImGui::GetWindowSize();
 
+    ImVec2 panelSize = {
+        window_size.x * 0.9f,
+        window_size.y * 0.8f
+    };
 
+    ImGui::SetCursorPos({(window_size.x - panelSize.x)*0.5f, (window_size.y - panelSize.y)*0.5f});
+    ImGui::BeginChild("##DatabaseGameMenu", panelSize, true, ImGuiWindowFlags_NoScrollbar);
 
-    // Clean centered layout without panels
-    const char* sub_menu_title = "Database Replay Menu";
-    ImVec2 title_size = ImGui::CalcTextSize(sub_menu_title);
-    SetCursorForCenteredElement(title_size.x, window_size);
-    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 50.0f);
-    ImGui::TextUnformatted(sub_menu_title);
+    const float padding = panelSize.x * 0.06f;
+    float contentWidth = panelSize.x - 2*padding;
+    float contentHeight = panelSize.y - 2*padding;
+    
+    ImGui::SetCursorPos({padding, padding});
+    ImGui::BeginChild("##GameSelect", {contentWidth, contentHeight});
 
+    ImGui::TextColored(ImVec4(1, 1, 0.5f, 1), "Database Replay Menu");
+    ImGui::Separator();
+
+    ImVec2 contentRegion = ImGui::GetContentRegionAvail(); 
     ImGui::Spacing(); ImGui::Spacing();
+    
 
     // Single search bar section
-    ImVec2 search_size = ImVec2(window_size.x * 0.6f, 40.0f);
-    SetCursorForCenteredElement(search_size.x, window_size);
-    
-    ImGui::Text("Search games:");
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(search_size.x * 0.7f);
+    ImVec2 search_size = ImVec2(contentRegion.x, contentRegion.y * 0.1f);
+    SetCursorForCenteredElement(search_size.x, contentRegion);
+
+    ImGui::SetNextItemWidth(search_size.x);
     bool searchChanged = ImGui::InputTextWithHint("##GlobalSearch", "Search players, results, dates...", 
         m_DatabaseFilters.globalSearch, sizeof(m_DatabaseFilters.globalSearch));
     
@@ -882,18 +887,15 @@ UIAction UIManager::DrawPlayDatabase() {
     }
 
     
-    ImGui::SameLine();
-    if (ImGui::Button("Clear")) {
-        m_DatabaseFilters.globalSearch[0] = '\0';
-        printf("Cleared search\n");
-        requestedAction = UIAction::RefreshDatabase;
-    }
-
+  
     ImGui::Spacing(); ImGui::Spacing();
 
     // Table with scrollable content
-    ImVec2 table_size = ImVec2(window_size.x * 0.8f, window_size.y * 0.5f);
-    SetCursorForCenteredElement(table_size.x, window_size);
+    
+    ImVec2 table_size = ImVec2(contentRegion.x, contentRegion.y * 0.6f);
+    
+    ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(12.0f, 8.0f));
+    SetCursorForCenteredElement(table_size.x, contentRegion);
     static int selectedRow = -1;
     if (ImGui::BeginTable("DatabaseTable", 5, 
         ImGuiTableFlags_Borders | 
@@ -905,11 +907,11 @@ UIAction UIManager::DrawPlayDatabase() {
         table_size)) {
         
         // Setup columns with sorting
-        ImGui::TableSetupColumn("ID", ImGuiTableColumnFlags_WidthFixed | ImGuiTableColumnFlags_DefaultSort, 85.0f);
+        ImGui::TableSetupColumn("ID", ImGuiTableColumnFlags_WidthFixed | ImGuiTableColumnFlags_DefaultSort, panelSize.x * 0.05f);
         ImGui::TableSetupColumn("White Player", ImGuiTableColumnFlags_WidthStretch);
         ImGui::TableSetupColumn("Black Player", ImGuiTableColumnFlags_WidthStretch);
-        ImGui::TableSetupColumn("Result", ImGuiTableColumnFlags_WidthFixed, 100.0f);
-        ImGui::TableSetupColumn("Date", ImGuiTableColumnFlags_WidthFixed, 120.0f);
+        ImGui::TableSetupColumn("Result", ImGuiTableColumnFlags_WidthFixed, panelSize.x * 0.1f);
+        ImGui::TableSetupColumn("Date", ImGuiTableColumnFlags_WidthFixed, panelSize.x* 0.15f);
         ImGui::TableSetupScrollFreeze(0, 1);
         ImGui::TableHeadersRow();
 
@@ -926,7 +928,7 @@ UIAction UIManager::DrawPlayDatabase() {
             sortSpecs->SpecsDirty = false;
         }
 
-        // **DISPLAY THE ACTUAL DATA FROM m_CachedDatabaseGames**
+        // **DISPLAY THE ACTUAL DATA FROM m_CACHEDATABASEGAMES**
         
         for (int row = 0; row < m_CachedGameHeaders.size(); row++) {
             const auto& game = m_CachedGameHeaders[row];
@@ -937,6 +939,9 @@ UIAction UIManager::DrawPlayDatabase() {
             
             // Display the data
             ImGui::TableSetColumnIndex(0);
+            float idColumnWidth = ImGui::GetColumnWidth();
+            float idTextWidth = ImGui::CalcTextSize(std::to_string(game.game_db_id).c_str()).x;
+            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (idColumnWidth - idTextWidth));
             ImGui::Text("%d", game.game_db_id);
             
             ImGui::TableSetColumnIndex(1);
@@ -946,9 +951,15 @@ UIAction UIManager::DrawPlayDatabase() {
             ImGui::Text("%s", game.black_player_name.c_str());
             
             ImGui::TableSetColumnIndex(3);
+            float columnWidth = ImGui::GetColumnWidth();
+            float textWidth = ImGui::CalcTextSize(game.result.c_str()).x;
+            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (columnWidth - textWidth) * 0.5f);
             ImGui::Text("%s", game.result.c_str());
             
             ImGui::TableSetColumnIndex(4);
+            columnWidth = ImGui::GetColumnWidth();
+            textWidth = ImGui::CalcTextSize(game.date.c_str()).x;
+            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (columnWidth - textWidth) * 0.5f);
             ImGui::Text("%s", game.date.c_str());
 
              // Make the entire row selectable
@@ -970,36 +981,49 @@ UIAction UIManager::DrawPlayDatabase() {
         
         ImGui::EndTable();
     }
+    ImGui::PopStyleVar(); // Pop the cell padding style
 
-    ImGui::Spacing(); ImGui::Spacing();
+    // Bottom buttons - responsive
+    float backButtonWidth = std::max(80.0f, contentWidth * 0.2f);
+    float startButtonWidth = std::max(80.0f, contentWidth * 0.2f);
+    float backButtonHeight = std::max(25.0f, contentRegion.y * 0.1f);
+    float bottomMargin = std::max(5.0f, contentRegion.y * 0.02f);
+    float backButtonY = contentHeight - backButtonHeight - bottomMargin;
 
-    // Display result count
-    ImGui::Text("Found %zu games", m_CachedGameHeaders.size());
-    ImGui::Spacing();
-
-    // Buttons
-    float button_width = window_size.x * 0.25f;
-    float button_height = 60.0f;
-
-    ImGui::SetCursorPosX(0);
-    if (ImGui::Button("Back", ImVec2(button_width * 0.9f, button_height))) {
-        requestedAction = UIAction::Back;
+    ImGui::SetCursorPos({0, backButtonY});
+    if (ImGui::Button("Back", {backButtonWidth, backButtonHeight})) {
+        requestedAction =  UIAction::Back;
     }
     
-   
-    bool canStartGame = selectedRow >= 0 && selectedRow < m_CachedGameHeaders.size();
-    float startButtonWidth = std::max(100.0f, window_size.y * 0.25f);
-    
     ImGui::SameLine();
-    ImGui::SetCursorPosX(window_size.x - startButtonWidth);
-    ImGui::BeginDisabled(!canStartGame);
-        if (ImGui::Button("Load Game", {startButtonWidth, button_height})) {
-            m_SelectedDatabaseGameId = m_CachedGameHeaders[selectedRow].game_db_id;
-            printf("Loading game with ID: %d\n", m_SelectedDatabaseGameId);
-            requestedAction = UIAction::LoadDatabaseGame;
-        }
-    ImGui::EndDisabled();
+    char buffer[100];
+    sprintf(buffer, "Found %zu games\0", m_CachedGameHeaders.size());
+    // Display result count
+    ImVec2 textsize = ImGui::CalcTextSize(buffer);
+    SetCursorForCenteredElement(textsize.x, contentRegion);
+    ImGui::Text("%s", buffer);
+    ImGui::SameLine();
 
+    bool canStartGame = selectedRow >= 0 && selectedRow < m_CachedGameHeaders.size();
+    // Start Game button
+    ImGui::SameLine();
+    ImGui::SetCursorPosX(contentWidth - startButtonWidth);
+
+    ImGui::BeginDisabled(!canStartGame); // Disable if no name is set
+    if (ImGui::Button("Load Game", {startButtonWidth, backButtonHeight})) {
+       
+        m_SelectedDatabaseGameId = m_CachedGameHeaders[selectedRow].game_db_id;
+        printf("Loading game with ID: %d\n", m_SelectedDatabaseGameId);
+        requestedAction = UIAction::LoadDatabaseGame;
+    }
+    ImGui::EndDisabled(); // End disabled state
+   
+    
+
+
+
+    ImGui::EndChild(); // End content child
+    ImGui::EndChild(); // End panel child
     return requestedAction;
 }
 
@@ -1174,7 +1198,7 @@ UIAction UIManager::DrawPlayLocalHuman() {
     // Bottom buttons - responsive
     float backButtonWidth = std::max(80.0f, contentWidth * 0.2f);
     float startButtonWidth = std::max(100.0f, contentWidth * 0.25f);
-    float backButtonHeight = std::max(25.0f, panelSize.y * 0.08f);
+    float backButtonHeight = panelSize.y * 0.08f;
     float bottomMargin = std::max(5.0f, panelSize.y * 0.02f);
     float backButtonY = contentHeight - backButtonHeight - bottomMargin;
 

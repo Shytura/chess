@@ -811,6 +811,7 @@ void Application::HandleUIAction(UIAction action) {
                 case UIAction::Back: m_AppState = AppState::PlayMenu; break;
                 default: break;    
             }
+            break;
         case AppState::InGame:
             switch(action) {
                 case UIAction::Back:
