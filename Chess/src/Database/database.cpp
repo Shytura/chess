@@ -60,6 +60,8 @@ ChessDatabase::~ChessDatabase() {
     }
 }
 
+
+
 std::vector<GameHeader> ChessDatabase::findGamesGlobalSearch(
     const std::string& search_term, 
     int sort_column, 
@@ -276,6 +278,43 @@ std::vector<MoveData> ChessDatabase::getMovesForGame(int game_db_id) {
     }
 
     sqlite3_finalize(stmt);
+    return moves_data;
+}
+
+std::vector<MoveData> ChessDatabase::loadRandomQuiz(){
+    std::vector<MoveData> moves_data; // Geändert von 'moves' zu 'moves_data' um Namenskonflikt zu vermeiden
+    std::string sql = "SELECT g.game_id, "
+                      "m.move_id, m.move_number, m.white_move, m.move_san, m.move_uci, "
+                      "p.fen AS fen_after_move "
+                      "FROM games g "
+                      "JOIN moves m ON g.game_id = m.game_id "
+                      "JOIN positions p ON m.position_id = p.position_id "
+                      "WHERE g.is_quiz = 1 AND g.game_id = ("
+                      "    SELECT game_id FROM games WHERE is_quiz = 1 ORDER BY RANDOM() LIMIT 1"
+                      ") "
+                      "ORDER BY m.move_id ASC;";
+    sqlite3_stmt* stmt = nullptr;
+    if (sqlite3_prepare_v2(m_db_handle_, sql.c_str(), -1, &stmt, nullptr) != SQLITE_OK) {
+        std::cerr << "Fehler beim Vorbereiten der getMovesForGame-Anweisung: " << sqlite3_errmsg(m_db_handle_) << std::endl;
+        return moves_data;
+    }
+
+     
+
+    while (sqlite3_step(stmt) == SQLITE_ROW) {
+        MoveData move;
+        move.move_db_id = sqlite3_column_int(stmt, 1);
+        move.move_number_in_game = sqlite3_column_int(stmt, 2);
+        move.played_by_white = (sqlite3_column_int(stmt, 3) == 1); // Dein Python speichert 0/1
+        move.san = safe_get_text(stmt, 4);
+        move.uci = safe_get_text(stmt, 5);
+        move.fen_after_move = safe_get_text(stmt, 6);
+        moves_data.push_back(move);
+    }
+
+
+    sqlite3_finalize(stmt);
+
     return moves_data;
 }
 

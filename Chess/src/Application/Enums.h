@@ -31,7 +31,8 @@ enum class AppState
     PlayNetworkHostP2P,
     PlayNetworkHostAnalysis,
     PlayNetworkJoin,
-    DatabaseGame
+    DatabaseGame,
+    InGameQuiz
 };
 
 // Actions initiated by the UI (Reported by UIManager)

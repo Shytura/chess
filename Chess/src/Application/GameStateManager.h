@@ -46,6 +46,10 @@ public:
 
     void Reset();
 
+    void PrepareQuiz(){
+        m_BoardFENprev.pop_back();
+    }
+
     std::pair<int, int> GetRemainingTimes() const;
 
     void LeftMouseDown(glm::vec2 mousePosition, bool boardRotated);
@@ -73,6 +77,10 @@ public:
     bool GetDatabaseGame() const{return m_DatabaseGame;}
     void SetDatabaseGame(bool databaseGame) {m_DatabaseGame = databaseGame;}
     
+    // Quiz mode flag
+    bool IsQuizMode() const { return m_isQuizMode; }
+    void SetQuizMode(bool isQuiz) { m_isQuizMode = isQuiz; }
+    
     // Network game methods
     Move GetLastMove() const { return m_lastMove; }
     void ApplyNetworkMove(Square start, Square destination, PieceType promotion = Queen);
@@ -94,6 +102,25 @@ public:
             m_BoardFEN = m_BoardFENprev[m_BoardFENidx];
         }
     }
+
+    bool IsFenCorrect();
+    
+    // Quiz mode state management
+    void BackupQuizState() {
+        m_quizBackupFEN = m_BoardFEN;
+        m_quizBackupMate = m_mate;
+        m_quizBackupStaleMate = m_staleMate;
+        m_quizBackupKingCheck = m_KingCheck;
+    }
+    
+    void RestoreQuizState() {
+        m_BoardFEN = m_quizBackupFEN;
+        m_Board.FromFEN(m_BoardFEN);
+        m_mate = m_quizBackupMate;
+        m_staleMate = m_quizBackupStaleMate;
+        m_KingCheck = m_quizBackupKingCheck;
+        CancelSelection();
+    }
 private:
     void BotMove();
 
@@ -112,6 +139,7 @@ private:
     bool m_playAgainstEngine = false;
     bool m_EngineAnalyzing = false;
     bool m_DatabaseGame = false;
+    bool m_isQuizMode = false;
     Colour m_botColour = Colour::Black;
     int m_botDepth = 0;
     
@@ -132,6 +160,12 @@ private:
     Move m_lastMove;
     std::string m_currentFENForDisplay;         // <<< NEUE MEMBER-VARIABLE
     bool m_hasSpecificFENForDisplay = false;    // <<< NEUER FLAG
+    
+    // Quiz mode backup for undo functionality
+    std::string m_quizBackupFEN;
+    bool m_quizBackupMate = false;
+    bool m_quizBackupStaleMate = false;
+    BitBoard m_quizBackupKingCheck = 0;
     
     
 

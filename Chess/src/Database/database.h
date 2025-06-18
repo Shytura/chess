@@ -123,6 +123,8 @@ public:
      */
     std::vector<MoveData> getMovesForGame(int game_db_id);
 
+    std::vector<MoveData> loadRandomQuiz();
+
 private:
     sqlite3* m_db_handle_ = nullptr; // Das SQLite-Datenbank-Handle.
 

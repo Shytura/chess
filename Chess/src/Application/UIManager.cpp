@@ -329,6 +329,9 @@ UIAction UIManager::Draw(AppState currentAppState) {
                     // If game over, the next frame's state will be GameOverScreen (handled in App::HandleUIAction) For this frame, we just finish drawing the InGame UI.
                 }
                 break;
+            case AppState::InGameQuiz:
+                RenderChessPanel(m_rotate);
+                break;
             case AppState::GameOverScreen:
                 //RenderFrame(); // Still show the board? Or a static background?
                 requestedAction = DrawGameOverDialog(); // Draw the game over popup
@@ -806,7 +809,7 @@ UIAction UIManager::DrawPlayQuizzes() {
     float button_spacing_y = 15.0f;
 
     SetCursorForCenteredElement(button_width, window_size);
-    if (ImGui::Button("Start Quiz", ImVec2(button_width, button_height))) requestedAction = UIAction::None;
+    if (ImGui::Button("Start Quiz", ImVec2(button_width, button_height))) requestedAction = UIAction::StartGame;
     ImGui::Dummy(ImVec2(1.0f, button_spacing_y * 2.0f));
 
     // Back button

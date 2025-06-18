@@ -149,6 +149,7 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
     m_UI->Init();
     if(m_UI && m_chess_db) {
         m_UI->SetDatabaseGames(m_chess_db->findGames("", "", "", "", 100));
+
     } else {
         std::cerr << "UIManager or ChessDatabase not initialized properly!" << std::endl;
     }
@@ -423,7 +424,7 @@ void Application::OnMouseButton(int button, int action, int mods) {
         return; // ImGui handled the mouse event
     }*/
 
-    if(m_AppState == AppState::InGame || m_AppState == AppState::InGameDouble){
+    if(m_AppState == AppState::InGame || m_AppState == AppState::InGameDouble || m_AppState == AppState::InGameQuiz){
         // In network game, check if it's this player's turn
         if (m_NetworkManager && m_NetworkManager->isConnected()) {
             if(m_AppState == AppState::InGameDouble){
@@ -445,26 +446,35 @@ void Application::OnMouseButton(int button, int action, int mods) {
             if (action == GLFW_PRESS) {
                 m_GameState->LeftMouseDown(m_BoardMousePosition, false);
             } else if (action == GLFW_RELEASE) {
+                
+
                 bool movePerformed = m_GameState->LeftMouseUp(m_BoardMousePosition, false);
                 if(movePerformed){
                     // Send move over network if in a network game
-                    if(m_UI) m_UI->OnSuccessfulMove();
-                    if (m_NetworkManager && m_NetworkManager->isConnected()) {
-                        // Get the last move from the game state and send it
-                        const Move& lastMove = m_GameState->GetLastMove();
-                        std::string moveStr = lastMove.ToString();
-                        m_NetworkManager->sendMove(moveStr);
-                    } else {
-                        if(m_AppState == AppState::InGame){
-                            m_GameState->SetEnginePosition(settings->engineDifficulty);
+                    if(m_AppState == AppState::InGameQuiz){
+                        if(!m_GameState->IsFenCorrect()){
+                            // Undo the incorrect move in quiz mode
+                            m_GameState->RestoreQuizState();
+                        } else {
+                            // Correct move! Advance to next quiz position
+                            m_GameState->SetMBoardFENidx(m_GameState->GetMBoardFENidx() + 1);
+                            m_GameState->StepForwards();
                         }
-
+                    } else {
+                        if (m_NetworkManager && m_NetworkManager->isConnected()) {
+                            // Get the last move from the game state and send it
+                            const Move& lastMove = m_GameState->GetLastMove();
+                            std::string moveStr = lastMove.ToString();
+                            m_NetworkManager->sendMove(moveStr);
+                        } else {
+                            if(m_AppState == AppState::InGame){
+                                m_GameState->SetEnginePosition(settings->engineDifficulty);
+                            }
+                        }
                     }
+
+                   
                     
-                    m_UI->OnSuccessfulMove();
-                    /*if(m_GameState->IsGameOver()){
-                        m_AppState = AppState::GameOverScreen;
-                    }*/
                 }
             }
         } else if (button == GLFW_MOUSE_BUTTON_RIGHT) {
@@ -704,7 +714,37 @@ void Application::HandleUIAction(UIAction action) {
             break;
         case AppState::QuizzesScreen:
             switch(action) {
-                case UIAction::Back: m_AppState = AppState::PlayMenu; break;
+                case UIAction::Back: m_AppState = AppState::PlayMenu; break; //Reset Quiz mode to false
+                case UIAction::StartGame:{
+                    
+                    std::vector<MoveData> moves = m_chess_db->loadRandomQuiz();
+                    if(moves.empty()){
+                        
+                        break;
+                    }
+
+                    settings->m_LocalPlayerName[0] = '\0';
+                    settings->m_LocalOpponentName[0] = '\0';
+
+                    m_GameState->Reset();
+                    m_GameState->SetCurrentFEN(moves[0].fen_after_move);
+                    for (size_t i = 1; i < moves.size(); ++i) {
+                        m_GameState->AddFENToHistory(moves[i].fen_after_move);
+                        std::cout << moves[i].fen_after_move << std::endl;
+                    }
+
+                    m_GameState->SetFENHistoryIndex(0); // Reset history index to the start
+                    m_GameState->SetPlayAgainstEngine(false);
+                    m_GameState->SetGameStarted(true); // Enable game logic to run
+                    m_GameState->SetQuizMode(true); // Enable quiz mode
+                    
+                    // Automatically execute the first computer move in quiz mode
+                    m_GameState->StepForwards();
+
+
+                    m_AppState = AppState::InGameQuiz;
+                    break;
+                }
                 default: break;
             }
             break;
