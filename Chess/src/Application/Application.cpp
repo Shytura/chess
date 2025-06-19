@@ -775,7 +775,8 @@ void Application::HandleUIAction(UIAction action) {
                         GameHeader header = fullGame.header;
                         std::vector<MoveData> moves = fullGame.moves;
                         
-                        
+                        // Notify UI about the loaded database game
+                        m_UI->NotifyGameLoadedFromDatabase(fullGame);
 
                         char* whitename = (char*)(header.white_player_name.c_str());
                         char* blackname = (char*)(header.black_player_name.c_str());

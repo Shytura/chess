@@ -42,7 +42,7 @@ std::string formatTime(int time){
 }
 
 
-void UIManager::RenderChessPanel(  bool rotate, int panelMode, bool reducedHeight ) {
+void UIManager::RenderChessPanel(  bool rotate, int panelMode, bool reducedHeight, bool reducedWidth) {
     //ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{ 0.0f, 0.0f }); //padding between window border and content set to 0
     //ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, { 400.f, 400.f });  //Floating window minimum size is 400 x 400 TODO:Fix Not Working
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));     // Window border to content
@@ -64,6 +64,7 @@ ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
 
     
     float heightFactor = reducedHeight ? 0.66f : 1.0f; // Factor to adjust height based on reducedHeight flag
+    float widthFactor = reducedWidth ? 0.66f : 1.0f; // Factor to adjust width based on reducedWidth flag
 
     std::string blackPlayername;
     std::string whitePlayername; 
@@ -93,7 +94,7 @@ ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
             break;
         default: // Fullscreen (case 0)
             windowPos = viewport->WorkPos;
-            windowSize = viewport->WorkSize;
+            windowSize = ImVec2(viewport->WorkSize.x * widthFactor, viewport->WorkSize.y);
             rotate = m_rotate; //game rotation
 
             if(strlen(m_PendingGameSettings.m_LocalOpponentName) == 0){
@@ -103,10 +104,19 @@ ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
                 bottomTimeText = "";
 
             }else {
-                topPlayerName = m_PendingGameSettings.m_LocalOpponentName;
-                topTimeText = rotate ? formatTime(m_ClockWhiteTime) : formatTime(m_ClockBlackTime);
-                bottomPlayerName = m_PendingGameSettings.m_LocalPlayerName;
-                bottomTimeText = rotate ? formatTime(m_ClockBlackTime) : formatTime(m_ClockWhiteTime);
+                if (rotate) {
+                    // When rotated: Local player (white) at top, opponent (black) at bottom
+                    topPlayerName = m_PendingGameSettings.m_LocalPlayerName;
+                    bottomPlayerName = m_PendingGameSettings.m_LocalOpponentName;
+                    topTimeText = formatTime(m_ClockWhiteTime);
+                    bottomTimeText = formatTime(m_ClockBlackTime);
+                } else {
+                    // Normal: Opponent (black) at top, local player (white) at bottom
+                    topPlayerName = m_PendingGameSettings.m_LocalOpponentName;
+                    bottomPlayerName = m_PendingGameSettings.m_LocalPlayerName;
+                    topTimeText = formatTime(m_ClockBlackTime);
+                    bottomTimeText = formatTime(m_ClockWhiteTime);
+                }
             }
             
             break;

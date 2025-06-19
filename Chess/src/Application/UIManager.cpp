@@ -318,8 +318,7 @@ UIAction UIManager::Draw(AppState currentAppState) {
                 RenderEnginePanel(&show);
                 break;
             case AppState::DatabaseGame:
-                RenderChessPanel( false, 1, true);
-                RenderChessPanel(true, 2, true);
+                RenderChessPanel(false, 0, false, true);
                 RenderGameControlPanel(&show);
                 break;
             case AppState::InGame:

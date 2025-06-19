@@ -92,6 +92,11 @@ public:
 
     void SetEnginePosition(int depth = 0);
 
+    // Move list methods for UI display
+    const std::vector<std::string>& GetMoveList() const { return m_moveList; }
+    int GetCurrentMoveIndex() const { return m_BoardFENidx; }
+    void ClearMoveList() { m_moveList.clear(); }
+
     void AddFENToHistory(const std::string& fen) {
         m_BoardFENprev.push_back(fen);
         m_BoardFENidx = static_cast<int>(m_BoardFENprev.size()) - 1;
@@ -100,6 +105,17 @@ public:
         if (idx >= 0 && idx < static_cast<int>(m_BoardFENprev.size())) {
             m_BoardFENidx = idx;
             m_BoardFEN = m_BoardFENprev[m_BoardFENidx];
+            m_Board.FromFEN(m_BoardFEN);
+            
+            // Recalculate game state flags after position restoration
+            m_mate = !m_Board.HasLegalMoves(m_Board.GetPlayerTurn()) && 
+                     (m_Board.GetKingCheck(m_Board.GetPlayerTurn()) != 0);
+            m_staleMate = !m_Board.HasLegalMoves(m_Board.GetPlayerTurn()) && 
+                          (m_Board.GetKingCheck(m_Board.GetPlayerTurn()) == 0);
+            m_KingCheck = m_Board.GetKingCheck(m_Board.GetPlayerTurn());
+            
+            // Clear any active selections and promotion mode
+            CancelSelection();
         }
     }
 
@@ -160,6 +176,9 @@ private:
     Move m_lastMove;
     std::string m_currentFENForDisplay;         // <<< NEUE MEMBER-VARIABLE
     bool m_hasSpecificFENForDisplay = false;    // <<< NEUER FLAG
+    
+    // Move list for UI display (algebraic notation)
+    std::vector<std::string> m_moveList;
     
     // Quiz mode backup for undo functionality
     std::string m_quizBackupFEN;

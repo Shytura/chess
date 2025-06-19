@@ -170,6 +170,13 @@ private:
     std::vector<GameHeader> m_CachedGameHeaders;
     int m_SelectedDatabaseGameId = -1;
 
+    // Current database game information
+    std::optional<GameHeader> m_CurrentDatabaseGame;
+    
+    // Move list for database games
+    std::vector<std::string> m_DatabaseMoveList;
+    bool m_RequestMoveListScroll = false;
+
     UIAction DrawPauseMenu();
     //main menu 
     UIAction DrawMainMenu();      // Draws the main menu screen, returns action
@@ -218,7 +225,7 @@ private:
 
     void RenderHomeMenu();
     
-    void RenderChessPanel( bool rotate,  int panelMode = 0,bool reducedHeight = false);
+    void RenderChessPanel( bool rotate,  int panelMode = 0,bool reducedHeight = false, bool reducedWidth = false);
     void RenderBoard(bool rotate = false);
     void RenderPieces(bool rotate = false);
     void RenderPromotionOptions(bool rotate = false);
@@ -245,6 +252,8 @@ private:
     void RenderNavigationRow();
     void RenderClockRow();
     void RenderRotationRow();
+    void RenderGameInfo(); // Renders current database game information
+    void RenderMoveList(); // Renders the move list for database games
 
     void RenderFENPanel(bool* show);
 
