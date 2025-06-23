@@ -5,6 +5,7 @@
 #include <vector>
 #include <filesystem> // Für Dateipfade und Dateisystemoperationen
 #include <optional> // Für C++17. Wenn nicht verfügbar, alternative Lösungen bedenken.
+#include "../Database/database.h" // Deine Header-Datei für die ChessDatabase Klasse
 
 // Forward-Deklarationen für SQLite-Typen, um #include <sqlite3.h> im Header zu vermeiden.
 // Der eigentliche Include erfolgt in ChessDatabase.cpp.
@@ -15,6 +16,14 @@ struct sqlite3_stmt;
  * @brief Stellt die Daten eines einzelnen Schachzuges dar, wie sie aus der Datenbank geladen werden.
  *        Entspricht den relevanten Spalten der 'moves'-Tabelle und verknüpften Tabellen.
  */
+struct CommentData {
+    int comment_id; // Eindeutige ID des Kommentars.
+    int move_db_id; // ID des Zuges, zu dem dieser Kommentar gehört.
+    std::string source;
+    std::string text; // Quelle des Kommentars (z.B. Engine, User, etc.)
+
+};
+
 struct MoveData {
     int move_db_id;                 // 'move_id' aus der 'moves'-Tabelle.
     int move_number_in_game;        // 'move_number' aus der 'moves'-Tabelle.
@@ -25,7 +34,10 @@ struct MoveData {
     double eval_score_before_move;  // 'eval_before' aus 'moves'.
     double eval_score_after_move;   // 'eval_after' aus 'moves'.
     double eval_difference;         // 'eval_diff' aus 'moves'.
+    std::vector<CommentData> comments; // Kommentare zu diesem Zug, falls vorhanden.
 };
+
+
 
 /**
  * @brief Stellt die Header-Informationen eines Schachspiels dar.
@@ -122,8 +134,11 @@ public:
      * @return Ein Vektor von MoveData-Objekten für das angegebene Spiel.
      */
     std::vector<MoveData> getMovesForGame(int game_db_id);
+    std::vector<CommentData> getCommentsForGame(int game_db_id);
 
     std::vector<MoveData> loadRandomQuiz();
+
+    void storeComment(CommentData comment);
 
 private:
     sqlite3* m_db_handle_ = nullptr; // Das SQLite-Datenbank-Handle.

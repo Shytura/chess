@@ -3,6 +3,8 @@
 #include <imgui.h>
 
 #include <glm/gtc/type_ptr.hpp>
+#include <ctime>
+#include <chrono>
 
 std::string formatTimeOld(int timeLeft) {
     auto duration = std::chrono::milliseconds(timeLeft);
@@ -74,6 +76,8 @@ void UIManager::RenderNavigationRow(){
     }
     
     ImGui::PopStyleVar(5); // Pop button styling vars
+
+    ImGui::Spacing(); // Add some space after the table
 }
 
 void UIManager::RenderClockRow(){
@@ -111,20 +115,22 @@ void UIManager::RenderRotationRow(){
         ImGui::EndTable();
     }
 }
-void UIManager::RenderGameControlPanel(bool* show) {
-    if (!*show) return;
+UIAction UIManager::RenderGameControlPanel(bool* show) {
+    
+    
+    UIAction action = UIAction::None;
+    if (!*show) return action;
+    
 
     const ImGuiViewport* viewport = ImGui::GetMainViewport();
-    ImVec2 windowSize = ImVec2(viewport->WorkSize.x/3, viewport->WorkSize.y);
-    ImVec2 windowPos = ImVec2(viewport->WorkPos.x + viewport->WorkSize.x* (2.0f/3.0f), viewport->WorkPos.y);
-    
+    ImVec2 windowSize = ImVec2(viewport->WorkSize.x/2, viewport->WorkSize.y);
+    ImVec2 windowPos = ImVec2(viewport->WorkPos.x + viewport->WorkSize.x* (1.0f/2.0f), viewport->WorkPos.y);
+
     ImGui::SetNextWindowSize(windowSize, ImGuiCond_Always);
     ImGui::SetNextWindowPos(windowPos, ImGuiCond_Always);
 
-    // Increased window padding for better spacing throughout the panel
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(30, 60));
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(8, 4));
-    // Add item spacing for better separation between elements
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(8, 8));
 
     ImGuiWindowFlags window_flags = ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoTitleBar;
@@ -133,18 +139,118 @@ void UIManager::RenderGameControlPanel(bool* show) {
     // Add the game info at the top
     RenderGameInfo();
     ImGui::Spacing();
+
+    // --- Navigation Controls (always visible, not scrollable) ---
+    RenderNavigationRow();
+    // --- Calculate heights for comment table and input field first ---
+    int currentHistoryIdx = m_GameStateManager->GetCurrentMoveIndex();
+    int currentMove = currentHistoryIdx - 1;
+    /*std::vector<Comment>* commentsForCurrentMove = nullptr;
+    if (currentMove >= 0 && currentMove < m_DatabaseMoveList.size()) {
+        commentsForCurrentMove = &m_DatabaseMoveList[currentMove].comments;
+    }*/
+    //int commentCount = commentsForCurrentMove && !commentsForCurrentMove->empty() ? (int)commentsForCurrentMove->size() : 0;
+
+    float inputFieldHeight = ImGui::GetFrameHeightWithSpacing(); // input + button + margin
+    float minCommentTableHeight = ImGui::GetFrameHeightWithSpacing(); // minimal height for empty state
+    float commentTableHeight = minCommentTableHeight; // Start with minimal height
+    const std::vector<CommentData>* comments = nullptr;
+    if(currentMove >= 0 && currentMove < m_DatabaseMoveList.size()) {
+        comments = &m_DatabaseMoveList[currentMove].comments;
+        if (comments && comments->size() > 0) {
+            float rowHeight = ImGui::GetFrameHeightWithSpacing();
+            commentTableHeight = rowHeight * comments->size(); // 8px padding
+            float maxCommentHeight = (ImGui::GetContentRegionAvail().y - inputFieldHeight)* 0.5f;
+            if (commentTableHeight > maxCommentHeight) commentTableHeight = maxCommentHeight;
+        } 
+
+    }
     
-    // Add the move list between game info and navigation
+    // Now subtract both input field and comment area from availableHeight for move table
+    float availableHeight = ImGui::GetContentRegionAvail().y - ImGui::GetStyle().ItemSpacing.y * 5 - inputFieldHeight;
+
+    
+
+    // --- Move Table (not scrollable) ---
+    ImGui::BeginChild("MoveTableChild", ImVec2(0, availableHeight*0.5), true /* border */, ImGuiWindowFlags_NoScrollbar);
     RenderMoveList();
+    ImGui::EndChild();
+
+    ImGui::Spacing();
+    ImGui::Separator();
     ImGui::Spacing();
     
-    RenderNavigationRow();
-    //RenderClockRow();
-    //RenderRotationRow();
+    // --- Comment Table (always present, minimal height if no comments) ---
+ 
+    ImGui::BeginChild("CommentTableChild", ImVec2(0, availableHeight* 0.5), true, ImGuiWindowFlags_NoScrollbar);
+    ImGui::PushStyleVar(ImGuiStyleVar_ButtonTextAlign, ImVec2(0.5f, 0.5f));
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(0.0f, 6.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 0.0f));
+    
+    
+    // Use SizingStretchProp to let columns automatically fill the available space proportionally.
+    // This correctly accounts for the width taken by the vertical scrollbar.
+    ImGuiTableFlags table_flags = ImGuiTableFlags_Borders |
+                                ImGuiTableFlags_ScrollY | 
+                                ImGuiTableFlags_RowBg |
+                                ImGuiTableFlags_SizingStretchProp; // <-- CHANGED
+
+    if (ImGui::BeginTable("CommentsTable", 2, table_flags)) { // <-- CHANGED
+        ImGui::TableSetupScrollFreeze(0, 1); // Freeze the header row
+
+        // With a proportional sizing policy, the third parameter is a 'weight', not pixels.
+        // We no longer need ImGuiTableColumnFlags_WidthFixed.
+        // The tableSize variable is also no longer needed for this.
+        ImGui::TableSetupColumn("Source",    ImGuiTableColumnFlags_None, 0.2f); // <-- CHANGED
+        ImGui::TableSetupColumn("Comment", ImGuiTableColumnFlags_None, 0.8f); // <-- CHANGED
+
+        
+        ImGui::TableHeadersRow();
+        
+        if (comments && comments->size() > 0) {
+            // ... the rest of your loop code is perfectly fine ...
+            int commentIdx = 0;
+            for (const auto& comment : *comments) {
+                ImGui::TableNextRow();
+                ImGui::TableSetColumnIndex(0);
+                ImGui::TextWrapped("%s", comment.source.c_str());
+                ImGui::TableSetColumnIndex(1);
+                ImGui::TextWrapped("%s", comment.text.c_str());
+                
+                commentIdx++;
+            }
+        }
+        ImGui::EndTable();
+    }
+    
+    ImGui::PopStyleVar(4);
+    ImGui::EndChild();
+    
+    // --- Input field fixed at the bottom ---
+    ImGui::Spacing();
+    
+    static char commentInput[256] = "";
+    ImGui::PushItemWidth(-100);
+    ImGui::InputText("##CommentInput", commentInput, IM_ARRAYSIZE(commentInput));
+    ImGui::PopItemWidth();
+    ImGui::SameLine();
+    if (ImGui::Button("Save")) {
+        if (strlen(commentInput) > 0 && currentMove >= 0 && currentMove < m_DatabaseMoveList.size()) {
+            CommentData newComment;
+            newComment.text = std::string(commentInput);
+            newComment.source = "Local"; // Use a proper source identifier
+            newComment.move_db_id = m_DatabaseMoveList[currentMove].move_db_id; // Assuming move_db_id is available
+            m_DatabaseMoveList[currentMove].comments.push_back(newComment); // Use current date or a proper date function
+            commentInput[0] = '\0';
+            action = UIAction::SaveComment;
+        }
+    }
+    
     
     ImGui::End();
-    
-    ImGui::PopStyleVar(3); // Pop all three style vars
+    ImGui::PopStyleVar(3);
+    return action;
 }
 
 
@@ -161,43 +267,10 @@ void UIManager::RenderGameInfo() {
     ImGui::Text("Current Game");
     ImGui::PopStyleColor();
     
-    ImGui::Spacing();
+
     ImGui::Separator();
-    ImGui::Spacing();
-    
-    // Single table for all game information including players
-    if (ImGui::BeginTable("GameInfoTable", 2, ImGuiTableFlags_SizingFixedFit)) {
-        // White player row
-        ImGui::TableNextRow();
-        ImGui::TableNextColumn();
-        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.7f, 0.7f, 0.7f, 1.0f));
-        ImGui::Text("White:");
-        ImGui::PopStyleColor();
-        ImGui::TableNextColumn();
-        ImGui::Text(" %s", gameInfo.white_player_name.c_str());
-        if (gameInfo.white_elo.has_value()) {
-            ImGui::SameLine();
-            ImGui::TextColored(ImVec4(0.7f, 0.7f, 0.7f, 1.0f), "(%d)", gameInfo.white_elo.value());
-        }
-        
-        // Black player row
-        ImGui::TableNextRow();
-        ImGui::TableNextColumn();
-        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.7f, 0.7f, 0.7f, 1.0f));
-        ImGui::Text("Black:");
-        ImGui::PopStyleColor();
-        ImGui::TableNextColumn();
-        ImGui::Text(" %s", gameInfo.black_player_name.c_str());
-        if (gameInfo.black_elo.has_value()) {
-            ImGui::SameLine();
-            ImGui::TextColored(ImVec4(0.7f, 0.7f, 0.7f, 1.0f), "(%d)", gameInfo.black_elo.value());
-        }
-        
-        ImGui::EndTable();
-    }
-    
-    ImGui::Spacing(); // Divider space between players and game details
-    
+ 
+
     // Game details table
     if (ImGui::BeginTable("GameDetailsTable", 2, ImGuiTableFlags_SizingFixedFit)) {
         ImGui::TableNextRow();
@@ -236,9 +309,9 @@ void UIManager::RenderGameInfo() {
         ImGui::EndTable();
     }
     
-    ImGui::Spacing();
+  
     ImGui::Separator();
-    ImGui::Spacing();
+ 
 }
 
 void UIManager::RenderMoveList() {
@@ -249,9 +322,9 @@ void UIManager::RenderMoveList() {
    
     // Calculate dynamic height - take all available space minus space for control buttons
     float availableHeight = ImGui::GetContentRegionAvail().y;
-    float controlButtonHeight = ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.y * 2; // Button + spacing
+    
     float separatorHeight = ImGui::GetStyle().ItemSpacing.y * 2; // Spacing around separator
-    float moveListHeight = availableHeight - controlButtonHeight - separatorHeight - 20.0f; // 20px buffer
+    float moveListHeight = availableHeight - separatorHeight; // 20px buffer
     
     // Ensure minimum height
     moveListHeight = std::max(moveListHeight, 100.0f);
@@ -261,9 +334,8 @@ void UIManager::RenderMoveList() {
     ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 0.0f);
     ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.08f, 0.08f, 0.12f, 0.9f));
     
-    if (ImGui::BeginChild("MoveListChild", ImVec2(0, moveListHeight), true, ImGuiWindowFlags_NoScrollbar)) {
-        
-        int currentMoveIndex = m_GameStateManager->GetCurrentMoveIndex();
+        int currentHistoryIdx = m_GameStateManager->GetCurrentMoveIndex();
+        int currentMove = currentHistoryIdx - 1;
         
         // Set up modern button styling - edge to edge, no rounding, no padding
         ImGui::PushStyleVar(ImGuiStyleVar_ButtonTextAlign, ImVec2(0.5f, 0.5f));
@@ -277,12 +349,35 @@ void UIManager::RenderMoveList() {
         
         
         // Use table for perfect alignment - 3 columns: 20% + 40% + 40%
-        if (ImGui::BeginTable("MoveTable", 3, ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_NoHostExtendX)) {
+        if (ImGui::BeginTable("MoveTable", 5, ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_NoHostExtendX)) {
             // Set column widths
             ImGui::TableSetupColumn("Number", ImGuiTableColumnFlags_WidthFixed, ImGui::GetContentRegionAvail().x * 0.2f);
-            ImGui::TableSetupColumn("White", ImGuiTableColumnFlags_WidthFixed, ImGui::GetContentRegionAvail().x * 0.4f);
-            ImGui::TableSetupColumn("Black", ImGuiTableColumnFlags_WidthFixed, ImGui::GetContentRegionAvail().x * 0.4f);
-            
+            ImGui::TableSetupColumn("White", ImGuiTableColumnFlags_WidthFixed, ImGui::GetContentRegionAvail().x * 0.2f);
+            ImGui::TableSetupColumn("WhiteEval", ImGuiTableColumnFlags_WidthFixed, ImGui::GetContentRegionAvail().x * 0.2f);
+            ImGui::TableSetupColumn("Black", ImGuiTableColumnFlags_WidthFixed, ImGui::GetContentRegionAvail().x * 0.2f);
+            ImGui::TableSetupColumn("BlackEval", ImGuiTableColumnFlags_WidthFixed, ImGui::GetContentRegionAvail().x * 0.2f);
+        
+            auto renderMoveButton = [&](int moveIdx, bool isCurrentMove) {
+                if (moveIdx >= m_DatabaseMoveList.size()) return;
+                if (isCurrentMove && !m_RequestMoveListScroll) {
+                    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.25f, 0.5f, 0.8f, 1.0f));
+                    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.3f, 0.55f, 0.85f, 1.0f));
+                    ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.2f, 0.45f, 0.75f, 1.0f));
+                    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 1.0f, 1.0f, 1.0f));
+                } else {
+                    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.15f, 0.15f, 0.18f, 0.8f));
+                    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.2f, 0.2f, 0.25f, 1.0f));
+                    ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.1f, 0.1f, 0.15f, 1.0f));
+                    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.9f, 0.9f, 0.9f, 1.0f));
+                }
+                if (ImGui::Button(m_DatabaseMoveList[moveIdx].san.c_str(), ImVec2(-FLT_MIN, 0))) {
+                    m_GameStateManager->SetFENHistoryIndex(moveIdx + 1);
+                    m_RequestMoveListScroll = true;
+                }
+                ImGui::PopStyleColor(4);
+            };
+
+
             for (int i = 0; i < m_DatabaseMoveList.size(); i += 2) {
                 int moveNumber = (i / 2) + 1;
                 
@@ -296,54 +391,36 @@ void UIManager::RenderMoveList() {
                 
                 // White move column (40%)
                 ImGui::TableSetColumnIndex(1);
-                bool isCurrentWhiteMove = (i + 1 == currentMoveIndex);
+                renderMoveButton(i, (i  == currentMove));
+                ImGui::TableSetColumnIndex(2);
+                char evalText[16];
+                if (m_DatabaseMoveList[i].eval_difference >= 0)
+                    snprintf(evalText, sizeof(evalText), "+%.2f", m_DatabaseMoveList[i].eval_difference);
+                else
+                    snprintf(evalText, sizeof(evalText), "%.2f", m_DatabaseMoveList[i].eval_difference);
+                float textWidth = ImGui::CalcTextSize(evalText).x;
+                float cellWidth = ImGui::GetColumnWidth();
+                ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (cellWidth - textWidth) * 0.5f); // Center the eval text
+
+
+                ImGui::Text("%s", evalText);
                 
-                if (isCurrentWhiteMove && !m_RequestMoveListScroll) {
-                    // Current move highlight
-                    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.25f, 0.5f, 0.8f, 1.0f));
-                    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.3f, 0.55f, 0.85f, 1.0f));
-                    ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.2f, 0.45f, 0.75f, 1.0f));
-                    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 1.0f, 1.0f, 1.0f));
-                } else {
-                    // Normal move styling
-                    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.15f, 0.15f, 0.18f, 0.8f));
-                    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.2f, 0.2f, 0.25f, 1.0f));
-                    ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.1f, 0.1f, 0.15f, 1.0f));
-                    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.9f, 0.9f, 0.9f, 1.0f));
-                }
-                
-                // Button fills entire column width
-                if (ImGui::Button(m_DatabaseMoveList[i].c_str(), ImVec2(-FLT_MIN, 0))) {
-                    m_GameStateManager->SetFENHistoryIndex(i + 1);
-                    m_RequestMoveListScroll = true; // Request scroll on click
-                }
-                ImGui::PopStyleColor(4);
-                
-                // Black move column (40%) - if exists
+
                 if (i + 1 < m_DatabaseMoveList.size()) {
-                    ImGui::TableSetColumnIndex(2);
-                    bool isCurrentBlackMove = (i + 2 == currentMoveIndex);
-                    
-                    if (isCurrentBlackMove && !m_RequestMoveListScroll) {
-                        // Current move highlight
-                        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.25f, 0.5f, 0.8f, 1.0f));
-                        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.3f, 0.55f, 0.85f, 1.0f));
-                        ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.2f, 0.45f, 0.75f, 1.0f));
-                        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 1.0f, 1.0f, 1.0f));
-                    } else {
-                        // Normal styling
-                        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.15f, 0.15f, 0.18f, 0.8f));
-                        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.2f, 0.2f, 0.25f, 1.0f));
-                        ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.1f, 0.1f, 0.15f, 1.0f));
-                        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.9f, 0.9f, 0.9f, 1.0f));
-                    }
-                    
-                    // Button fills entire column width
-                    if (ImGui::Button(m_DatabaseMoveList[i + 1].c_str(), ImVec2(-FLT_MIN, 0))) {
-                        m_GameStateManager->SetFENHistoryIndex(i + 2);
-                        m_RequestMoveListScroll = true; // Request scroll on click
-                    }
-                    ImGui::PopStyleColor(4);
+                    ImGui::TableSetColumnIndex(3);
+                    renderMoveButton(i + 1, (i + 1 == currentMove));
+                    ImGui::TableSetColumnIndex(4);
+                
+                    if (m_DatabaseMoveList[i+1].eval_difference >= 0)
+                        snprintf(evalText, sizeof(evalText), "+%.2f", m_DatabaseMoveList[i].eval_difference);
+                    else
+                        snprintf(evalText, sizeof(evalText), "%.2f", m_DatabaseMoveList[i].eval_difference);
+                    float textWidth = ImGui::CalcTextSize(evalText).x;
+                    float cellWidth = ImGui::GetColumnWidth();
+                    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (cellWidth - textWidth) * 0.5f); // Center the eval text
+
+
+                    ImGui::Text("%s", evalText);
                 }
             }
             
@@ -355,7 +432,7 @@ void UIManager::RenderMoveList() {
             float rowHeight = ImGui::GetFrameHeight();
             
             // Calculate which row contains the current move
-            int currentMove = currentMoveIndex - 1; // Convert to 0-based index
+            //int currentMove = currentMoveIndex - 1; // Convert to 0-based index
             int targetRowIndex = 0;
             
             if (currentMove >= 0) {
@@ -378,29 +455,39 @@ void UIManager::RenderMoveList() {
         }
         
         ImGui::PopStyleVar(5); // Pop button styling vars
-        ImGui::EndChild();
-    }
-    
     ImGui::PopStyleColor(1); // Pop child background
     ImGui::PopStyleVar(2); // Pop child styling vars
     
-    ImGui::Spacing();
+ 
 }
 
 void UIManager::NotifyGameLoadedFromDatabase(const FullGameData& game_data) {
     // Store the game header information for display
     m_CurrentDatabaseGame = game_data.header;
+    GameHeader& header = m_CurrentDatabaseGame.value();
+    
+    
+    char* whitename = (char*)(header.white_player_name.c_str());
+    char* blackname = (char*)(header.black_player_name.c_str());
+
+    
+    strncpy(m_PendingGameSettings.m_LocalPlayerName, whitename, strlen(whitename) - 1);
+    m_PendingGameSettings.m_LocalPlayerName[strlen(whitename) - 1] = '\0';
+    strncpy(m_PendingGameSettings.m_LocalOpponentName, blackname, strlen(blackname) - 1);
+    m_PendingGameSettings.m_LocalOpponentName[strlen(blackname) - 1] = '\0';
+    std::cout << m_PendingGameSettings.m_LocalPlayerName<< " vs " << m_PendingGameSettings.m_LocalOpponentName << std::endl;
     
     // Populate the move list from database moves
-    m_GameStateManager->ClearMoveList();
-    std::vector<std::string> moveList;
+    //m_GameStateManager->ClearMoveList();
+    //std::vector<MoveDisplayData> moveList;
     
+    /*
     for (const auto& move : game_data.moves) {
-        moveList.push_back(move.san);
-    }
+        moveList.push_back({move.move_db_id, move.san, move.eval_difference});
+    }*/
     
     // Set the move list in GameStateManager
-    m_DatabaseMoveList = moveList;
+    m_DatabaseMoveList = game_data.moves;;
 }
 
 void UIManager::EndDatabaseReplay() {

@@ -104,5 +104,6 @@ enum class UIAction
     GameOver,
 
     RefreshDatabase,
-    LoadDatabaseGame
+    LoadDatabaseGame,
+    SaveComment
 };

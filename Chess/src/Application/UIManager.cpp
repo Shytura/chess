@@ -319,7 +319,7 @@ UIAction UIManager::Draw(AppState currentAppState) {
                 break;
             case AppState::DatabaseGame:
                 RenderChessPanel(false, 0, false, true);
-                RenderGameControlPanel(&show);
+                requestedAction = RenderGameControlPanel(&show);
                 break;
             case AppState::InGame:
                 RenderChessPanel(m_rotate);

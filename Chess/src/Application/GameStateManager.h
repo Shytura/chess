@@ -6,6 +6,7 @@
 #include <glm/gtc/type_ptr.hpp>
 #include "ClockManager.h"
 #include "Enums.h"
+#include "Database/database.h"
 class Application; // Forward declaration
 
 class GameStateManager {
@@ -76,6 +77,18 @@ public:
 
     bool GetDatabaseGame() const{return m_DatabaseGame;}
     void SetDatabaseGame(bool databaseGame) {m_DatabaseGame = databaseGame;}
+    void BeginDatabaseGame(const FullGameData& game_data){
+        std::vector<MoveData> moves = game_data.moves;
+        Reset();
+        for (const MoveData& moveData : moves) {
+            AddFENToHistory(moveData.fen_after_move);
+        }
+        SetFENHistoryIndex(0); // Reset history index to the start
+
+        SetPlayAgainstEngine(false);
+        SetGameStarted(true); // Enable game logic to run
+        SetEnginePosition(); // Set the initial position from the FEN history
+    }
     
     // Quiz mode flag
     bool IsQuizMode() const { return m_isQuizMode; }

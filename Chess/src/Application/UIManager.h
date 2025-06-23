@@ -17,6 +17,18 @@ public:
     UIManager(WindowManager *windowManager, GameStateManager *gameStateManager, Engine *engine);
     ~UIManager();
     
+    struct Comment {
+        std::string text;
+        std::string source; 
+    };
+
+    struct MoveDisplayData {
+        int move_db_id;
+        std::string san;
+        double eval_difference;
+        std::vector<Comment> comments;
+    };
+
     void Init();
     
     void RenderFrame();
@@ -110,7 +122,23 @@ public:
     int GetSelectedDatabaseGameId() const { return m_SelectedDatabaseGameId; }
     void ClearSelectedDatabaseGame() { m_SelectedDatabaseGameId = -1; }
 
+    std::optional<CommentData> GetLastComment() {
+        int currentHistoryIdx = m_GameStateManager->GetCurrentMoveIndex();
+        int currentMove = currentHistoryIdx - 1;
+        if (currentMove >= 0 && currentMove < m_DatabaseMoveList.size()) {
+            if (m_DatabaseMoveList[currentMove].comments.size() > 0) {
+                return m_DatabaseMoveList[currentMove].comments.back();
+            }
+        }
+        return std::nullopt; // No comment available
+    }
+
 private:
+    
+
+   
+
+
     WindowManager *m_WindowManager;
     GameStateManager *m_GameStateManager;
     Engine *m_Engine;
@@ -174,7 +202,7 @@ private:
     std::optional<GameHeader> m_CurrentDatabaseGame;
     
     // Move list for database games
-    std::vector<std::string> m_DatabaseMoveList;
+    std::vector<MoveData> m_DatabaseMoveList;
     bool m_RequestMoveListScroll = false;
 
     UIAction DrawPauseMenu();
@@ -248,7 +276,7 @@ private:
 
     void RenderEnginePanel(bool* show);
 
-    void RenderGameControlPanel(bool* show);
+    UIAction RenderGameControlPanel(bool* show);
     void RenderNavigationRow();
     void RenderClockRow();
     void RenderRotationRow();
@@ -262,5 +290,8 @@ private:
     char m_NetworkDisplayName[32] = "";  // Your name shown in network games
     char m_ConnectedPlayerName[32] = "";
 
+    
 
+
+    
 };

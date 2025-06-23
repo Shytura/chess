@@ -39,7 +39,8 @@ class DatabaseManager:
             "DROP TABLE IF EXISTS games", 
             "DROP TABLE IF EXISTS opening_stats",
             "DROP TABLE IF EXISTS positions",
-            "DROP TABLE IF EXISTS players"
+            "DROP TABLE IF EXISTS players",
+            "DROP TABLE IF EXISTS comments"
         ]
         
         tables = {
@@ -105,6 +106,14 @@ class DatabaseManager:
                     comment TEXT,
                     FOREIGN KEY (game_id) REFERENCES games (game_id),
                     FOREIGN KEY (position_id) REFERENCES positions (position_id)
+                )''',
+            'comments': '''
+                CREATE TABLE IF NOT EXISTS comments (
+                    comment_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    move_id INTEGER NOT NULL,
+                    source_text TEXT,
+                    comment_text TEXT NOT NULL,
+                    FOREIGN KEY (move_id) REFERENCES moves (move_id)
                 )'''
         }
         

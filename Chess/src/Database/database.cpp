@@ -251,9 +251,11 @@ std::vector<MoveData> ChessDatabase::getMovesForGame(int game_db_id) {
 
     std::vector<MoveData> moves_data; // Geändert von 'moves' zu 'moves_data' um Namenskonflikt zu vermeiden
     std::string sql = "SELECT m.move_id, m.move_number, m.white_move, m.move_san, m.move_uci, "
-                      "p.fen AS fen_after_move, m.eval_before, m.eval_after, m.eval_diff "
+                      "p.fen AS fen_after_move, m.eval_before, m.eval_after, m.eval_diff, "
+                      "c.comment_id, c.source_text, c.comment_text "
                       "FROM moves m "
                       "JOIN positions p ON m.position_id = p.position_id "
+                      "LEFT JOIN comments c ON m.move_id = c.move_id "
                       "WHERE m.game_id = ? "
                       "ORDER BY m.move_id ASC;";
 
@@ -265,18 +267,36 @@ std::vector<MoveData> ChessDatabase::getMovesForGame(int game_db_id) {
 
     sqlite3_bind_int(stmt, 1, game_db_id);
 
+    int last_move_id = -1;
+    MoveData* current_move = nullptr;
+
     while (sqlite3_step(stmt) == SQLITE_ROW) {
-        MoveData move;
-        move.move_db_id = sqlite3_column_int(stmt, 0);
-        move.move_number_in_game = sqlite3_column_int(stmt, 1);
-        move.played_by_white = (sqlite3_column_int(stmt, 2) == 1); // Dein Python speichert 0/1
-        move.san = safe_get_text(stmt, 3);
-        move.uci = safe_get_text(stmt, 4);
-        move.fen_after_move = safe_get_text(stmt, 5);
-        move.eval_score_before_move = safe_get_double(stmt, 6).value_or(0.0); // value_or für Default
-        move.eval_score_after_move = safe_get_double(stmt, 7).value_or(0.0);
-        move.eval_difference = safe_get_double(stmt, 8).value_or(0.0);
-        moves_data.push_back(move);
+        int move_id = sqlite3_column_int(stmt, 0);
+        if(move_id != last_move_id) {
+            // Neuer Zug, also neuen MoveData anlegen
+            MoveData move;
+            move.move_db_id = move_id;
+            move.move_number_in_game = sqlite3_column_int(stmt, 1);
+            move.played_by_white = (sqlite3_column_int(stmt, 2) == 1); // Dein Python speichert 0/1
+            move.san = safe_get_text(stmt, 3);
+            move.uci = safe_get_text(stmt, 4);
+            move.fen_after_move = safe_get_text(stmt, 5);
+            move.eval_score_before_move = safe_get_double(stmt, 6).value_or(0.0); // value_or für Default
+            move.eval_score_after_move = safe_get_double(stmt, 7).value_or(0.0);
+            move.eval_difference = safe_get_double(stmt, 8).value_or(0.0);
+            moves_data.push_back(move);
+            current_move = &moves_data.back(); // Zeiger auf den aktuellen Zug
+            last_move_id = move_id; // Update last_move_id
+        }
+        if (sqlite3_column_type(stmt, 9) != SQLITE_NULL) {
+            CommentData comment;
+            comment.comment_id = sqlite3_column_int(stmt, 9);
+            comment.move_db_id = move_id;
+            comment.source = safe_get_text(stmt, 10);
+            comment.text = safe_get_text(stmt, 11);
+            current_move->comments.push_back(comment);
+        }
+        
     }
 
     sqlite3_finalize(stmt);
@@ -318,6 +338,58 @@ std::vector<MoveData> ChessDatabase::loadRandomQuiz(){
     sqlite3_finalize(stmt);
 
     return moves_data;
+}
+
+std::vector<CommentData> ChessDatabase::getCommentsForGame(int game_db_id) {
+    // Diese Methode lädt alle Kommentare für ein bestimmtes Spiel.
+    // Die Tabelle 'comments' muss existieren und die Spalten 'move_id', 'source_text' und 'comment_text' haben.
+    std::vector<CommentData> comments;
+    std::string sql = "SELECT c.comment_id, c.move_id, c.source_text, c.comment_text "
+                      "FROM comments c "
+                      "JOIN moves m ON c.move_id = m.move_id "
+                      "WHERE m.game_id = ?;";
+
+    sqlite3_stmt* stmt = nullptr;
+    if (sqlite3_prepare_v2(m_db_handle_, sql.c_str(), -1, &stmt, nullptr) != SQLITE_OK) {
+        std::cerr << "Fehler beim Vorbereiten von getCommentsForGame: " << sqlite3_errmsg(m_db_handle_) << std::endl;
+        return comments;
+    }
+
+    sqlite3_bind_int(stmt, 1, game_db_id);
+
+    while (sqlite3_step(stmt) == SQLITE_ROW) {
+        CommentData comment;
+        comment.comment_id = sqlite3_column_int(stmt, 0);
+        comment.move_db_id = sqlite3_column_int(stmt, 1);
+        comment.source = safe_get_text(stmt, 2);
+        comment.text = safe_get_text(stmt, 3);
+        comments.push_back(comment);
+    }
+
+    sqlite3_finalize(stmt);
+    return comments;
+}
+
+void ChessDatabase::storeComment(CommentData comment) {
+    // Diese Methode speichert einen Kommentar für einen Zug in der Datenbank.
+    // Die Tabelle 'move_comments' muss existieren und die Spalten 'move_id' und 'comment' haben.
+    std::string sql = "INSERT INTO comments (move_id, source_text, comment_text) VALUES (?, ?, ?);";
+
+    sqlite3_stmt* stmt = nullptr;
+    if (sqlite3_prepare_v2(m_db_handle_, sql.c_str(), -1, &stmt, nullptr) != SQLITE_OK) {
+        std::cerr << "Fehler beim Vorbereiten von storeComment: " << sqlite3_errmsg(m_db_handle_) << std::endl;
+        return;
+    }
+
+    sqlite3_bind_int(stmt, 1, comment.move_db_id);
+    sqlite3_bind_text(stmt, 2, comment.source.c_str(), -1, SQLITE_STATIC);   // <--- source richtig binden!
+    sqlite3_bind_text(stmt, 3, comment.text.c_str(), -1, SQLITE_STATIC);  // <--- comment richtig binden!
+
+    if (sqlite3_step(stmt) != SQLITE_DONE) {
+        std::cerr << "Fehler beim Ausführen von storeComment: " << sqlite3_errmsg(m_db_handle_) << std::endl;
+    }
+
+    sqlite3_finalize(stmt);
 }
 
 std::optional<FullGameData> ChessDatabase::loadFullGame(int game_db_id) {

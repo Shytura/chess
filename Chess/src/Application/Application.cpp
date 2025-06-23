@@ -772,34 +772,9 @@ void Application::HandleUIAction(UIAction action) {
                     std::optional<FullGameData> game = m_chess_db->loadFullGame(gameId);
                     if(game){
                         FullGameData fullGame = game.value();
-                        GameHeader header = fullGame.header;
-                        std::vector<MoveData> moves = fullGame.moves;
-                        
                         // Notify UI about the loaded database game
                         m_UI->NotifyGameLoadedFromDatabase(fullGame);
-
-                        char* whitename = (char*)(header.white_player_name.c_str());
-                        char* blackname = (char*)(header.black_player_name.c_str());
-
-                        
-                        strncpy(settings->m_LocalPlayerName, whitename, strlen(whitename) - 1);
-                        settings->m_LocalPlayerName[strlen(whitename) - 1] = '\0';
-                        strncpy(settings->m_LocalOpponentName, blackname, strlen(blackname) - 1);
-                        settings->m_LocalOpponentName[strlen(blackname) - 1] = '\0';
-             
-                        std::cout << settings->m_LocalPlayerName<< " vs " << settings->m_LocalOpponentName << std::endl;
-                        m_GameState->Reset();
-                        for (const MoveData& moveData : moves) {
-                            m_GameState->AddFENToHistory(moveData.fen_after_move);
-                        }
-                        m_GameState->SetFENHistoryIndex(0); // Reset history index to the start
-
-                        m_GameState->SetPlayAgainstEngine(false);
-                        m_GameState->SetGameStarted(true); // Enable game logic to run
-                        m_GameState->SetEnginePosition(); // Set the initial position from the FEN history
-                        m_UI->SetClockTimes(m_Clock->GetWhiteTimeRemaining(), m_Clock->GetBlackTimeRemaining());
-
-                       
+                        m_GameState->BeginDatabaseGame(fullGame);
                         m_AppState = AppState::DatabaseGame; // Switch to in-game state
                         
                     } else {
@@ -811,6 +786,22 @@ void Application::HandleUIAction(UIAction action) {
                 }
                 case UIAction::Back: m_AppState = AppState::PlayMenu; break;
                 default: break;    
+            }
+            break;
+        case AppState::DatabaseGame:
+            switch(action) {
+                case UIAction::SaveComment:
+                    if (m_UI) {
+                        std::optional<CommentData> comment = m_UI->GetLastComment();
+                        if(comment.has_value() ) {
+                            
+                            m_chess_db->storeComment(comment.value());
+                        }
+                    }
+                    break;
+                default:
+                    // Handle other actions if needed
+                    break;
             }
             break;
         case AppState::InGame:

@@ -64,7 +64,7 @@ ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
 
     
     float heightFactor = reducedHeight ? 0.66f : 1.0f; // Factor to adjust height based on reducedHeight flag
-    float widthFactor = reducedWidth ? 0.66f : 1.0f; // Factor to adjust width based on reducedWidth flag
+    float widthFactor = reducedWidth ? 0.5f : 1.0f; // Factor to adjust width based on reducedWidth flag
 
     std::string blackPlayername;
     std::string whitePlayername; 
@@ -96,26 +96,57 @@ ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
             windowPos = viewport->WorkPos;
             windowSize = ImVec2(viewport->WorkSize.x * widthFactor, viewport->WorkSize.y);
             rotate = m_rotate; //game rotation
-
+            
             if(strlen(m_PendingGameSettings.m_LocalOpponentName) == 0){
                 topPlayerName =  "Stockfish Level " + std::to_string(m_PendingGameSettings.engineDifficulty);
                 topTimeText = "";
                 bottomPlayerName = m_PendingGameSettings.m_LocalPlayerName;
                 bottomTimeText = "";
+                
 
             }else {
+                
+                
                 if (rotate) {
                     // When rotated: Local player (white) at top, opponent (black) at bottom
                     topPlayerName = m_PendingGameSettings.m_LocalPlayerName;
                     bottomPlayerName = m_PendingGameSettings.m_LocalOpponentName;
-                    topTimeText = formatTime(m_ClockWhiteTime);
-                    bottomTimeText = formatTime(m_ClockBlackTime);
+                    
+                    
+                    if(reducedWidth && m_CurrentDatabaseGame.has_value()) {
+                        // If reduced height and game loaded from database, show only bottom time
+                        GameHeader game = m_CurrentDatabaseGame.value();
+                        int whiteElo = game.white_elo.value_or(0);
+                        int blackElo = game.black_elo.value_or(0);
+                        
+                        topTimeText = "(" + std::to_string(whiteElo) + ")";
+                        bottomTimeText = "(" + std::to_string(blackElo) + ")";
+                    } else {
+                        // Show both times
+                        topTimeText = formatTime(m_ClockWhiteTime);
+                        bottomTimeText = formatTime(m_ClockBlackTime);
+
+                    }
+          
+                    
                 } else {
                     // Normal: Opponent (black) at top, local player (white) at bottom
+                    
                     topPlayerName = m_PendingGameSettings.m_LocalOpponentName;
                     bottomPlayerName = m_PendingGameSettings.m_LocalPlayerName;
-                    topTimeText = formatTime(m_ClockBlackTime);
-                    bottomTimeText = formatTime(m_ClockWhiteTime);
+                    if(reducedWidth&& m_CurrentDatabaseGame.has_value()) {
+                        // If reduced height and game loaded from database, show only bottom time
+                        GameHeader game = m_CurrentDatabaseGame.value();
+                        int whiteElo = game.white_elo.value_or(0);
+                        int blackElo = game.black_elo.value_or(0);
+
+                        topTimeText = "(" + std::to_string(blackElo) + ")";
+                        bottomTimeText = "(" + std::to_string(whiteElo) + ")";
+                    } else {
+                        // Show both times
+                        topTimeText = formatTime(m_ClockBlackTime);
+                        bottomTimeText = formatTime(m_ClockWhiteTime);
+                    }
                 }
             }
             
