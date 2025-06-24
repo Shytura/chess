@@ -35,12 +35,12 @@ class DatabaseManager:
     def create_tables(self):
         """Erstellt die notwendigen Tabellen in der Datenbank"""
         drop_tables = [
+            "DROP TABLE IF EXISTS comments",
             "DROP TABLE IF EXISTS moves",
-            "DROP TABLE IF EXISTS games", 
+            "DROP TABLE IF EXISTS games",
             "DROP TABLE IF EXISTS opening_stats",
             "DROP TABLE IF EXISTS positions",
-            "DROP TABLE IF EXISTS players",
-            "DROP TABLE IF EXISTS comments"
+            "DROP TABLE IF EXISTS players"
         ]
         
         tables = {

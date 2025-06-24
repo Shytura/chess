@@ -5,12 +5,19 @@ import chess
 import chess.pgn
 import os
 import io
+import re
 
 from config import DatabaseConfig
 from database import DatabaseManager
 from player_manager import PlayerManager
 from position_analyzer import PositionAnalyzer
 from opening_manager import OpeningManager
+
+def strip_eval_from_comment(comment):
+    if comment:
+        # Entfernt alle [%eval ...] inkl. vorangestelltem Leerzeichen
+        return re.sub(r'\s*\[%eval [^\]]+\]', '', comment).strip()
+    return ''
 
 class PGN2SQLite:
     def __init__(self, db_name="chess.db", engine_path=None):
@@ -70,6 +77,7 @@ class PGN2SQLite:
         result = headers.get("Result", "*")
         eco = headers.get("ECO", "?")
         opening = headers.get("Opening", "Unknown")
+        source = headers.get("Source", "The Week in Chess")
         
         # Spieler verwalten
         white_player_id = self.player_manager.get_or_create_player(white, white_elo, white_title, white_fide_id)
@@ -79,7 +87,7 @@ class PGN2SQLite:
         self.db_manager.cursor.execute(
             '''INSERT INTO games (white_player_id, black_player_id, date, event, site, round, white_elo, black_elo, result, eco, source, is_quiz)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
-            (white_player_id, black_player_id, date, event, site, round_info, white_elo, black_elo, result, eco, "The Week in Chess", '0')
+            (white_player_id, black_player_id, date, event, site, round_info, white_elo, black_elo, result, eco, source, '0')
         )
         
         game_id = self.db_manager.cursor.lastrowid
@@ -97,34 +105,60 @@ class PGN2SQLite:
         self.db_manager.conn.commit()
     
     def _process_moves(self, game, game_id):
-        """Verarbeitet die Züge eines Spiels"""
+        """Verarbeitet alle Züge und Varianten eines Spiels rekursiv"""
         board = game.board()
         move_number = 1
         white_move = True
-        last_eval = self.position_analyzer.evaluate_position(board)
-        
-        for move in game.mainline_moves():
-            san_move = board.san(move)
-            uci_move = move.uci()
-            board.push(move)
-            
-            current_eval = self.position_analyzer.evaluate_position(board)
-            eval_diff = (current_eval - last_eval) if white_move else -(current_eval - last_eval)
-            
-            position_id = self.position_analyzer.get_or_create_position(board.fen())
-            
-            # SQLite verwendet INTEGER für BOOLEAN (1 für True, 0 für False)
-            white_move_int = 1 if white_move else 0
-            
-            self.db_manager.cursor.execute('''
-            INSERT INTO moves (game_id, move_number, white_move, move_san, move_uci, position_id, eval_before, eval_after, eval_diff)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ''', (game_id, move_number, white_move_int, san_move, uci_move, position_id, last_eval, current_eval, eval_diff))
-            
-            last_eval = current_eval
-            if not white_move:
-                move_number += 1
-            white_move = not white_move
+
+        def process_node(node, board, move_number, white_move, last_eval):
+            for variation in node.variations:
+                move = variation.move
+                san_move = board.san(move)
+                uci_move = move.uci()
+                board.push(move)
+
+                current_eval = self.position_analyzer.evaluate_position(board, variation)
+                eval_diff = round(current_eval - last_eval, 2)
+                position_id = self.position_analyzer.get_or_create_position(board.fen())
+                white_move_int = 1 if white_move else 0
+
+                # Kommentar extrahieren (aber nicht in moves speichern)
+                comment = variation.comment if hasattr(variation, "comment") else None
+
+                # Zug speichern (ohne Kommentar)
+                self.db_manager.cursor.execute('''
+                    INSERT INTO moves (game_id, move_number, white_move, move_san, move_uci, position_id, eval_before, eval_after, eval_diff)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ''', (game_id, move_number, white_move_int, san_move, uci_move, position_id, last_eval, current_eval, eval_diff))
+
+                move_id = self.db_manager.cursor.lastrowid
+                source = game.headers.get("Source", "The Week in Chess")
+                # Kommentar in Tabelle comments speichern
+                if comment and comment.strip():
+                    clean_comment = strip_eval_from_comment(comment)
+                    if clean_comment:  # Nur speichern, wenn nach dem Entfernen noch Text übrig ist
+                        self.db_manager.cursor.execute('''
+                            INSERT INTO comments (move_id, source_text, comment_text)
+                            VALUES (?, ?, ?)
+                        ''', (move_id, source, clean_comment))
+
+                # Rekursiv alle Nebenvarianten verarbeiten
+                # (Achtung: Die Hauptvariante ist immer variation.variations[0], Nebenvarianten sind variation.variations[1:] )
+                # Erst Hauptvariante:
+                process_node(variation, board, move_number + (0 if white_move else 1), not white_move, current_eval)
+                # Dann Nebenvarianten:
+                for alt_var in variation.variations[1:]:
+                    # Kopiere das Board für die Nebenvariante
+                    alt_board = board.copy()
+                    process_node(alt_var, alt_board, move_number + (0 if white_move else 1), not white_move, current_eval)
+
+                board.pop()  # Nach Verarbeitung zurücksetzen
+
+                if not white_move:
+                    move_number += 1
+
+        process_node(game, board, move_number, white_move, self.position_analyzer.evaluate_position(board, game))
+
     
     # Delegierte Methoden
     def get_player_stats(self, player_name):

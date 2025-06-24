@@ -52,6 +52,7 @@ enum class UIAction
     Quizzes,       // From GameModeMenu, requests transition to a Quiz state (if you add one)
     BackToMainMenu,   // From GameModeMenu or other screens
     DatabaseMenu,
+    AnalyzeMenu, 
 
     // Actions within InGame (could be reported by UI like buttons)
     // NewGame, UndoMove, RedoMove, SaveGame, LoadGame etc.
@@ -65,6 +66,7 @@ enum class UIAction
     ShowGameControl,
     ShowDatabase,
     StartGame,
+     
    
 
     // Actions from other screens (Options, Credits etc.)
