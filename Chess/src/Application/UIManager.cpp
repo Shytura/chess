@@ -126,6 +126,7 @@ void UIManager::Init() {
       
     // Modern Clean Style
     ImGui::StyleColorsClassic();
+
     ImGuiStyle& style = ImGui::GetStyle();
     
     // Window styling
@@ -178,11 +179,7 @@ void UIManager::Init() {
     colors[ImGuiCol_Text] = ImVec4(0.95f, 0.95f, 0.95f, 1.00f);
     colors[ImGuiCol_TextDisabled] = ImVec4(0.50f, 0.50f, 0.50f, 1.00f);
     
-    // Button colors - Modern blue accent
-    colors[ImGuiCol_Button] = ImVec4(0.20f, 0.25f, 0.35f, 1.00f);
-    colors[ImGuiCol_ButtonHovered] = ImVec4(0.25f, 0.35f, 0.50f, 1.00f);
-    colors[ImGuiCol_ButtonActive] = ImVec4(0.30f, 0.45f, 0.65f, 1.00f);
-    
+   
     // Header colors
     colors[ImGuiCol_Header] = ImVec4(0.20f, 0.25f, 0.35f, 0.80f);
     colors[ImGuiCol_HeaderHovered] = ImVec4(0.25f, 0.35f, 0.50f, 0.80f);
@@ -523,6 +520,7 @@ UIAction UIManager::DrawMainMenu()
 }
 
 
+
 UIAction UIManager::DrawOptionsScreen() {
     ImVec2 window_size = ImGui::GetWindowSize();
     UIAction requestedAction = UIAction::None;
@@ -554,7 +552,7 @@ UIAction UIManager::DrawOptionsScreen() {
     static const char* themes[] = { "Dark", "Light", "Classic" };
 
     // Theme selection with modern styling
-    ImGui::Text("Interface Theme:");
+    /*ImGui::Text("Interface Theme:");
     ImGui::SameLine(150);
     ImGui::SetNextItemWidth(200);
     if (ImGui::Combo("##Theme", &currentTheme, themes, sizeof(themes) / sizeof(const char*))) {
@@ -571,7 +569,7 @@ UIAction UIManager::DrawOptionsScreen() {
         style.PopupRounding = 10.0f;
         style.ScrollbarRounding = 8.0f;
         style.TabRounding = 6.0f;
-    }
+    }*/
 
     ImGui::Spacing();
     ImGui::Separator();
@@ -582,7 +580,7 @@ UIAction UIManager::DrawOptionsScreen() {
     ImGui::TextUnformatted("Board Appearance");
     ImGui::PopStyleColor();
     ImGui::Spacing();
-
+    /*
     if (ImGui::BeginTable("ColorsTable", 2, ImGuiTableFlags_SizingFixedSame | ImGuiTableFlags_PadOuterX)) {
         ImGui::TableSetupColumn("Label", ImGuiTableColumnFlags_WidthFixed, 180.0f);
         ImGui::TableSetupColumn("Color", ImGuiTableColumnFlags_WidthFixed, 80.0f);
@@ -604,11 +602,28 @@ UIAction UIManager::DrawOptionsScreen() {
         RenderColorRow("King in Check", "!", m_KingCheckColour);
 
         ImGui::EndTable();
-    }
+    }*/
 
     ImGui::Spacing();
     ImGui::Separator();
     ImGui::Spacing();
+
+    
+    ImGui::Text("Demo Mode"); // Label above the switch
+    ImGui::SameLine();
+    ImGui::Checkbox("##DemoModeSwitch", &m_DemoMode); // The switch itself
+ 
+    ImGui::Spacing();
+    ImGui::Separator();
+    ImGui::Spacing();
+
+    if(m_DemoMode){
+        ImGui::Text("Host"); // Label above the switch
+        ImGui::SameLine();
+        ImGui::Checkbox("##HostSwitch", &m_DemoHost); // The switch itself
+ 
+
+    }
 
     // Action buttons at bottom - position them manually with padding
     float contentHeight = panelSize.y - 2*padding;
@@ -617,7 +632,13 @@ UIAction UIManager::DrawOptionsScreen() {
     if (ImGui::Button("Back", {120, 30})) {
         requestedAction = UIAction::Back;
     }
+
     
+
+    
+
+
+    /*
     ImGui::SameLine();
     
     ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.20f, 0.60f, 0.20f, 1.00f));
@@ -647,7 +668,7 @@ UIAction UIManager::DrawOptionsScreen() {
         ImGui::StyleColorsClassic();
     }
     
-    ImGui::PopStyleColor(3);
+    ImGui::PopStyleColor(3);*/
 
     ImGui::EndChild(); // End content child
     ImGui::EndChild(); // End panel child
@@ -732,27 +753,48 @@ UIAction UIManager::DrawPlay()
 
     ImGui::Spacing(); ImGui::Spacing(); ImGui::Spacing();
 
-    SetCursorForCenteredElement(button_width, window_size);
-    if (ImGui::Button("Local Game", ImVec2(button_width, button_height))) requestedAction = UIAction::PlayLocal;
-    ImGui::Dummy(ImVec2(1.0f, button_spacing_y));
+    if(!m_DemoMode){
+        SetCursorForCenteredElement(button_width, window_size);
+        if (ImGui::Button("Local Game", ImVec2(button_width, button_height))) requestedAction = UIAction::PlayLocal;
+        ImGui::Dummy(ImVec2(1.0f, button_spacing_y));
 
-    SetCursorForCenteredElement(button_width, window_size);
-    if (ImGui::Button("Network Game", ImVec2(button_width, button_height))) requestedAction = UIAction::PlayNetwork;
-    ImGui::Dummy(ImVec2(1.0f, button_spacing_y));
+        SetCursorForCenteredElement(button_width, window_size);
+        if (ImGui::Button("Network Game", ImVec2(button_width, button_height))) requestedAction = UIAction::PlayNetwork;
+        ImGui::Dummy(ImVec2(1.0f, button_spacing_y));
+    } else {
+        if(m_DemoHost){
+            SetCursorForCenteredElement(button_width, window_size);
+            if (ImGui::Button("Host Analysis Session", ImVec2(button_width, button_height))) requestedAction = UIAction::PlayNetworkHostAnalysis;
+            ImGui::Dummy(ImVec2(1.0f, button_spacing_y));
+        } else {
+            SetCursorForCenteredElement(button_width, window_size);
+            if (ImGui::Button("Join Analysis Session", ImVec2(button_width, button_height))) requestedAction = UIAction::PlayNetworkJoin;
+            ImGui::Dummy(ImVec2(1.0f, button_spacing_y));
+        }
+    }
 
-    SetCursorForCenteredElement(button_width, window_size);
-    if (ImGui::Button("Quizzes", ImVec2(button_width, button_height))) requestedAction = UIAction::Quizzes;
-    ImGui::Dummy(ImVec2(1.0f, button_spacing_y));
 
-    SetCursorForCenteredElement(button_width, window_size);
-    if (ImGui::Button("Database", ImVec2(button_width, button_height))) requestedAction = UIAction::DatabaseMenu;
-    ImGui::Dummy(ImVec2(1.0f, button_spacing_y));
+    
+    
+    
+
+    if(!m_DemoMode || m_DemoMode && m_DemoHost){
+        SetCursorForCenteredElement(button_width, window_size);
+        if (ImGui::Button("Quizzes", ImVec2(button_width, button_height))) requestedAction = UIAction::Quizzes;
+        ImGui::Dummy(ImVec2(1.0f, button_spacing_y));
+
+        SetCursorForCenteredElement(button_width, window_size);
+        if (ImGui::Button("Database", ImVec2(button_width, button_height))) requestedAction = UIAction::DatabaseMenu;
+        ImGui::Dummy(ImVec2(1.0f, button_spacing_y));
 
 
-    SetCursorForCenteredElement(button_width, window_size);
-    if (ImGui::Button("Analyze Game", ImVec2(button_width, button_height))) requestedAction = UIAction::AnalyzeGames;
-    ImGui::Dummy(ImVec2(1.0f, button_spacing_y));  
+        SetCursorForCenteredElement(button_width, window_size);
+        if (ImGui::Button("Analyze Game", ImVec2(button_width, button_height))) requestedAction = UIAction::AnalyzeGames;
+        ImGui::Dummy(ImVec2(1.0f, button_spacing_y));  
 
+    
+    }
+    
 
 
     // --- Settings Button (Bottom-Left Corner) ---
@@ -1803,6 +1845,7 @@ UIAction UIManager::DrawPlayNetworkHostAnalysis(){
             m_ServerStartedAnalysis = false;
         }
         action = UIAction::Back;
+        if(m_DemoMode) action = UIAction::Play;
     }
 
     // Start Game button - USE DISPLAY DATA ONLY
@@ -1934,6 +1977,8 @@ UIAction UIManager::DrawPlayNetworkJoin(){
     if (ImGui::Button("Back", {backButtonWidth, backButtonHeight})) {
         m_NetworkStatusMessage.clear(); // Clear status when leaving
         action = UIAction::Back;
+        if(m_DemoMode) action = UIAction::Play;
+        
     }
     
     ImGui::EndChild();

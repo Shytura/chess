@@ -293,7 +293,8 @@ private:
     char m_ConnectedPlayerName[32] = "";
 
     
-
+    bool m_DemoMode = false; // Flag to enable demo mode for testing
+    bool m_DemoHost = false; // Flag to enable demo host mode for testing
 
     
 };

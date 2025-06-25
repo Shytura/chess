@@ -540,6 +540,8 @@ void Application::HandleUIAction(UIAction action) {
                 case UIAction::AnalyzeGames: m_AppState = AppState::AnalyzeGamesScreen; break;
                 case UIAction::DatabaseMenu: m_AppState = AppState::DatabaseScreen; break;
                 case UIAction::Options: m_AppState = AppState::OptionsScreen; break;
+                case UIAction::PlayNetworkHostAnalysis: m_AppState = AppState::PlayNetworkHostAnalysis; break;
+                case UIAction::PlayNetworkJoin: m_AppState = AppState::PlayNetworkJoin; break;
                 default: break;
             }
             break;
@@ -608,7 +610,6 @@ void Application::HandleUIAction(UIAction action) {
                     if(m_UI) m_UI->ResetPlayerSettings();
                     m_AppState = AppState::PlayNetwork; 
                     break;
-                default: break;
                 case UIAction::StartServerAnalysis:
                     if (m_NetworkManager) {
                         int port = atoi(settings->networkPort); // Get port from UI
@@ -638,6 +639,9 @@ void Application::HandleUIAction(UIAction action) {
                         }
                     }
                     break;
+                case UIAction::Play:
+                    m_AppState = AppState::PlayMenu; break;
+                default: break;
             }
             break;
         case AppState::PlayNetworkJoin:
@@ -664,6 +668,7 @@ void Application::HandleUIAction(UIAction action) {
                     }
                     if(m_UI) m_UI->ResetNetworkState();
                     break;
+                case UIAction::Play: m_AppState = AppState::PlayMenu; break;
                 default: break;
             }
             break;
