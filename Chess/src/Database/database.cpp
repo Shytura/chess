@@ -401,7 +401,7 @@ std::vector<GameHeader> ChessDatabase::findGamesWithBlunder(double min_eval_diff
         "JOIN players p_white ON g.white_player_id = p_white.player_id "
         "JOIN players p_black ON g.black_player_id = p_black.player_id "
         "JOIN moves m ON g.game_id = m.game_id "
-        "WHERE ABS(m.eval_diff) >= ? "
+        "WHERE ABS(m.eval_diff) >= 4.0 "
         "ORDER BY g.game_id DESC LIMIT ?;";
 
     sqlite3_stmt* stmt = nullptr;
@@ -440,7 +440,7 @@ std::vector<GameHeader> ChessDatabase::findGamesWithMissedMate(int limit) {
         "JOIN players p_white ON g.white_player_id = p_white.player_id "
         "JOIN players p_black ON g.black_player_id = p_black.player_id "
         "JOIN moves m ON g.game_id = m.game_id "
-        "WHERE m.eval_before >= 9000 AND m.eval_after < 1000 " // Annahme: Mate = 10000, kein Mate = <1000
+        "WHERE m.eval_before >= 9000 AND m.eval_after < 100 " // Annahme: Mate = 10000, kein Mate = <1000
         "ORDER BY g.game_id DESC LIMIT ?;";
 
     sqlite3_stmt* stmt = nullptr;

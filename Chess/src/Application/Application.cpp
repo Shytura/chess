@@ -491,7 +491,8 @@ void Application::OnKeyPressed(int key, int scancode, int action, int mods) {
             case GLFW_KEY_ESCAPE:
                 if (m_AppState == AppState::InGame || 
                     m_AppState == AppState::InGameDouble || 
-                    m_AppState == AppState::InGameDoubleNetwork) {
+                    m_AppState == AppState::InGameDoubleNetwork ||
+                    m_AppState == AppState::DatabaseGame) {
                     
                     // Toggle in-game menu instead of exiting
                     m_UI->TogglePauseMenu();
@@ -817,7 +818,17 @@ void Application::HandleUIAction(UIAction action) {
             }
             break;
         case AppState::DatabaseGame:
-            switch(action) {
+                    switch(action) {
+                        case UIAction::Back:
+                    m_AppState = AppState::PlayMenu; // Zurück zum Spielmenü
+                    m_GameState->Reset(); // Spielzustand zurücksetzen
+                    break;
+                case UIAction::Resume:
+                    m_Clock->Start(); // Falls nötig
+                    break;
+                case UIAction::Exit:
+                    m_AppState = AppState::Exiting;
+                    break;
                 case UIAction::SaveComment:
                     if (m_UI) {
                         std::optional<CommentData> comment = m_UI->GetLastComment();

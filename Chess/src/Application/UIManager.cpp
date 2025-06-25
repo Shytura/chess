@@ -343,7 +343,8 @@ UIAction UIManager::Draw(AppState currentAppState) {
         if(m_ShowPauseMenu && 
             currentAppState == AppState::InGame ||
             currentAppState == AppState::InGameDouble ||
-            currentAppState == AppState::InGameDoubleNetwork
+            currentAppState == AppState::InGameDoubleNetwork ||
+            currentAppState == AppState::DatabaseGame
         ){
             UIAction pauseAction = DrawPauseMenu();
             if (pauseAction != UIAction::None) {
@@ -1114,8 +1115,6 @@ UIAction UIManager::DrawPlayDatabase() {
             
             ImGui::TableNextRow();
             
-           
-            
             // Display the data
             ImGui::TableSetColumnIndex(0);
             float idColumnWidth = ImGui::GetColumnWidth();
@@ -1157,6 +1156,8 @@ UIAction UIManager::DrawPlayDatabase() {
                      ImGui::GetColorU32(ImVec4(0.3f, 0.3f, 0.7f, 0.3f)));
              }
         }
+
+        
         
         ImGui::EndTable();
     }

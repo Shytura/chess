@@ -36,6 +36,7 @@ class DatabaseManager:
         """Erstellt die notwendigen Tabellen in der Datenbank"""
         drop_tables = [
             "DROP TABLE IF EXISTS comments",
+            "DROP TABLE IF EXISTS nags",
             "DROP TABLE IF EXISTS moves",
             "DROP TABLE IF EXISTS games",
             "DROP TABLE IF EXISTS opening_stats",
@@ -114,7 +115,14 @@ class DatabaseManager:
                     source_text TEXT,
                     comment_text TEXT NOT NULL,
                     FOREIGN KEY (move_id) REFERENCES moves (move_id)
-                )'''
+                )''',
+            'nags': '''
+                CREATE TABLE IF NOT EXISTS nags (
+                    nag_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    move_id INTEGER NOT NULL,
+                    nags TEXT,
+                    FOREIGN KEY (move_id) REFERENCES moves (move_id)
+        )'''
         }
         
         # Tabellen löschen
