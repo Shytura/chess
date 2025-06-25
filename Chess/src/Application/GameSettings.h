@@ -6,5 +6,6 @@ struct GameSettings {
     char m_LocalOpponentName[32] = "";
     char networkPort[6] = "12345";
     char nettworkAddress[16] = "127.0.0.1";
+    int minutes = 3;
     // Could add more settings later: time control, difficulty, etc.
 };

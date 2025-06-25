@@ -21,6 +21,7 @@ public:
     std::function<void()> onGameStartReceived; // Callback for when opponent starts game
     std::function<void(bool isWhite)> onColorAssigned; // Callback color asignement
     std::function<void(std::string receivedPlayerName, char color)> onPlayerNameReceived; // Callback for player name
+    std::function<void(int minutes)> onTimeReceived; // Callback for sent time
 
     NetworkManager();
     ~NetworkManager();
@@ -37,6 +38,7 @@ public:
     
     // Common functions
     bool sendMove(const std::string& move);
+    bool sendTime(int minutes);
     bool sendColors(bool isWhite = false);
     bool sendNames(const std::string& name, char color = 0); // Send player name to opponent
     bool sendGameStart(); // Send game start signal

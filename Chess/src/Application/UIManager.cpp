@@ -125,7 +125,7 @@ void UIManager::Init() {
     }
       
     // Modern Clean Style
-    ImGui::StyleColorsDark();
+    ImGui::StyleColorsClassic();
     ImGuiStyle& style = ImGui::GetStyle();
     
     // Window styling
@@ -411,7 +411,7 @@ UIAction UIManager::DrawPauseMenu(){
     ImVec2 window_size = ImGui::GetWindowSize();
     ImVec2 windowPos = ImGui::GetWindowPos();
     ImVec2 popup_size = ImVec2(window_size.x * 0.25f, window_size.y * 0.5f); // Set the size of the popup to 25% of the viewport width and 50% of the height
-    std::cout << popup_size.x << ", " << popup_size.y << std::endl;
+    //std::cout << popup_size.x << ", " << popup_size.y << std::endl;
     //std::cout << windowPos.x << ", " << windowPos.y << std::endl;
     // Open the popup if menu should be shown and popup isn't already open
 
@@ -644,7 +644,7 @@ UIAction UIManager::DrawOptionsScreen() {
         m_BackgroundColour = { 0.06f, 0.06f, 0.08f, 1.0f };
         m_KingCheckColour = { 1.0f, 0.0f, 0.0f, 0.5f };
         currentTheme = 0; // Reset to Dark theme
-        ImGui::StyleColorsDark();
+        ImGui::StyleColorsClassic();
     }
     
     ImGui::PopStyleColor(3);
@@ -748,7 +748,7 @@ UIAction UIManager::DrawPlay()
     if (ImGui::Button("Database", ImVec2(button_width, button_height))) requestedAction = UIAction::DatabaseMenu;
     ImGui::Dummy(ImVec2(1.0f, button_spacing_y));
 
-    
+
     SetCursorForCenteredElement(button_width, window_size);
     if (ImGui::Button("Analyze Game", ImVec2(button_width, button_height))) requestedAction = UIAction::AnalyzeGames;
     ImGui::Dummy(ImVec2(1.0f, button_spacing_y));  
@@ -1127,7 +1127,7 @@ UIAction UIManager::DrawPlayDatabase() {
     ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(12.0f, 8.0f));
     SetCursorForCenteredElement(table_size.x, contentRegion);
     static int selectedRow = -1;
-    if (ImGui::BeginTable("DatabaseTable", 5, 
+    if (ImGui::BeginTable("DatabaseTable", 7, 
         ImGuiTableFlags_Borders | 
         ImGuiTableFlags_Resizable | 
         ImGuiTableFlags_ScrollY | 
@@ -1138,10 +1138,13 @@ UIAction UIManager::DrawPlayDatabase() {
         
         // Setup columns with sorting
         ImGui::TableSetupColumn("ID", ImGuiTableColumnFlags_WidthFixed | ImGuiTableColumnFlags_DefaultSort, panelSize.x * 0.05f);
+        ImGui::TableSetupColumn("Source", ImGuiTableColumnFlags_WidthStretch);
         ImGui::TableSetupColumn("White Player", ImGuiTableColumnFlags_WidthStretch);
         ImGui::TableSetupColumn("Black Player", ImGuiTableColumnFlags_WidthStretch);
+        ImGui::TableSetupColumn("Events", ImGuiTableColumnFlags_WidthStretch);
         ImGui::TableSetupColumn("Result", ImGuiTableColumnFlags_WidthFixed, panelSize.x * 0.1f);
         ImGui::TableSetupColumn("Date", ImGuiTableColumnFlags_WidthFixed, panelSize.x* 0.15f);
+        
         ImGui::TableSetupScrollFreeze(0, 1);
         ImGui::TableHeadersRow();
 
@@ -1173,23 +1176,32 @@ UIAction UIManager::DrawPlayDatabase() {
             ImGui::Text("%d", game.game_db_id);
             
             ImGui::TableSetColumnIndex(1);
+            ImGui::Text("%s", game.source.c_str());
+
+            ImGui::TableSetColumnIndex(2);
             ImGui::Text("%s", game.white_player_name.c_str());
             
-            ImGui::TableSetColumnIndex(2);
-            ImGui::Text("%s", game.black_player_name.c_str());
-            
             ImGui::TableSetColumnIndex(3);
+            ImGui::Text("%s", game.black_player_name.c_str());
+
+            ImGui::TableSetColumnIndex(4);
+            ImGui::Text("%s", game.event.c_str());
+
+            
+            ImGui::TableSetColumnIndex(5);
             float columnWidth = ImGui::GetColumnWidth();
             float textWidth = ImGui::CalcTextSize(game.result.c_str()).x;
             ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (columnWidth - textWidth) * 0.5f);
             ImGui::Text("%s", game.result.c_str());
             
-            ImGui::TableSetColumnIndex(4);
+            ImGui::TableSetColumnIndex(6);
             columnWidth = ImGui::GetColumnWidth();
             textWidth = ImGui::CalcTextSize(game.date.c_str()).x;
             ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (columnWidth - textWidth) * 0.5f);
             ImGui::Text("%s", game.date.c_str());
 
+
+           
              // Make the entire row selectable
              ImGui::TableSetColumnIndex(0);
              bool isSelected = (selectedRow == row);
@@ -1722,7 +1734,15 @@ UIAction UIManager::DrawPlayNetworkHostAnalysis(){
     ImGui::SetNextItemWidth(contentWidth);
     ImGui::InputText("##Port", m_PendingGameSettings.networkPort, 6, ImGuiInputTextFlags_CharsDecimal);
     ImGui::Spacing();
+
+    ImGui::Text("Time Control (Minutes):");
+    ImGui::SetNextItemWidth(contentWidth);
+    ImGui::SliderInt("##TimeControl", &m_PendingGameSettings.minutes, 1, 10, "%d");
+    ImGui::Spacing();
     
+    ImGui::Separator();
+    ImGui::Spacing();
+
     // Server control button
     UIAction action = UIAction::None;
     float buttonHeight = std::max(30.0f, panelSize.y * 0.1f);

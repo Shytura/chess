@@ -1,11 +1,13 @@
 #include "ClockManager.h"
+#include <iostream>
 
 ClockManager::ClockManager(int initialTimeMinutes) 
     : m_whiteTimeMs(initialTimeMinutes * 60 * 1000),
       m_blackTimeMs(initialTimeMinutes * 60 * 1000),
       m_lastUpdate(std::chrono::steady_clock::now()),
       m_lastSwitch(m_lastUpdate),
-      m_isRunning(false)
+      m_isRunning(false),
+      m_initialTimeMinutes(initialTimeMinutes)
 {}
 
 void ClockManager::Start() {
@@ -20,10 +22,11 @@ void ClockManager::Stop() {
 }
 
 void ClockManager::Reset() {
-    m_whiteTimeMs = 10 * 60 * 1000; // 10 Minuten
-    m_blackTimeMs = 10 * 60 * 1000; // 10 Minuten
+    m_whiteTimeMs = m_initialTimeMinutes * 60 * 1000; // 10 Minuten
+    m_blackTimeMs = m_initialTimeMinutes * 60 * 1000; // 10 Minuten
     m_isWhiteTurn = true;
     m_isRunning = false;
+    std::cout << "Clock reset to " << m_initialTimeMinutes << " minutes for both players." << std::endl;
 }
 
 void ClockManager::SwitchPlayer() {

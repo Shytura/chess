@@ -157,6 +157,18 @@ bool sendPeer(ENetPeer* peer, std::string message){
     return false;
 }
 
+bool NetworkManager::sendTime(int minutes){
+    if (m_peers.empty()) return false;
+
+    std::string timeMessage = "TIME:" + std::to_string(minutes);
+    bool success = true;
+    
+    for (auto* peer : m_peers) {
+       success |= sendPeer(peer, timeMessage);
+    }
+    return success;
+}
+
 bool NetworkManager::sendColors(bool isWhite){
     bool success = true;
     if (m_maxPeers == 2 && m_peers.size() == 2 ) {
@@ -287,6 +299,14 @@ void NetworkManager::update() {
                         }
                         
                     }
+                } else if (message.rfind("TIME:", 0) == 0) {
+                    std::string timeStr = message.substr(5);
+                    int minutes = std::stoi(timeStr);
+                    if (onStatusUpdate) onStatusUpdate("Time received: " + timeStr, false);
+                    if (!m_isServer && onTimeReceived){
+                        onTimeReceived(minutes);
+                    }
+
                 } else {
                     // Normal move message
                     if (onMoveReceived) onMoveReceived(message);

@@ -302,6 +302,14 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
                 }
             };
             
+            m_NetworkManager->onTimeReceived = [this](int minutes) {
+                std::cout << "Trying to set initial time to " << minutes << " minutes." << std::endl;
+                if (m_Clock) {
+                    std::cout << "Setting initial time for clock." << std::endl;
+                    m_Clock->SetInitialTimeMinutes(minutes);
+                    if(m_UI) m_UI->SetClockTimes(m_Clock->GetWhiteTimeRemaining(), m_Clock->GetBlackTimeRemaining()); // Set initial time in milliseconds
+                }
+            };
             // Set NetworkManager reference in UIManager for accessing client IP
             
         }
@@ -616,8 +624,12 @@ void Application::HandleUIAction(UIAction action) {
                     if (m_NetworkManager && m_NetworkManager->isConnected()) {
                         std::vector<std::string> connectedIPs = m_NetworkManager->getConnectedClientIPs();
                         bool colorsCommunicated = m_NetworkManager->sendColors();
-                        if(colorsCommunicated){
+                        bool timeCommunicated = m_NetworkManager->sendTime(settings->minutes);
+                        
+                        if(colorsCommunicated && timeCommunicated){
+                            if(m_Clock) m_Clock->SetInitialTimeMinutes(settings->minutes);
                             m_GameState->Reset();
+                            if(m_UI && m_Clock) m_UI->SetClockTimes(m_Clock->GetWhiteTimeRemaining(), m_Clock->GetBlackTimeRemaining());
                             m_GameState->SetPlayAgainstEngine(false);
                             m_GameState->SetEnginePosition();
                             m_AppState = AppState::InGameDoubleNetwork;
