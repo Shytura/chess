@@ -23,6 +23,8 @@ public:
     bool ShouldClose() const;
     void SwapBuffers();
     void PollEvents();
+
+    void SetFullscreen(bool fullscreen);
     
     //void SetResizeCallback(std::function<void(int, int)> callback);
     
@@ -45,5 +47,8 @@ private:
     WindowProps m_Properties;
     MouseButtonCallback m_MouseButtonCallback;
     KeyCallback m_KeyCallback;
+
+    int m_WindowedPosX = 100, m_WindowedPosY = 100;
+    int m_WindowedWidth = 1280, m_WindowedHeight = 800;
 
 };

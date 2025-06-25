@@ -114,3 +114,21 @@ void WindowManager::PollEvents() {
 void WindowManager::CopyToClipboard(const std::string& text) {
     glfwSetClipboardString(m_Window, text.c_str());
 }
+
+void WindowManager::SetFullscreen(bool fullscreen) {
+    if(!m_Window) {
+        std::cerr << "Window not initialized!" << std::endl;
+        return;
+    }
+    if (fullscreen) {
+        glfwGetWindowPos(m_Window, &m_WindowedPosX, &m_WindowedPosY);
+        glfwGetWindowSize(m_Window, &m_WindowedWidth, &m_WindowedHeight);
+        // Get the primary monitor
+        GLFWmonitor* monitor = glfwGetPrimaryMonitor();
+        const GLFWvidmode* mode = glfwGetVideoMode(monitor);
+        glfwSetWindowMonitor(m_Window, monitor, 0, 0, mode->width, mode->height, mode->refreshRate);
+    } else {
+        // Restore windowed mode
+        glfwSetWindowMonitor(m_Window, nullptr, m_WindowedPosX, m_WindowedPosY, m_WindowedWidth, m_WindowedHeight, 0);
+    }
+}

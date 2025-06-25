@@ -49,6 +49,7 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
         std::cout << "Could not initialize GLFW!\n"; //Failed to init GLFW
         return;
     }
+    
     m_WindowManager->SetMouseButtonCallback([this](int button, int action) {
         OnMouseButton(button, action, 0);
     });
@@ -336,6 +337,7 @@ Application::~Application() {
 
 void Application::Run() {
     m_Running = true;
+    bool lastDemomMode = m_UI->IsDemoMode();
     
     while (m_Running && !m_WindowManager->ShouldClose()) {
         
@@ -364,6 +366,12 @@ void Application::Run() {
 
         m_WindowManager->SwapBuffers();
         m_WindowManager->PollEvents();
+
+        bool demoMode = m_UI->IsDemoMode();
+        if (demoMode != lastDemomMode) {
+            lastDemomMode = demoMode;
+            m_WindowManager->SetFullscreen(demoMode);
+        }
     }
 }
 

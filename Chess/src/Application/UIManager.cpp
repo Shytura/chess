@@ -179,6 +179,11 @@ void UIManager::Init() {
     colors[ImGuiCol_Text] = ImVec4(0.95f, 0.95f, 0.95f, 1.00f);
     colors[ImGuiCol_TextDisabled] = ImVec4(0.50f, 0.50f, 0.50f, 1.00f);
     
+    // Button colors - Modern blue accent
+    colors[ImGuiCol_Button] = ImVec4(0.20f, 0.25f, 0.35f, 0.50f);
+    colors[ImGuiCol_ButtonHovered] = ImVec4(0.25f, 0.35f, 0.50f, 0.75f);
+    colors[ImGuiCol_ButtonActive] = ImVec4(0.30f, 0.45f, 0.65f, 0.50f);
+
    
     // Header colors
     colors[ImGuiCol_Header] = ImVec4(0.20f, 0.25f, 0.35f, 0.80f);
@@ -733,25 +738,32 @@ UIAction UIManager::DrawPlay()
     const char* sub_menu_title = "Select Game Mode";
     ImVec2 title_size = ImGui::CalcTextSize(sub_menu_title);
 
-    float button_width = window_size.x * 0.25f;
-    float button_height = 60.0f;
-    float button_spacing_y = 30.0f;
-    int num_buttons = 4; // Local, Network, Quizzes, Database
-
-    // Calculate total height: title + spacings + buttons + spacings
-    float total_height = 
-        title_size.y + 
-        3 * ImGui::GetStyle().ItemSpacing.y + // Spacing after title
-        num_buttons * button_height +
-        (num_buttons - 1) * button_spacing_y;
-
-    // Position cursor to vertically center the block
-    ImGui::SetCursorPosY((window_size.y - total_height) * 0.5f);
-
     SetCursorForCenteredElement(title_size.x, window_size);
     ImGui::TextUnformatted(sub_menu_title);
 
     ImGui::Spacing(); ImGui::Spacing(); ImGui::Spacing();
+
+    float button_width = window_size.x * 0.3f;
+    float button_height = window_size.y * 0.1f; // 10% of window height
+    float button_spacing_y = window_size.y * 0.05f; // 5% of window height for spacing
+    // Calculate number of buttons and spacings dynamically
+    int num_buttons = 2; // Local, Network
+    if (m_DemoMode) num_buttons = 1; // Only Host or Join
+    num_buttons += 2; // Quizzes + Analyze Game always shown
+
+    int num_spacings = num_buttons - 1;
+
+    // Calculate total height of the buttons block
+    float buttons_block_height = num_buttons * button_height + num_spacings * button_spacing_y;
+
+    // Center the buttons block (after the title)
+    float buttons_start_y = (window_size.y - buttons_block_height) * 0.5f;
+
+    ImGui::SetCursorPosY(buttons_start_y);
+
+    
+
+    
 
     if(!m_DemoMode){
         SetCursorForCenteredElement(button_width, window_size);
@@ -773,27 +785,20 @@ UIAction UIManager::DrawPlay()
         }
     }
 
+    SetCursorForCenteredElement(button_width, window_size);
+    if (ImGui::Button("Quizzes", ImVec2(button_width, button_height))) requestedAction = UIAction::Quizzes;
+    ImGui::Dummy(ImVec2(1.0f, button_spacing_y));
 
+    /*SetCursorForCenteredElement(button_width, window_size);
+    if (ImGui::Button("Database", ImVec2(button_width, button_height))) requestedAction = UIAction::DatabaseMenu;
+    ImGui::Dummy(ImVec2(1.0f, button_spacing_y));*/
+
+
+    SetCursorForCenteredElement(button_width, window_size);
+    if (ImGui::Button("Analyze Game", ImVec2(button_width, button_height))) requestedAction = UIAction::AnalyzeGames;
+    ImGui::Dummy(ImVec2(1.0f, button_spacing_y));  
     
     
-    
-
-    if(!m_DemoMode || m_DemoMode && m_DemoHost){
-        SetCursorForCenteredElement(button_width, window_size);
-        if (ImGui::Button("Quizzes", ImVec2(button_width, button_height))) requestedAction = UIAction::Quizzes;
-        ImGui::Dummy(ImVec2(1.0f, button_spacing_y));
-
-        SetCursorForCenteredElement(button_width, window_size);
-        if (ImGui::Button("Database", ImVec2(button_width, button_height))) requestedAction = UIAction::DatabaseMenu;
-        ImGui::Dummy(ImVec2(1.0f, button_spacing_y));
-
-
-        SetCursorForCenteredElement(button_width, window_size);
-        if (ImGui::Button("Analyze Game", ImVec2(button_width, button_height))) requestedAction = UIAction::AnalyzeGames;
-        ImGui::Dummy(ImVec2(1.0f, button_spacing_y));  
-
-    
-    }
     
 
 
@@ -883,31 +888,173 @@ UIAction UIManager::DrawPlayNetwork(){
     return requestedAction;
 }
 UIAction UIManager::DrawPlayQuizzes() {
-    ImVec2 window_size = ImGui::GetWindowSize();
     UIAction requestedAction = UIAction::None;
+    ImVec2 window_size = ImGui::GetWindowSize();
 
-    // Clean centered layout without panels
-    const char* sub_menu_title = "Quizzes";
-    ImVec2 title_size = ImGui::CalcTextSize(sub_menu_title);
-    SetCursorForCenteredElement(title_size.x, window_size);
-    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 100.0f);
-    ImGui::TextUnformatted(sub_menu_title);
+    ImVec2 panelSize = {
+        window_size.x * 0.9f,
+        window_size.y * 0.8f
+    };
 
-    ImGui::Spacing(); ImGui::Spacing(); ImGui::Spacing();
+    ImGui::SetCursorPos({(window_size.x - panelSize.x)*0.5f, (window_size.y - panelSize.y)*0.5f});
+    ImGui::BeginChild("##QuizMenu", panelSize, true, ImGuiWindowFlags_NoScrollbar);
 
-    // Add your quizzes controls here
-    float button_width = 200.0f;
-    float button_height = 45.0f;
-    float button_spacing_y = 15.0f;
+    const float padding = panelSize.x * 0.06f;
+    float contentWidth = panelSize.x - 2*padding;
+    float contentHeight = panelSize.y - 2*padding;
+    
+    ImGui::SetCursorPos({padding, padding});
+    ImGui::BeginChild("##QuizSelect", {contentWidth, contentHeight});
 
-    SetCursorForCenteredElement(button_width, window_size);
-    if (ImGui::Button("Start Quiz", ImVec2(button_width, button_height))) requestedAction = UIAction::StartGame;
-    ImGui::Dummy(ImVec2(1.0f, button_spacing_y * 2.0f));
+    ImGui::TextColored(ImVec4(1, 1, 0.5f, 1), "Quiz  Selection Menu");
+    ImGui::Separator();
 
-    // Back button
-    SetCursorForCenteredElement(button_width * 0.9f, window_size);
-    if (ImGui::Button("Back", ImVec2(button_width * 0.9f, button_height))) requestedAction = UIAction::Back;
+    ImVec2 contentRegion = ImGui::GetContentRegionAvail(); 
+    ImGui::Spacing(); ImGui::Spacing();
+    
 
+    // Single search bar section
+    ImVec2 search_size = ImVec2(contentRegion.x, contentRegion.y * 0.1f);
+    SetCursorForCenteredElement(search_size.x, contentRegion);
+
+    ImGui::SetNextItemWidth(search_size.x);
+    bool searchChanged = ImGui::InputTextWithHint("##GlobalSearch", "Search quizzes...", 
+        m_DatabaseFilters.globalSearch, sizeof(m_DatabaseFilters.globalSearch));
+    
+    if (searchChanged) {
+        //printf("Search changed: %s\n", m_DatabaseFilters.globalSearch);
+        requestedAction = UIAction::RefreshDatabase;
+    }
+
+    
+  
+    ImGui::Spacing(); ImGui::Spacing();
+
+    // Table with scrollable content
+    
+    ImVec2 table_size = ImVec2(contentRegion.x, contentRegion.y * 0.6f);
+    
+    ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(12.0f, 8.0f));
+    SetCursorForCenteredElement(table_size.x, contentRegion);
+    static int selectedRow = -1;
+    if (ImGui::BeginTable("QuizTable", 3, 
+        ImGuiTableFlags_Borders | 
+        ImGuiTableFlags_Resizable | 
+        ImGuiTableFlags_ScrollY | 
+        ImGuiTableFlags_RowBg |
+        ImGuiTableFlags_SizingFixedFit |
+        ImGuiTableFlags_Sortable,
+        table_size)) {
+        
+        // Setup columns with sorting
+        ImGui::TableSetupColumn("ID", ImGuiTableColumnFlags_WidthFixed | ImGuiTableColumnFlags_DefaultSort, panelSize.x * 0.05f);
+        ImGui::TableSetupColumn("Source", ImGuiTableColumnFlags_WidthStretch);
+        ImGui::TableSetupColumn("Type", ImGuiTableColumnFlags_WidthStretch);
+
+ 
+        
+        ImGui::TableSetupScrollFreeze(0, 1);
+        ImGui::TableHeadersRow();
+
+        // Check for sorting changes
+        ImGuiTableSortSpecs* sortSpecs = ImGui::TableGetSortSpecs();
+        if (sortSpecs && sortSpecs->SpecsDirty) {
+            if (sortSpecs->SpecsCount > 0) {
+                const ImGuiTableColumnSortSpecs& spec = sortSpecs->Specs[0];
+                m_DatabaseFilters.sortColumn = spec.ColumnIndex;
+                m_DatabaseFilters.sortAscending = (spec.SortDirection == ImGuiSortDirection_Ascending);
+                printf("Sort changed: column %d, ascending: %s\n", spec.ColumnIndex, spec.SortDirection == ImGuiSortDirection_Ascending ? "true" : "false");
+                requestedAction = UIAction::RefreshDatabase;
+            }
+            sortSpecs->SpecsDirty = false;
+        }
+
+        // **DISPLAY THE ACTUAL DATA FROM m_CACHEDATABASEGAMES**
+        
+        for (int row = 0; row < m_CachedGameHeaders.size(); row++) {
+            const auto& game = m_CachedGameHeaders[row];
+            
+            ImGui::TableNextRow();
+            
+            // Display the data
+            ImGui::TableSetColumnIndex(0);
+            float idColumnWidth = ImGui::GetColumnWidth();
+            float idTextWidth = ImGui::CalcTextSize(std::to_string(game.game_db_id).c_str()).x;
+            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (idColumnWidth - idTextWidth));
+            ImGui::Text("%d", game.game_db_id);
+            
+            ImGui::TableSetColumnIndex(1);
+            ImGui::Text("%s", game.source.c_str());
+
+            ImGui::TableSetColumnIndex(2);
+            ImGui::Text("%s", "Unknown");
+            
+
+           
+             // Make the entire row selectable
+             ImGui::TableSetColumnIndex(0);
+             bool isSelected = (selectedRow == row);
+             
+             if (ImGui::Selectable(("##row" + std::to_string(row)).c_str(), isSelected, 
+                 ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowItemOverlap)) {
+                 selectedRow = row;
+                 printf("Selected game ID: %d\n", game.game_db_id);
+             }
+             
+             // Highlight selected row
+             if (isSelected) {
+                 ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg0, 
+                     ImGui::GetColorU32(ImVec4(0.3f, 0.3f, 0.7f, 0.3f)));
+             }
+        }
+
+        
+        
+        ImGui::EndTable();
+    }
+    ImGui::PopStyleVar(); // Pop the cell padding style
+
+    // Bottom buttons - responsive
+    float backButtonWidth = std::max(80.0f, contentWidth * 0.2f);
+    float startButtonWidth = std::max(80.0f, contentWidth * 0.2f);
+    float backButtonHeight = std::max(25.0f, contentRegion.y * 0.1f);
+    float bottomMargin = std::max(5.0f, contentRegion.y * 0.02f);
+    float backButtonY = contentHeight - backButtonHeight - bottomMargin;
+
+    ImGui::SetCursorPos({0, backButtonY});
+    if (ImGui::Button("Back", {backButtonWidth, backButtonHeight})) {
+        requestedAction =  UIAction::Back;
+    }
+    
+    ImGui::SameLine();
+    char buffer[100];
+    sprintf(buffer, "Found %zu quizzes\0", m_CachedGameHeaders.size());
+    // Display result count
+    ImVec2 textsize = ImGui::CalcTextSize(buffer);
+    SetCursorForCenteredElement(textsize.x, contentRegion);
+    ImGui::Text("%s", buffer);
+    ImGui::SameLine();
+
+    bool canStartGame = selectedRow >= 0 && selectedRow < m_CachedGameHeaders.size();
+    // Start Game button
+    ImGui::SameLine();
+    ImGui::SetCursorPosX(contentWidth - startButtonWidth);
+
+    ImGui::BeginDisabled(!canStartGame); // Disable if no name is set
+    if (ImGui::Button("Load Quiz", {startButtonWidth, backButtonHeight})) {
+       
+        m_SelectedDatabaseGameId = m_CachedGameHeaders[selectedRow].game_db_id;
+        printf("Loading quiz with ID: %d\n", m_SelectedDatabaseGameId);
+        requestedAction = UIAction::StartGame;
+    }
+    ImGui::EndDisabled(); // End disabled state
+   
+    
+
+
+
+    ImGui::EndChild(); // End content child
+    ImGui::EndChild(); // End panel child
     return requestedAction;
 }
 UIAction UIManager::DrawPlayAnalysis() {

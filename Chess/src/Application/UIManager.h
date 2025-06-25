@@ -133,6 +133,10 @@ public:
         return std::nullopt; // No comment available
     }
 
+    bool IsDemoMode() const {
+        return m_DemoMode;
+    }
+
 private:
     
 
