@@ -16,17 +16,19 @@
 #include <unistd.h>
 #include <libgen.h>
 #include <algorithm>
+#include <filesystem>
 
 #include "Graphics/DebugContext.h"
 #include "Graphics/Texture.h"
 #include "Graphics/Framebuffer.h"
 #include "ClockManager.h"
 
-#
+#include "Application.h"
 
 #include "Utility/FileDialog.h"
 
 #include "Enums.h"
+
 
 
 /**
@@ -109,6 +111,8 @@ void UIManager::Init() {
     int32_t fontSize = sizeof(Resources::Fonts::Roboto::ROBOTO_REGULAR);
     
 
+    std::filesystem::path projectFolder = Application::Get().m_executablePath;
+    m_BackgroundTexture  =  std::make_shared<Texture>(projectFolder /  "resources/textures/bg.png");
     m_FontSmall = io.Fonts->AddFontFromMemoryTTF(font, fontSize, 16.0f, &fontConfig);
     m_FontMedium = io.Fonts->AddFontFromMemoryTTF(font, fontSize, 20.0f, &fontConfig);
     m_FontLarge = io.Fonts->AddFontFromMemoryTTF(font, fontSize, 24.0f, &fontConfig);
@@ -227,11 +231,13 @@ void UIManager::Init() {
     s_ShowFENWindow = false;      // Boolean flag to show/hide the FEN window
     s_ShowEngineWindow = false;   // Boolean flag to show/hide the engine window
     s_ShowGameControlWindow = false; 
-    s_ShowDatabaseWindow = true; //
+    s_ShowDatabaseWindow = false; //
     //if(m_playAgainstEngine || m_gameStarted) s_ShowGameControlWindow = false;
 
     m_rotate = false;
     m_lockRotate = true;
+    
+    
 }
 
 
@@ -242,7 +248,28 @@ void UIManager::Init() {
 UIAction UIManager::Draw(AppState currentAppState) {
     UIAction requestedAction = UIAction::None; // Default: no action
 
+
+
+
     BeginFrame();
+    ImTextureID textureId = (ImTextureID)(intptr_t)m_BackgroundTexture->GetTextureID();
+    if(m_BackgroundTexture){
+        ImDrawList* background_draw_list = ImGui::GetBackgroundDrawList();
+        ImVec2 viewport_pos = ImGui::GetMainViewport()->Pos;
+        ImVec2 viewport_size = ImGui::GetMainViewport()->Size;
+
+        background_draw_list->AddImage(
+            textureId,
+            viewport_pos,
+            ImVec2(viewport_pos.x + viewport_size.x, viewport_pos.y + viewport_size.y),
+            
+            ImVec2(1.0f, 1.0f),
+            ImVec2(0.0f, 0.0f),
+            IM_COL32_WHITE
+        );
+    }
+    //Renderer::Flush();
+
     bool show = true;
     const ImGuiViewport* viewport = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(viewport->WorkPos);
@@ -271,7 +298,8 @@ UIAction UIManager::Draw(AppState currentAppState) {
         ImGuiWindowFlags_NoResize |
         ImGuiWindowFlags_NoScrollbar |
         ImGuiWindowFlags_NoSavedSettings |
-        ImGuiWindowFlags_NoBringToFrontOnFocus;
+        ImGuiWindowFlags_NoBringToFrontOnFocus |
+        ImGuiWindowFlags_NoBackground;
         
 
     static bool first_time_dock_setup = true;
@@ -303,6 +331,7 @@ UIAction UIManager::Draw(AppState currentAppState) {
    
             case AppState::QuizzesScreen: requestedAction = DrawPlayQuizzes(); break;
             case AppState::AnalyzeGamesScreen: requestedAction = DrawPlayAnalysis(); break;
+            case AppState::DatabaseScreen: requestedAction = DrawPlayDatabase(); break;
             case AppState::OptionsScreen: requestedAction = DrawOptionsScreen(); break;
             case AppState::CreditsScreen: requestedAction = DrawCreditsScreen(); break;
             case AppState::InGameDouble:
@@ -314,12 +343,19 @@ UIAction UIManager::Draw(AppState currentAppState) {
                 RenderChessPanel(true, 2, true);
                 RenderEnginePanel(&show);
                 break;
+            case AppState::DatabaseGame:
+                RenderChessPanel(false, 0, false, true);
+                requestedAction =RenderGameControlPanel(&show);
+                break;
             case AppState::InGame:
                 RenderChessPanel(m_rotate);
                 // Check for game over here to potentially change state if needed (could also happen in Application::Run after GSM::Update())
                 if (m_GameStateManager->IsGameOver() && currentAppState != AppState::GameOverScreen) {
                     // If game over, the next frame's state will be GameOverScreen (handled in App::HandleUIAction) For this frame, we just finish drawing the InGame UI.
                 }
+                break;
+            case AppState::InGameQuiz:
+                RenderChessPanel(m_rotate);
                 break;
             case AppState::GameOverScreen:
                 //RenderFrame(); // Still show the board? Or a static background?
@@ -588,7 +624,7 @@ UIAction UIManager::DrawOptionsScreen() {
     ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.30f, 0.80f, 0.30f, 1.00f));
     
     if (ImGui::Button("Apply Settings", {120, 30})) {
-        requestedAction = UIAction::ApplySettings;
+        
     }
     
     ImGui::PopStyleColor(3);
@@ -671,26 +707,36 @@ UIAction UIManager::DrawPlay()
     ImVec2 window_size = ImGui::GetWindowSize();
     UIAction requestedAction = UIAction::None;
 
-    // Clean centered layout without panels
+    // --- Main content (centered title and buttons) ---
     const char* sub_menu_title = "Select Game Mode";
     ImVec2 title_size = ImGui::CalcTextSize(sub_menu_title);
+
+    float button_width = window_size.x * 0.25f;
+    float button_height = 60.0f;
+    float button_spacing_y = 30.0f;
+    int num_buttons = 4; // Local, Network, Quizzes, Database
+
+    // Calculate total height: title + spacings + buttons + spacings
+    float total_height = 
+        title_size.y + 
+        3 * ImGui::GetStyle().ItemSpacing.y + // Spacing after title
+        num_buttons * button_height +
+        (num_buttons - 1) * button_spacing_y;
+
+    // Position cursor to vertically center the block
+    ImGui::SetCursorPosY((window_size.y - total_height) * 0.5f);
+
     SetCursorForCenteredElement(title_size.x, window_size);
-    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 100.0f);
     ImGui::TextUnformatted(sub_menu_title);
 
     ImGui::Spacing(); ImGui::Spacing(); ImGui::Spacing();
 
-    // Centered buttons - 1/4 der verfügbaren Breite mit mehr Abstand
-    float button_width = window_size.x * 0.25f;  // 25% der Fensterbreite
-    float button_height = 60.0f;
-    float button_spacing_y = 30.0f;  // Mehr Abstand zwischen Buttons
-
     SetCursorForCenteredElement(button_width, window_size);
-    if (ImGui::Button("Local", ImVec2(button_width, button_height))) requestedAction = UIAction::PlayLocal;
+    if (ImGui::Button("Local Game", ImVec2(button_width, button_height))) requestedAction = UIAction::PlayLocal;
     ImGui::Dummy(ImVec2(1.0f, button_spacing_y));
 
     SetCursorForCenteredElement(button_width, window_size);
-    if (ImGui::Button("Network", ImVec2(button_width, button_height))) requestedAction = UIAction::PlayNetwork;
+    if (ImGui::Button("Network Game", ImVec2(button_width, button_height))) requestedAction = UIAction::PlayNetwork;
     ImGui::Dummy(ImVec2(1.0f, button_spacing_y));
 
     SetCursorForCenteredElement(button_width, window_size);
@@ -698,9 +744,17 @@ UIAction UIManager::DrawPlay()
     ImGui::Dummy(ImVec2(1.0f, button_spacing_y));
 
     SetCursorForCenteredElement(button_width, window_size);
-    if (ImGui::Button("Analyze Games", ImVec2(button_width, button_height))) requestedAction = UIAction::AnalyzeGames;
-    ImGui::Dummy(ImVec2(1.0f, button_spacing_y * 2.0f));  // Doppelter Abstand vor Back-Button
+    if (ImGui::Button("Database", ImVec2(button_width, button_height))) requestedAction = UIAction::DatabaseMenu;
+    ImGui::Dummy(ImVec2(1.0f, button_spacing_y));  
 
+    // --- Settings Button (Bottom-Left Corner) ---
+    ImGui::SetCursorPos(ImVec2(20.0f, window_size.y - 56.0f)); // 20px from left, 20px from bottom
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 20.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(8.0f, 8.0f));
+    if (ImGui::Button("Settings", ImVec2(90, 36))) {
+        requestedAction = UIAction::Options; // Open settings screen
+    }
+    ImGui::PopStyleVar(2);
 
     return requestedAction;
 }
@@ -795,7 +849,7 @@ UIAction UIManager::DrawPlayQuizzes() {
     float button_spacing_y = 15.0f;
 
     SetCursorForCenteredElement(button_width, window_size);
-    if (ImGui::Button("Start Quiz", ImVec2(button_width, button_height))) requestedAction = UIAction::None;
+    if (ImGui::Button("Start Quiz", ImVec2(button_width, button_height))) requestedAction = UIAction::StartGame;
     ImGui::Dummy(ImVec2(1.0f, button_spacing_y * 2.0f));
 
     // Back button
@@ -834,6 +888,304 @@ UIAction UIManager::DrawPlayAnalysis() {
 }
 
 
+
+
+// --- Deine UIAction UIManager::DrawPlayDatabase() Funktion ---
+UIAction UIManager::DrawPlayDatabase() {
+    UIAction requestedAction = UIAction::None;
+    ImVec2 window_size = ImGui::GetWindowSize();
+
+    ImVec2 panelSize = {
+        window_size.x * 0.9f,
+        window_size.y * 0.8f
+    };
+
+    ImGui::SetCursorPos({(window_size.x - panelSize.x)*0.5f, (window_size.y - panelSize.y)*0.5f});
+    ImGui::BeginChild("##DatabaseGameMenu", panelSize, true, ImGuiWindowFlags_NoScrollbar);
+
+    const float padding = panelSize.x * 0.06f;
+    float contentWidth = panelSize.x - 2*padding;
+    float contentHeight = panelSize.y - 2*padding;
+    
+    ImGui::SetCursorPos({padding, padding});
+    ImGui::BeginChild("##GameSelect", {contentWidth, contentHeight});
+
+    ImGui::TextColored(ImVec4(1, 1, 0.5f, 1), "Database Replay Menu");
+    ImGui::Separator();
+
+    ImVec2 contentRegion = ImGui::GetContentRegionAvail(); 
+    ImGui::Spacing(); ImGui::Spacing();
+    
+
+    // Single search bar section
+    ImVec2 search_size = ImVec2(contentRegion.x, contentRegion.y * 0.1f);
+    SetCursorForCenteredElement(search_size.x, contentRegion);
+
+    ImGui::SetNextItemWidth(search_size.x);
+    bool searchChanged = ImGui::InputTextWithHint("##GlobalSearch", "Search players, results, dates...", 
+        m_DatabaseFilters.globalSearch, sizeof(m_DatabaseFilters.globalSearch));
+    
+    if (searchChanged) {
+        //printf("Search changed: %s\n", m_DatabaseFilters.globalSearch);
+        requestedAction = UIAction::RefreshDatabase;
+    }
+
+    
+  
+    ImGui::Spacing(); ImGui::Spacing();
+
+    // Table with scrollable content
+    
+    ImVec2 table_size = ImVec2(contentRegion.x, contentRegion.y * 0.6f);
+    
+    ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(12.0f, 8.0f));
+    SetCursorForCenteredElement(table_size.x, contentRegion);
+    static int selectedRow = -1;
+    if (ImGui::BeginTable("DatabaseTable", 5, 
+        ImGuiTableFlags_Borders | 
+        ImGuiTableFlags_Resizable | 
+        ImGuiTableFlags_ScrollY | 
+        ImGuiTableFlags_RowBg |
+        ImGuiTableFlags_SizingFixedFit |
+        ImGuiTableFlags_Sortable,
+        table_size)) {
+        
+        // Setup columns with sorting
+        ImGui::TableSetupColumn("ID", ImGuiTableColumnFlags_WidthFixed | ImGuiTableColumnFlags_DefaultSort, panelSize.x * 0.05f);
+        ImGui::TableSetupColumn("White Player", ImGuiTableColumnFlags_WidthStretch);
+        ImGui::TableSetupColumn("Black Player", ImGuiTableColumnFlags_WidthStretch);
+        ImGui::TableSetupColumn("Result", ImGuiTableColumnFlags_WidthFixed, panelSize.x * 0.1f);
+        ImGui::TableSetupColumn("Date", ImGuiTableColumnFlags_WidthFixed, panelSize.x* 0.15f);
+        ImGui::TableSetupScrollFreeze(0, 1);
+        ImGui::TableHeadersRow();
+
+        // Check for sorting changes
+        ImGuiTableSortSpecs* sortSpecs = ImGui::TableGetSortSpecs();
+        if (sortSpecs && sortSpecs->SpecsDirty) {
+            if (sortSpecs->SpecsCount > 0) {
+                const ImGuiTableColumnSortSpecs& spec = sortSpecs->Specs[0];
+                m_DatabaseFilters.sortColumn = spec.ColumnIndex;
+                m_DatabaseFilters.sortAscending = (spec.SortDirection == ImGuiSortDirection_Ascending);
+                printf("Sort changed: column %d, ascending: %s\n", spec.ColumnIndex, spec.SortDirection == ImGuiSortDirection_Ascending ? "true" : "false");
+                requestedAction = UIAction::RefreshDatabase;
+            }
+            sortSpecs->SpecsDirty = false;
+        }
+
+        // **DISPLAY THE ACTUAL DATA FROM m_CACHEDATABASEGAMES**
+        
+        for (int row = 0; row < m_CachedGameHeaders.size(); row++) {
+            const auto& game = m_CachedGameHeaders[row];
+            
+            ImGui::TableNextRow();
+            
+           
+            
+            // Display the data
+            ImGui::TableSetColumnIndex(0);
+            float idColumnWidth = ImGui::GetColumnWidth();
+            float idTextWidth = ImGui::CalcTextSize(std::to_string(game.game_db_id).c_str()).x;
+            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (idColumnWidth - idTextWidth));
+            ImGui::Text("%d", game.game_db_id);
+            
+            ImGui::TableSetColumnIndex(1);
+            ImGui::Text("%s", game.white_player_name.c_str());
+            
+            ImGui::TableSetColumnIndex(2);
+            ImGui::Text("%s", game.black_player_name.c_str());
+            
+            ImGui::TableSetColumnIndex(3);
+            float columnWidth = ImGui::GetColumnWidth();
+            float textWidth = ImGui::CalcTextSize(game.result.c_str()).x;
+            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (columnWidth - textWidth) * 0.5f);
+            ImGui::Text("%s", game.result.c_str());
+            
+            ImGui::TableSetColumnIndex(4);
+            columnWidth = ImGui::GetColumnWidth();
+            textWidth = ImGui::CalcTextSize(game.date.c_str()).x;
+            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (columnWidth - textWidth) * 0.5f);
+            ImGui::Text("%s", game.date.c_str());
+
+             // Make the entire row selectable
+             ImGui::TableSetColumnIndex(0);
+             bool isSelected = (selectedRow == row);
+             
+             if (ImGui::Selectable(("##row" + std::to_string(row)).c_str(), isSelected, 
+                 ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowItemOverlap)) {
+                 selectedRow = row;
+                 printf("Selected game ID: %d\n", game.game_db_id);
+             }
+             
+             // Highlight selected row
+             if (isSelected) {
+                 ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg0, 
+                     ImGui::GetColorU32(ImVec4(0.3f, 0.3f, 0.7f, 0.3f)));
+             }
+        }
+        
+        ImGui::EndTable();
+    }
+    ImGui::PopStyleVar(); // Pop the cell padding style
+
+    // Bottom buttons - responsive
+    float backButtonWidth = std::max(80.0f, contentWidth * 0.2f);
+    float startButtonWidth = std::max(80.0f, contentWidth * 0.2f);
+    float backButtonHeight = std::max(25.0f, contentRegion.y * 0.1f);
+    float bottomMargin = std::max(5.0f, contentRegion.y * 0.02f);
+    float backButtonY = contentHeight - backButtonHeight - bottomMargin;
+
+    ImGui::SetCursorPos({0, backButtonY});
+    if (ImGui::Button("Back", {backButtonWidth, backButtonHeight})) {
+        requestedAction =  UIAction::Back;
+    }
+    
+    ImGui::SameLine();
+    char buffer[100];
+    sprintf(buffer, "Found %zu games\0", m_CachedGameHeaders.size());
+    // Display result count
+    ImVec2 textsize = ImGui::CalcTextSize(buffer);
+    SetCursorForCenteredElement(textsize.x, contentRegion);
+    ImGui::Text("%s", buffer);
+    ImGui::SameLine();
+
+    bool canStartGame = selectedRow >= 0 && selectedRow < m_CachedGameHeaders.size();
+    // Start Game button
+    ImGui::SameLine();
+    ImGui::SetCursorPosX(contentWidth - startButtonWidth);
+
+    ImGui::BeginDisabled(!canStartGame); // Disable if no name is set
+    if (ImGui::Button("Load Game", {startButtonWidth, backButtonHeight})) {
+       
+        m_SelectedDatabaseGameId = m_CachedGameHeaders[selectedRow].game_db_id;
+        printf("Loading game with ID: %d\n", m_SelectedDatabaseGameId);
+        requestedAction = UIAction::LoadDatabaseGame;
+    }
+    ImGui::EndDisabled(); // End disabled state
+   
+    
+
+
+
+    ImGui::EndChild(); // End content child
+    ImGui::EndChild(); // End panel child
+    return requestedAction;
+}
+
+void UIManager::RenderDatabasePanel(bool* p_open) {
+    if (!*p_open) {
+        //m_db_needs_list_refresh = true; // Setze für den nächsten Öffnungsversuch zurück
+        return;
+    }
+
+    ImGui::Begin("Datenbank-Browser", p_open);
+
+    /*ChessDatabase* db_instance = nullptr;
+    try {
+        Application& app = Application::Get(); // Holt die Referenz
+        db_instance = app.GetChessDatabase();  // Ruft die Getter-Methode aus Application auf
+    } catch (const std::exception& e) {
+        ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f), "FEHLER: Application-Instanz nicht verfügbar!");
+        ImGui::TextWrapped("Details: %s", e.what());
+        ImGui::End();
+        return;
+    }
+
+    if (!db_instance) {
+        ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f), "FEHLER: Datenbankverbindung nicht verfügbar!");
+        ImGui::TextWrapped("Stellen Sie sicher, dass die Datenbank-Datei korrekt initialisiert wurde.");
+        ImGui::End();
+        return;
+    }
+
+    // UI-Elemente für Filter (verwendet UIManager-Member m_db_filter_white etc.)
+    ImGui::Text("Spiele suchen:");
+    ImGui::InputText("Weiß##DBFilter", m_db_filter_white, IM_ARRAYSIZE(m_db_filter_white));
+    ImGui::SameLine();
+    ImGui::InputText("Schwarz##DBFilter", m_db_filter_black, IM_ARRAYSIZE(m_db_filter_black));
+    ImGui::InputText("Event##DBFilter", m_db_filter_event, IM_ARRAYSIZE(m_db_filter_event));
+    ImGui::SameLine();
+    ImGui::InputText("ECO##DBFilter", m_db_filter_eco, IM_ARRAYSIZE(m_db_filter_eco));
+
+    if (ImGui::Button("Suchen##DBFilter") || m_db_needs_list_refresh) {
+        std::cout << "Suche Spiele mit Filtern: W='" << m_db_filter_white
+                  << "', B='" << m_db_filter_black << "', E='" << m_db_filter_event
+                  << "', ECO='" << m_db_filter_eco << "'" << std::endl;
+
+        m_db_game_list_cache = db_instance->findGames(
+            m_db_filter_white,
+            m_db_filter_black,
+            m_db_filter_event,
+            m_db_filter_eco,
+            100 // Limit der Ergebnisse
+        );
+        m_db_selected_game_idx = -1;
+        m_db_needs_list_refresh = false;
+        if (m_db_game_list_cache.empty()) {
+            // Erwäge hier ein ImGui-Popup statt std::cout
+            std::cout << "Keine Spiele für die aktuellen Filter gefunden." << std::endl;
+            // this->ShowModalPopup("Suche", "Keine Spiele für die Filter gefunden.");
+        } else {
+            std::cout << m_db_game_list_cache.size() << " Spiele gefunden." << std::endl;
+        }
+    }
+    ImGui::Separator();
+
+    ImGui::Text("Gefundene Spiele: %zu", m_db_game_list_cache.size());
+
+    float list_height = ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing() * 2.5f;
+    if (list_height < ImGui::GetTextLineHeightWithSpacing() * 5) list_height = ImGui::GetTextLineHeightWithSpacing() * 5;
+
+    if (ImGui::BeginListBox("##DBGameList", ImVec2(-FLT_MIN, list_height))) {
+        for (int i = 0; i < m_db_game_list_cache.size(); ++i) {
+            const auto& header = m_db_game_list_cache[i];
+            std::stringstream ss;
+            ss << "#" << header.game_db_id << ": "
+               << header.white_player_name << " (" << (header.white_elo ? std::to_string(*header.white_elo) : "----") << ") vs "
+               << header.black_player_name << " (" << (header.black_elo ? std::to_string(*header.black_elo) : "----") << ") "
+               << "[" << header.result << "]";
+            if (header.event != "Unknown" && !header.event.empty()) ss << " - " << header.event;
+            if (!header.eco_code.empty() && header.eco_code != "?") ss << " (" << header.eco_code << ")";
+
+            if (ImGui::Selectable(ss.str().c_str(), m_db_selected_game_idx == i)) {
+                m_db_selected_game_idx = i;
+            }
+            if (ImGui::IsItemHovered()) {
+                ImGui::BeginTooltip();
+                ImGui::Text("ID: %d", header.game_db_id);
+                ImGui::Text("Event: %s, Ort: %s, Runde: %s", header.event.c_str(), header.site.c_str(), header.round.c_str());
+                ImGui::EndTooltip();
+            }
+        }
+        ImGui::EndListBox();
+    }
+
+    if (m_db_selected_game_idx != -1 && m_db_selected_game_idx < m_db_game_list_cache.size()) {
+        if (ImGui::Button("Ausgewähltes Spiel laden und abspielen", ImVec2(-FLT_MIN, 0))) {
+            int game_to_load_id = m_db_game_list_cache[m_db_selected_game_idx].game_db_id;
+            std::cout << "Versuche Spiel zu laden, ID: " << game_to_load_id << std::endl;
+            std::optional<FullGameData> game_data_opt = db_instance->loadFullGame(game_to_load_id);
+            //std::optional<FullGameData> game_data_opt;
+
+           
+            if (game_data_opt) {
+                std::cout << "Spiel ID " << game_to_load_id << " erfolgreich geladen." << std::endl;
+                this->NotifyGameLoadedFromDatabase(*game_data_opt);
+            } else {
+                std::cerr << "UIManager: Fehler beim Laden von Spiel ID " << game_to_load_id << std::endl;
+                // this->ShowModalPopup("Fehler", "Spiel konnte nicht geladen werden.", true);
+            }
+        }
+    } else {
+        ImGui::BeginDisabled();
+        ImGui::Button("Ausgewähltes Spiel laden und abspielen", ImVec2(-FLT_MIN, 0));
+        ImGui::EndDisabled();
+    }*/
+    ImGui::End();
+}
+
+void UIManager::SetDatabaseGames(const std::vector<GameHeader>& games) {
+    m_CachedGameHeaders = games;
+}
 
 UIAction UIManager::DrawPlayLocalHuman() {
     // Static variables to store the user's selections
@@ -890,7 +1242,7 @@ UIAction UIManager::DrawPlayLocalHuman() {
     // Bottom buttons - responsive
     float backButtonWidth = std::max(80.0f, contentWidth * 0.2f);
     float startButtonWidth = std::max(100.0f, contentWidth * 0.25f);
-    float backButtonHeight = std::max(25.0f, panelSize.y * 0.08f);
+    float backButtonHeight = panelSize.y * 0.08f;
     float bottomMargin = std::max(5.0f, panelSize.y * 0.02f);
     float backButtonY = contentHeight - backButtonHeight - bottomMargin;
 
@@ -1403,7 +1755,7 @@ UIAction UIManager::DrawGameOverDialog() {
 
     ImGui::OpenPopup(popup_title);
     
-    char *buttonText = "Return to Main Menu.";
+    const char *buttonText = "Return to Main Menu.";
     ImVec2 textSize = ImGui::CalcTextSize(buttonText);
 
     // Center the popup

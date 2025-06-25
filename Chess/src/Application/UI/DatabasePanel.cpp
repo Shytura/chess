@@ -1,4 +1,4 @@
-#include "../Application.h" // Stellen Sie sicher, dass Application m_ChessViewport2 etc. hat
+#include "../Application.h"
 #include "Graphics/Renderer.h"
 #include <imgui.h>
 #include <glm/gtc/matrix_transform.hpp>

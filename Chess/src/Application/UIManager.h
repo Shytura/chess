@@ -5,6 +5,9 @@
 #include <imgui.h>
 #include "Enums.h"
 #include "GameSettings.h"
+#include "../Database/database.h"
+#include "../Database/database.h"
+//#include "Application.h"
 
 class Application; // Forward declaration
 
@@ -14,6 +17,18 @@ public:
     UIManager(WindowManager *windowManager, GameStateManager *gameStateManager, Engine *engine);
     ~UIManager();
     
+    struct Comment {
+        std::string text;
+        std::string source; 
+    };
+
+    struct MoveDisplayData {
+        int move_db_id;
+        std::string san;
+        double eval_difference;
+        std::vector<Comment> comments;
+    };
+
     void Init();
     
     void RenderFrame();
@@ -37,7 +52,14 @@ public:
     void ShowGameControlPanel(bool show) { s_ShowGameControlWindow = show; }
     void ShowDatabasePanel(bool show) { s_ShowDatabaseWindow = show; }
     
+    UIAction DrawPlayDatabase(); // Deine Funktion für das DB-Replay-UI
+    void RenderDatabasePanel(bool* p_open); // Dein Panel zum Suchen/Laden von DB-Spielen
+    void InitializeDatabasePanel();
 
+    // Methode, die vom DatabasePanel aufgerufen wird, wenn ein Spiel geladen wurde
+    void NotifyGameLoadedFromDatabase(const FullGameData& game_data);
+    // Methode, um das Datenbank-Replay zu beenden
+    void EndDatabaseReplay();
     
 
     void ResetNetworkState() {
@@ -86,7 +108,37 @@ public:
     void TogglePauseMenu() {
         m_ShowPauseMenu = !m_ShowPauseMenu;
     }
+
+  
+
+    struct DatabaseFilters {
+        char globalSearch[128] = "";  // Single search field for all columns
+        int sortColumn = 0;
+        bool sortAscending = true;
+    };
+
+    void SetDatabaseGames(const std::vector<GameHeader>& games);
+    const DatabaseFilters& GetDatabaseFilters() const { return m_DatabaseFilters; }
+    int GetSelectedDatabaseGameId() const { return m_SelectedDatabaseGameId; }
+    void ClearSelectedDatabaseGame() { m_SelectedDatabaseGameId = -1; }
+
+    std::optional<CommentData> GetLastComment() {
+        int currentHistoryIdx = m_GameStateManager->GetCurrentMoveIndex();
+        int currentMove = currentHistoryIdx - 1;
+        if (currentMove >= 0 && currentMove < m_DatabaseMoveList.size()) {
+            if (m_DatabaseMoveList[currentMove].comments.size() > 0) {
+                return m_DatabaseMoveList[currentMove].comments.back();
+            }
+        }
+        return std::nullopt; // No comment available
+    }
+
 private:
+    
+
+   
+
+    std::shared_ptr<Texture> m_BackgroundTexture; // Hintergrundtextur für das UI
     WindowManager *m_WindowManager;
     GameStateManager *m_GameStateManager;
     Engine *m_Engine;
@@ -142,6 +194,17 @@ private:
     bool m_ShowPauseMenu = false; // Flag to show/hide the pause menu
     
 
+    DatabaseFilters m_DatabaseFilters;
+    std::vector<GameHeader> m_CachedGameHeaders;
+    int m_SelectedDatabaseGameId = -1;
+
+    // Current database game information
+    std::optional<GameHeader> m_CurrentDatabaseGame;
+    
+    // Move list for database games
+    std::vector<MoveData> m_DatabaseMoveList;
+    bool m_RequestMoveListScroll = false;
+
     UIAction DrawPauseMenu();
     //main menu 
     UIAction DrawMainMenu();      // Draws the main menu screen, returns action
@@ -190,7 +253,7 @@ private:
 
     void RenderHomeMenu();
     
-    void RenderChessPanel( bool rotate,  int panelMode = 0,bool reducedHeight = false);
+    void RenderChessPanel( bool rotate,  int panelMode = 0,bool reducedHeight = false, bool reducedWidth = false);
     void RenderBoard(bool rotate = false);
     void RenderPieces(bool rotate = false);
     void RenderPromotionOptions(bool rotate = false);
@@ -208,15 +271,17 @@ private:
 
     void RenderSettingsPanel(bool* show);
    
-    void RenderDatabasePanel(bool* show);
+    //void RenderDatabasePanel(bool* show);
     
 
     void RenderEnginePanel(bool* show);
 
-    void RenderGameControlPanel(bool* show);
+    UIAction RenderGameControlPanel(bool* show);
     void RenderNavigationRow();
     void RenderClockRow();
     void RenderRotationRow();
+    void RenderGameInfo(); // Renders current database game information
+    void RenderMoveList(); // Renders the move list for database games
 
     void RenderFENPanel(bool* show);
 
@@ -224,6 +289,9 @@ private:
     char m_LocalOpponentName[32] = "";   // Used in local human vs human (for other player)
     char m_NetworkDisplayName[32] = "";  // Your name shown in network games
     char m_ConnectedPlayerName[32] = "";
+
+    
+
 
     
 };

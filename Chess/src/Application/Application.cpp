@@ -57,6 +57,38 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
         OnKeyPressed(key, scancode, action, mods);
     });
 
+
+    char exePath[PATH_MAX];
+    #ifdef _WIN32
+        // Windows implementation
+        DWORD length = GetModuleFileNameA(NULL, exePath, PATH_MAX);
+        
+        if (length != 0 && length < PATH_MAX) {
+            m_executablePath = std::filesystem::path(std::string(exePath, length));
+            // Go to parent directory of executable
+            m_executablePath = m_executablePath.parent_path().parent_path();
+        } else {
+            std::cerr << "Warning: Could not determine executable path on Windows\n";
+            m_executablePath = std::filesystem::current_path();
+        }
+    #else
+        ssize_t count = readlink("/proc/self/exe", exePath, PATH_MAX);
+        if (count != -1) {
+            m_executablePath = std::filesystem::path(std::string(exePath, count));
+            // Go to parent directory of executable
+            m_executablePath = m_executablePath.parent_path().parent_path();
+        } else {
+            std::cerr << "Warning: Could not determine executable path\n";
+            m_executablePath = std::filesystem::current_path();
+        }
+    
+    #endif
+
+
+
+
+
+
     InitializeEngine();
 
     m_ChessViewportSize = glm::vec2(width, height);  
@@ -77,14 +109,53 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
         10,
         "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ .,:;!?\"(){}<>_+-*/\\~=#$%&'@^äöüßÄÖÜ"
     );
+    #ifdef _WIN32
+    try {
+        std::filesystem::path db_fs_path = "C:/Users/Dell/chess/Chess/src/Application/chess.db"; // Erstelle als filesystem::path
 
+        // Konvertiere zu std::string (UTF-8 bevorzugt) bevor du es an ChessDatabase übergibst
+        std::string db_path_for_constructor = db_fs_path.u8string(); // oder .string()
 
+        m_chess_db = std::make_unique<ChessDatabase>(db_path_for_constructor); // Übergib std::string
+        std::cout << "Datenbank '" << db_path_for_constructor << "' erfolgreich initialisiert." << std::endl;
+
+    } catch (const std::runtime_error& e) {
+        std::cerr << "FEHLER beim Initialisieren der Datenbank: " << e.what() << std::endl;
+        m_chess_db = nullptr; // Wichtig für Fehlerfälle
+    } catch (...) {
+        std::cerr << "Unbekannter FEHLER beim Initialisieren der Datenbank." << std::endl;
+        m_chess_db = nullptr;
+    }
+    #else
+    try {
+        const std::filesystem::path db_filename = m_executablePath / "src" / "Application" / "chess.db"; // <<< DEIN DATENBANKDATEINAME
+
+        // Du kannst hier auch einen Pfad angeben, z.B. "data/chess_games.db"
+        // Stelle sicher, dass das Verzeichnis existiert oder SQLite es erstellen kann.
+        m_chess_db = std::make_unique<ChessDatabase>(db_filename);
+        std::cout << "Datenbank '" << db_filename << "' erfolgreich initialisiert." << std::endl;
+    } catch (const std::runtime_error& e) {
+        std::cerr << "FEHLER beim Initialisieren der Datenbank: " << e.what() << std::endl;
+        m_chess_db = nullptr; // Wichtig für Fehlerfälle
+    } catch (...) {
+        std::cerr << "Unbekannter FEHLER beim Initialisieren der Datenbank." << std::endl;
+        m_chess_db = nullptr;
+    }
+    #endif
 
 
     m_GameState = std::make_unique<GameStateManager>(m_Engine.get());
     m_UI = std::make_unique<UIManager>(m_WindowManager.get(), m_GameState.get(), m_Engine.get());
     m_UI->Init();
+    if(m_UI && m_chess_db) {
+        m_UI->SetDatabaseGames(m_chess_db->findGames("", "", "", "", 100));
+
+    } else {
+        std::cerr << "UIManager or ChessDatabase not initialized properly!" << std::endl;
+    }
+
     settings = m_UI->GetPendingGameSettings();
+    
 
     // Initialize NetworkManager
     m_NetworkManager = std::make_unique<NetworkManager>();
@@ -302,33 +373,12 @@ void Application::InitializeEngine() {
     
     #ifdef _WIN32
     // Windows implementation
-    DWORD length = GetModuleFileNameA(NULL, exePath, PATH_MAX);
-    std::filesystem::path executablePath;
-    if (length != 0 && length < PATH_MAX) {
-        executablePath = std::filesystem::path(std::string(exePath, length));
-        // Go to parent directory of executable
-        executablePath = executablePath.parent_path().parent_path();
-    } else {
-        std::cerr << "Warning: Could not determine executable path on Windows\n";
-        executablePath = std::filesystem::current_path();
-    }
-    
-    std::filesystem::path enginePath = executablePath / "Chess/engines/stockfish.exe";
+
+    std::filesystem::path enginePath = m_executablePath / "Chess/engines/stockfish.exe";
     
     #else
     
-    ssize_t count = readlink("/proc/self/exe", exePath, PATH_MAX);
-    std::filesystem::path executablePath;
-    if (count != -1) {
-        executablePath = std::filesystem::path(std::string(exePath, count));
-        // Go to parent directory of executable
-        executablePath = executablePath.parent_path().parent_path();
-    } else {
-        std::cerr << "Warning: Could not determine executable path\n";
-        executablePath = std::filesystem::current_path();
-    }
-    
-    std::filesystem::path enginePath = executablePath / "engines/stockfish";
+    std::filesystem::path enginePath = m_executablePath / "engines/stockfish";
     
     #endif
     
@@ -374,7 +424,7 @@ void Application::OnMouseButton(int button, int action, int mods) {
         return; // ImGui handled the mouse event
     }*/
 
-    if(m_AppState == AppState::InGame || m_AppState == AppState::InGameDouble){
+    if(m_AppState == AppState::InGame || m_AppState == AppState::InGameDouble || m_AppState == AppState::InGameQuiz){
         // In network game, check if it's this player's turn
         if (m_NetworkManager && m_NetworkManager->isConnected()) {
             if(m_AppState == AppState::InGameDouble){
@@ -396,26 +446,35 @@ void Application::OnMouseButton(int button, int action, int mods) {
             if (action == GLFW_PRESS) {
                 m_GameState->LeftMouseDown(m_BoardMousePosition, false);
             } else if (action == GLFW_RELEASE) {
+                
+
                 bool movePerformed = m_GameState->LeftMouseUp(m_BoardMousePosition, false);
                 if(movePerformed){
                     // Send move over network if in a network game
-                    if(m_UI) m_UI->OnSuccessfulMove();
-                    if (m_NetworkManager && m_NetworkManager->isConnected()) {
-                        // Get the last move from the game state and send it
-                        const Move& lastMove = m_GameState->GetLastMove();
-                        std::string moveStr = lastMove.ToString();
-                        m_NetworkManager->sendMove(moveStr);
-                    } else {
-                        if(m_AppState == AppState::InGame){
-                            m_GameState->SetEnginePosition(settings->engineDifficulty);
+                    if(m_AppState == AppState::InGameQuiz){
+                        if(!m_GameState->IsFenCorrect()){
+                            // Undo the incorrect move in quiz mode
+                            m_GameState->RestoreQuizState();
+                        } else {
+                            // Correct move! Advance to next quiz position
+                            m_GameState->SetMBoardFENidx(m_GameState->GetMBoardFENidx() + 1);
+                            m_GameState->StepForwards();
                         }
-
+                    } else {
+                        if (m_NetworkManager && m_NetworkManager->isConnected()) {
+                            // Get the last move from the game state and send it
+                            const Move& lastMove = m_GameState->GetLastMove();
+                            std::string moveStr = lastMove.ToString();
+                            m_NetworkManager->sendMove(moveStr);
+                        } else {
+                            if(m_AppState == AppState::InGame){
+                                m_GameState->SetEnginePosition(settings->engineDifficulty);
+                            }
+                        }
                     }
+
+                   
                     
-                    m_UI->OnSuccessfulMove();
-                    /*if(m_GameState->IsGameOver()){
-                        m_AppState = AppState::GameOverScreen;
-                    }*/
                 }
             }
         } else if (button == GLFW_MOUSE_BUTTON_RIGHT) {
@@ -452,13 +511,7 @@ void Application::HandleUIAction(UIAction action) {
         case AppState::OptionsScreen:
             switch(action) {
                 case UIAction::Back: 
-                case UIAction::BackFromOptions: 
-                    m_AppState = AppState::MainMenu; 
-                    break;
-                case UIAction::ApplySettings: 
-                    // Settings are already applied in real-time through the UI
-                    // Could add additional logic here if needed (save to file, etc.)
-                    std::cout << "Settings applied!" << std::endl;
+                    m_AppState = AppState::PlayMenu; 
                     break;
                 default: break;
             }
@@ -476,7 +529,8 @@ void Application::HandleUIAction(UIAction action) {
                 case UIAction::PlayNetwork: m_AppState = AppState::PlayNetwork; break;
                 case UIAction::Quizzes: m_AppState = AppState::QuizzesScreen; break;
                 case UIAction::AnalyzeGames: m_AppState = AppState::AnalyzeGamesScreen; break;
-                
+                case UIAction::DatabaseMenu: m_AppState = AppState::DatabaseScreen; break;
+                case UIAction::Options: m_AppState = AppState::OptionsScreen; break;
                 default: break;
             }
             break;
@@ -655,7 +709,37 @@ void Application::HandleUIAction(UIAction action) {
             break;
         case AppState::QuizzesScreen:
             switch(action) {
-                case UIAction::Back: m_AppState = AppState::PlayMenu; break;
+                case UIAction::Back: m_AppState = AppState::PlayMenu; break; //Reset Quiz mode to false
+                case UIAction::StartGame:{
+                    
+                    std::vector<MoveData> moves = m_chess_db->loadRandomQuiz();
+                    if(moves.empty()){
+                        
+                        break;
+                    }
+
+                    settings->m_LocalPlayerName[0] = '\0';
+                    settings->m_LocalOpponentName[0] = '\0';
+
+                    m_GameState->Reset();
+                    m_GameState->SetCurrentFEN(moves[0].fen_after_move);
+                    for (size_t i = 1; i < moves.size(); ++i) {
+                        m_GameState->AddFENToHistory(moves[i].fen_after_move);
+                        std::cout << moves[i].fen_after_move << std::endl;
+                    }
+
+                    m_GameState->SetFENHistoryIndex(0); // Reset history index to the start
+                    m_GameState->SetPlayAgainstEngine(false);
+                    m_GameState->SetGameStarted(true); // Enable game logic to run
+                    m_GameState->SetQuizMode(true); // Enable quiz mode
+                    
+                    // Automatically execute the first computer move in quiz mode
+                    m_GameState->StepForwards();
+
+
+                    m_AppState = AppState::InGameQuiz;
+                    break;
+                }
                 default: break;
             }
             break;
@@ -663,6 +747,56 @@ void Application::HandleUIAction(UIAction action) {
             switch(action) {
                 case UIAction::Back: m_AppState = AppState::PlayMenu; break;
                 default: break;
+            }
+            break;
+        case AppState::DatabaseScreen:
+            switch(action) {
+                case UIAction::RefreshDatabase: {
+                    UIManager::DatabaseFilters filters = m_UI->GetDatabaseFilters();
+
+                    m_UI->SetDatabaseGames(m_chess_db->findGamesGlobalSearch(filters.globalSearch, filters.sortColumn, filters.sortAscending));
+                    break;
+                }
+                case UIAction::LoadDatabaseGame: {
+                    int gameId = m_UI->GetSelectedDatabaseGameId();
+                    if (gameId == -1) {
+                        std::cout << "No game selected!" << std::endl;
+                        break;
+                    }
+                    std::cout << "Loading game with ID: " << gameId << std::endl;
+                    std::optional<FullGameData> game = m_chess_db->loadFullGame(gameId);
+                    if(game){
+                        FullGameData fullGame = game.value();
+                        // Notify UI about the loaded database game
+                        m_UI->NotifyGameLoadedFromDatabase(fullGame);
+                        m_GameState->BeginDatabaseGame(fullGame);
+                        m_AppState = AppState::DatabaseGame; // Switch to in-game state
+                        
+                    } else {
+                        std::cout << "Failed to load game with ID: " << gameId << std::endl;
+                    }
+
+                    
+                    break;
+                }
+                case UIAction::Back: m_AppState = AppState::PlayMenu; break;
+                default: break;    
+            }
+            break;
+        case AppState::DatabaseGame:
+            switch(action) {
+                case UIAction::SaveComment:
+                    if (m_UI) {
+                        std::optional<CommentData> comment = m_UI->GetLastComment();
+                        if(comment.has_value() ) {
+                            
+                            m_chess_db->storeComment(comment.value());
+                        }
+                    }
+                    break;
+                default:
+                    // Handle other actions if needed
+                    break;
             }
             break;
         case AppState::InGame:

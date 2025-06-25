@@ -6,6 +6,7 @@
 #include <glm/gtc/type_ptr.hpp>
 #include "ClockManager.h"
 #include "Enums.h"
+#include "Database/database.h"
 class Application; // Forward declaration
 
 class GameStateManager {
@@ -16,8 +17,7 @@ public:
     
     UIAction Update();
    
-
-    
+    void SetCurrentFENForDisplay(const std::string& fen);
     const Board& GetBoard() const { return m_Board; }
     bool IsGameOver() const { return m_mate || m_staleMate; };
     bool IsMate() const { return m_mate; };
@@ -47,6 +47,10 @@ public:
 
     void Reset();
 
+    void PrepareQuiz(){
+        m_BoardFENprev.pop_back();
+    }
+
     std::pair<int, int> GetRemainingTimes() const;
 
     void LeftMouseDown(glm::vec2 mousePosition, bool boardRotated);
@@ -73,6 +77,22 @@ public:
 
     bool GetDatabaseGame() const{return m_DatabaseGame;}
     void SetDatabaseGame(bool databaseGame) {m_DatabaseGame = databaseGame;}
+    void BeginDatabaseGame(const FullGameData& game_data){
+        std::vector<MoveData> moves = game_data.moves;
+        Reset();
+        for (const MoveData& moveData : moves) {
+            AddFENToHistory(moveData.fen_after_move);
+        }
+        SetFENHistoryIndex(0); // Reset history index to the start
+
+        SetPlayAgainstEngine(false);
+        SetGameStarted(true); // Enable game logic to run
+        SetEnginePosition(); // Set the initial position from the FEN history
+    }
+    
+    // Quiz mode flag
+    bool IsQuizMode() const { return m_isQuizMode; }
+    void SetQuizMode(bool isQuiz) { m_isQuizMode = isQuiz; }
     
     // Network game methods
     Move GetLastMove() const { return m_lastMove; }
@@ -84,6 +104,52 @@ public:
     ClockManager* GetClockManager() { return &m_ClockManager; }
 
     void SetEnginePosition(int depth = 0);
+
+    // Move list methods for UI display
+    const std::vector<std::string>& GetMoveList() const { return m_moveList; }
+    int GetCurrentMoveIndex() const { return m_BoardFENidx; }
+    void ClearMoveList() { m_moveList.clear(); }
+
+    void AddFENToHistory(const std::string& fen) {
+        m_BoardFENprev.push_back(fen);
+        m_BoardFENidx = static_cast<int>(m_BoardFENprev.size()) - 1;
+    }
+    void SetFENHistoryIndex(int idx) {
+        if (idx >= 0 && idx < static_cast<int>(m_BoardFENprev.size())) {
+            m_BoardFENidx = idx;
+            m_BoardFEN = m_BoardFENprev[m_BoardFENidx];
+            m_Board.FromFEN(m_BoardFEN);
+            
+            // Recalculate game state flags after position restoration
+            m_mate = !m_Board.HasLegalMoves(m_Board.GetPlayerTurn()) && 
+                     (m_Board.GetKingCheck(m_Board.GetPlayerTurn()) != 0);
+            m_staleMate = !m_Board.HasLegalMoves(m_Board.GetPlayerTurn()) && 
+                          (m_Board.GetKingCheck(m_Board.GetPlayerTurn()) == 0);
+            m_KingCheck = m_Board.GetKingCheck(m_Board.GetPlayerTurn());
+            
+            // Clear any active selections and promotion mode
+            CancelSelection();
+        }
+    }
+
+    bool IsFenCorrect();
+    
+    // Quiz mode state management
+    void BackupQuizState() {
+        m_quizBackupFEN = m_BoardFEN;
+        m_quizBackupMate = m_mate;
+        m_quizBackupStaleMate = m_staleMate;
+        m_quizBackupKingCheck = m_KingCheck;
+    }
+    
+    void RestoreQuizState() {
+        m_BoardFEN = m_quizBackupFEN;
+        m_Board.FromFEN(m_BoardFEN);
+        m_mate = m_quizBackupMate;
+        m_staleMate = m_quizBackupStaleMate;
+        m_KingCheck = m_quizBackupKingCheck;
+        CancelSelection();
+    }
 private:
     void BotMove();
 
@@ -102,6 +168,7 @@ private:
     bool m_playAgainstEngine = false;
     bool m_EngineAnalyzing = false;
     bool m_DatabaseGame = false;
+    bool m_isQuizMode = false;
     Colour m_botColour = Colour::Black;
     int m_botDepth = 0;
     
@@ -120,6 +187,18 @@ private:
     BitBoard m_KingCheck = 0;
 
     Move m_lastMove;
+    std::string m_currentFENForDisplay;         // <<< NEUE MEMBER-VARIABLE
+    bool m_hasSpecificFENForDisplay = false;    // <<< NEUER FLAG
+    
+    // Move list for UI display (algebraic notation)
+    std::vector<std::string> m_moveList;
+    
+    // Quiz mode backup for undo functionality
+    std::string m_quizBackupFEN;
+    bool m_quizBackupMate = false;
+    bool m_quizBackupStaleMate = false;
+    BitBoard m_quizBackupKingCheck = 0;
+    
     
 
 };

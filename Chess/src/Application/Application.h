@@ -153,7 +153,12 @@ public:
      */
     glm::mat4 m_CoordinateTransform;
 
-
+    ChessDatabase* GetChessDatabase() {
+        if (m_chess_db) {
+            return m_chess_db.get();
+        }
+        return nullptr;
+    }
     
     bool m_LeftMouseButtonPressed = false;
     bool m_RightMouseButtonPressed = false;
@@ -204,6 +209,7 @@ public:
      * @brief Stores the best continuation moves in algebraic notation.
      */
     std::string m_BestContinuationAlgebraicMoves;
+    std::filesystem::path m_executablePath;
 
 private:
     /**
@@ -370,6 +376,7 @@ private:
     
     std::unique_ptr<NetworkManager> m_NetworkManager; 
 
+
 private:
     /**
      * @brief A static pointer to the singleton instance of the Application class.
@@ -417,7 +424,7 @@ private:
 
     bool m_gameStarted = false;
 
-
+    std::unique_ptr<ChessDatabase> m_chess_db;
 
     std::chrono::_V2::system_clock::time_point lastFrame;
 
@@ -514,5 +521,7 @@ private:
     ClockManager* m_Clock;
 
     AppState m_AppState = AppState::Initializing;
+    
+
     
 };

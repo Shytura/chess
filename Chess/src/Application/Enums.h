@@ -19,6 +19,7 @@ enum class AppState
     PlayLocalEngine, // Showing options for playing against the engine
     QuizzesScreen,       // Showing options for quizzes
     AnalyzeGamesScreen,  // Showing options for analyzing games
+    DatabaseScreen,
     PlayOptions,  // Showing options for playing (e.g., against engine, time controls)
     InGame,         // Actively playing or viewing a game/analysis
     InGameDouble,
@@ -29,7 +30,9 @@ enum class AppState
     PlayNetwork,
     PlayNetworkHostP2P,
     PlayNetworkHostAnalysis,
-    PlayNetworkJoin
+    PlayNetworkJoin,
+    DatabaseGame,
+    InGameQuiz
 };
 
 // Actions initiated by the UI (Reported by UIManager)
@@ -48,6 +51,7 @@ enum class UIAction
     AnalyzeGames,    // From GameModeMenu, requests transition to InGame (Analysis mode)
     Quizzes,       // From GameModeMenu, requests transition to a Quiz state (if you add one)
     BackToMainMenu,   // From GameModeMenu or other screens
+    DatabaseMenu,
 
     // Actions within InGame (could be reported by UI like buttons)
     // NewGame, UndoMove, RedoMove, SaveGame, LoadGame etc.
@@ -97,5 +101,9 @@ enum class UIAction
     PlayNetwork,
     Exit,
     Resume,
-    GameOver
+    GameOver,
+
+    RefreshDatabase,
+    LoadDatabaseGame,
+    SaveComment
 };

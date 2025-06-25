@@ -128,9 +128,11 @@ bool GameStateManager::PerformMove(Square destination, PieceType promotion, Squa
             m_staleMate = (moveResult.Flags >> 8) & 1; //extracts bit that thells if move made a stalemate
             m_BoardFEN = m_Board.ToFEN(); //extract FEN from new Board
 
+
+            /*
             if(m_BoardFENprev.size() != m_BoardFENidx) m_BoardFENprev.resize(m_BoardFENidx+1); //increase history array
             m_BoardFENprev.push_back(m_BoardFEN); //add current fen to history
-            m_BoardFENidx++; //increase index in history array by one
+            m_BoardFENidx++; //increase index in history array by one*/
             
             //if(!lockRotate) rotate = rotate ? false : true;
             
@@ -171,6 +173,19 @@ void GameStateManager::CancelSelection(){
     
 }
 
+/*void GameStateManager::SetCurrentFEN(std::string fen) {
+    //Reset();
+    m_BoardFEN = fen;
+    m_BoardFENprev[0] = m_BoardFEN;
+    m_Board.FromFEN(m_BoardFEN);
+    Colour playerTurn = m_Board.GetPlayerTurn();
+    if(playerTurn == Black) m_ClockManager.SwitchPlayer();
+}*/
+void GameStateManager::SetCurrentFENForDisplay(const std::string& fen) {
+    m_currentFENForDisplay = fen;
+    m_hasSpecificFENForDisplay = true;
+}
+
 
 Square GameStateManager::GetBoardSquareFromMousePosition(glm::vec2 point, bool boardRotated) const {
     Square selectedSquare = INVALID_SQUARE;
@@ -206,21 +221,41 @@ void GameStateManager::StepBackwards() {
         m_BoardFEN = prevFEN;
         m_Board.FromFEN(m_BoardFEN);
         
+        // Recalculate game state flags after position restoration
+        m_mate = !m_Board.HasLegalMoves(m_Board.GetPlayerTurn()) && 
+                 (m_Board.GetKingCheck(m_Board.GetPlayerTurn()) != 0);
+        m_staleMate = !m_Board.HasLegalMoves(m_Board.GetPlayerTurn()) && 
+                      (m_Board.GetKingCheck(m_Board.GetPlayerTurn()) == 0);
+        m_KingCheck = m_Board.GetKingCheck(m_Board.GetPlayerTurn());
+        
+        // Clear any active selections and promotion mode
+        CancelSelection();
+        
         //*FENidx-=1;
     }
-    if(m_Engine){
+    /*if(m_Engine){
         m_Engine->SetPosition(m_BoardFEN, m_botDepth);
-    }
+    }*/
 }
 void GameStateManager::StepForwards() {
     if(m_BoardFENidx < m_BoardFENprev.size()-1){
         std::string nextFEN = m_BoardFENprev[m_BoardFENidx+=1];
         m_Board.FromFEN(nextFEN);
         m_BoardFEN = nextFEN;
+        
+        // Recalculate game state flags after position restoration
+        m_mate = !m_Board.HasLegalMoves(m_Board.GetPlayerTurn()) && 
+                 (m_Board.GetKingCheck(m_Board.GetPlayerTurn()) != 0);
+        m_staleMate = !m_Board.HasLegalMoves(m_Board.GetPlayerTurn()) && 
+                      (m_Board.GetKingCheck(m_Board.GetPlayerTurn()) == 0);
+        m_KingCheck = m_Board.GetKingCheck(m_Board.GetPlayerTurn());
+        
+        // Clear any active selections and promotion mode
+        CancelSelection();
     }
-    if(m_Engine){
+    /*if(m_Engine){
         m_Engine->SetPosition(m_BoardFEN, m_botDepth);
-    }
+    }*/
 }
 
 bool GameStateManager::LeftMouseUp(glm::vec2 mousePosition, bool boardRotated) {
@@ -260,6 +295,10 @@ void GameStateManager::LeftMouseDown(glm::vec2 mousePosition, bool boardRotated)
     Square clickedSquare = GetBoardSquareFromMousePosition(mousePosition, false);
     if(clickedSquare != INVALID_SQUARE){
         if(!m_promotionMode){
+            // Backup state before selecting piece in quiz mode
+            if (m_isQuizMode) {
+                BackupQuizState();
+            }
             SelectPiece(clickedSquare);
         }
     } else {
@@ -288,6 +327,7 @@ void GameStateManager::Reset(){
     m_gameStarted = false;
     m_playAgainstEngine = false;
     m_EngineAnalyzing = false;
+    m_isQuizMode = false; // Reset quiz mode
 
     m_ClockManager.Reset();
     
@@ -329,4 +369,9 @@ void GameStateManager::ApplyNetworkMove(Square start, Square destination, PieceT
     m_KingCheck = m_Board.GetKingCheck(m_Board.GetPlayerTurn()); // Update king check status
     // Clear any selections
     CancelSelection();
+}
+
+bool GameStateManager::IsFenCorrect(){
+    if(m_BoardFENidx+1 >= m_BoardFENprev.size()) return false;
+    return std::strcmp(m_BoardFEN.c_str(), m_BoardFENprev[m_BoardFENidx+1].c_str()) == 0;
 }

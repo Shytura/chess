@@ -77,9 +77,9 @@ class PGN2SQLite:
         
         # Spiel einfügen
         self.db_manager.cursor.execute(
-            '''INSERT INTO games (white_player_id, black_player_id, date, event, site, round, white_elo, black_elo, result, eco)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
-            (white_player_id, black_player_id, date, event, site, round_info, white_elo, black_elo, result, eco)
+            '''INSERT INTO games (white_player_id, black_player_id, date, event, site, round, white_elo, black_elo, result, eco, source, is_quiz)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
+            (white_player_id, black_player_id, date, event, site, round_info, white_elo, black_elo, result, eco, "The Week in Chess", '0')
         )
         
         game_id = self.db_manager.cursor.lastrowid

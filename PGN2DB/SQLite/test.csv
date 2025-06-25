@@ -1,0 +1,10 @@
+PuzzleId,FEN,Moves,Rating,RatingDeviation,Popularity,NbPlays,Themes,GameUrl,OpeningTags
+lxGLz,8/2b2p2/4k3/p7/1ppBB1PP/5P2/b3K3/8 b - - 2 31,c7e5 e4f5 e6d5 d4e5 d5e5 h4h5 e5f6 h5h6,2395,85,73,55,bishopEndgame crushing endgame quietMove veryLong,https://lichess.org/iu3zOLSL/black#62,
+lxGMj,5bk1/p5pp/1p2p3/3p4/3Pb1P1/1P2B2P/P6K/2R5 w - - 2 25,c1c7 f8d6 h2g1 d6c7,934,91,79,157,crushing endgame fork master short,https://lichess.org/2XHgtC6u#49,
+lxGMr,rn2k2r/3pppbp/q5p1/2Q5/8/2N2N2/PP3PPP/R1B1K2R w KQkq - 1 14,c5b5 g7c3 b2c3 a6b5,1500,76,96,30897,crushing opening short,https://lichess.org/q7Z9HECC#27,Indian_Defense Indian_Defense_Pseudo-Benko
+lxGWQ,6k1/B1Q2pp1/7p/P3r2q/8/8/2P1nPPP/5R1K w - - 1 26,a5a6 h5h2 h1h2 e5h5,1469,75,90,2716,anastasiaMate attraction endgame mate mateIn2 sacrifice short,https://lichess.org/gBIYMhzQ#51,
+lxGeX,rn1q1rk1/ppp2ppp/3b4/7b/2BPR3/5N1P/PP3PP1/R1BQ2K1 b - - 0 12,d8f6 g2g4 h5g6 c1g5 g6e4 g5f6,2165,79,90,2274,advantage long opening trappedPiece,https://lichess.org/OeMcdafL/black#24,Queens_Gambit_Accepted Queens_Gambit_Accepted_Old_Variation
+lxGm9,7k/3n3P/7K/p5P1/1p6/P7/8/8 b - - 2 50,b4a3 g5g6 a3a2 g6g7,696,93,69,119,advancedPawn endgame knightEndgame mate mateIn2 short,https://lichess.org/gw97DixE/black#100,
+lxGur,r3k2r/p2p1ppp/1pbPp3/2b5/2P2q2/5N1P/2Q1BPP1/3R1RK1 b kq - 0 22,c5d6 d1d4 f4f5 c2f5 e6f5 d4d6,2385,88,90,1828,advantage long middlegame,https://lichess.org/HHVxF5Hp/black#44,
+lxGvr,3q3k/6pp/pp1Q1b2/8/1P6/2P4P/1P3PP1/4R1K1 b - - 0 27,d8d6 e1e8 d6f8 e8f8,729,99,89,44,backRankMate endgame mate mateIn2 short,https://lichess.org/RttSBtk0/black#54,
+lxGw2,3r2k1/p4ppp/1p6/8/Q7/2P2N2/qP3PPP/6K1 w - - 0 27,a4a2 d8d1 f3e1 d1e1,824,122,54,35,backRankMate endgame mate mateIn2 short,https://lichess.org/Adzvrlgn#53

@@ -17,6 +17,7 @@ public:
 
     bool operator==(const Texture& other) const { return m_TextureID == other.m_TextureID; }
 
+    uint32_t GetTextureID() const { return m_TextureID; }
     uint32_t GetSlot() const { return m_Slot; }
     int32_t GetWidth() const { return m_Width; }
     int32_t GetHeight() const { return m_Height; }

@@ -28,6 +28,7 @@ set(SOURCES
     "src/Application/UIManager.h"
     "src/Application/WindowManager.cpp"
     "src/Application/WindowManager.h"
+    "src/Application/chess.db"
 
     "src/Chess/AlgebraicMove.cpp"
     "src/Chess/BitBoard.h"
@@ -40,6 +41,9 @@ set(SOURCES
     "src/Chess/PseudoLegal.h"
     "src/Chess/PseudoLegal.cpp"
     "src/Chess/Move.h"
+
+    "src/Database/database.cpp"
+    "src/Database/database.h"
 
     "src/Engine/Engine.h"
     "src/Engine/Engine.cpp"
