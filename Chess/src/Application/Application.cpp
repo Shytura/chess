@@ -511,13 +511,7 @@ void Application::HandleUIAction(UIAction action) {
         case AppState::OptionsScreen:
             switch(action) {
                 case UIAction::Back: 
-                case UIAction::BackFromOptions: 
-                    m_AppState = AppState::MainMenu; 
-                    break;
-                case UIAction::ApplySettings: 
-                    // Settings are already applied in real-time through the UI
-                    // Could add additional logic here if needed (save to file, etc.)
-                    std::cout << "Settings applied!" << std::endl;
+                    m_AppState = AppState::PlayMenu; 
                     break;
                 default: break;
             }
@@ -536,6 +530,7 @@ void Application::HandleUIAction(UIAction action) {
                 case UIAction::Quizzes: m_AppState = AppState::QuizzesScreen; break;
                 case UIAction::AnalyzeGames: m_AppState = AppState::AnalyzeGamesScreen; break;
                 case UIAction::DatabaseMenu: m_AppState = AppState::DatabaseScreen; break;
+                case UIAction::Options: m_AppState = AppState::OptionsScreen; break;
                 default: break;
             }
             break;

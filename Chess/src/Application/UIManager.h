@@ -138,7 +138,7 @@ private:
 
    
 
-
+    std::shared_ptr<Texture> m_BackgroundTexture; // Hintergrundtextur für das UI
     WindowManager *m_WindowManager;
     GameStateManager *m_GameStateManager;
     Engine *m_Engine;

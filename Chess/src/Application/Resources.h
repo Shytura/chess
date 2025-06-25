@@ -53,6 +53,7 @@ DockSpace     ID=0x3BC79352 Window=0x4647B76E Pos=0,26 Size=1600,874 Split=X Sel
 
 }
 
+
 namespace Resources::Fonts::Roboto {
 
 inline constexpr uint8_t ROBOTO_BOLD[167336] = {
@@ -30015,6 +30016,8 @@ void main() {
 }
 
 namespace Resources::Textures {
+
+ 
 
 inline constexpr uint8_t CHESS_PIECES[9948] = {
     0x89,  0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,

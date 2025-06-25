@@ -16,6 +16,7 @@
 #include <unistd.h>
 #include <libgen.h>
 #include <algorithm>
+#include <filesystem>
 
 #include "Graphics/DebugContext.h"
 #include "Graphics/Texture.h"
@@ -27,6 +28,7 @@
 #include "Utility/FileDialog.h"
 
 #include "Enums.h"
+
 
 
 /**
@@ -109,6 +111,8 @@ void UIManager::Init() {
     int32_t fontSize = sizeof(Resources::Fonts::Roboto::ROBOTO_REGULAR);
     
 
+    std::filesystem::path projectFolder = Application::Get().m_executablePath;
+    m_BackgroundTexture  =  std::make_shared<Texture>(projectFolder /  "resources/textures/bg.png");
     m_FontSmall = io.Fonts->AddFontFromMemoryTTF(font, fontSize, 16.0f, &fontConfig);
     m_FontMedium = io.Fonts->AddFontFromMemoryTTF(font, fontSize, 20.0f, &fontConfig);
     m_FontLarge = io.Fonts->AddFontFromMemoryTTF(font, fontSize, 24.0f, &fontConfig);
@@ -244,7 +248,28 @@ void UIManager::Init() {
 UIAction UIManager::Draw(AppState currentAppState) {
     UIAction requestedAction = UIAction::None; // Default: no action
 
+
+
+
     BeginFrame();
+    ImTextureID textureId = (ImTextureID)(intptr_t)m_BackgroundTexture->GetTextureID();
+    if(m_BackgroundTexture){
+        ImDrawList* background_draw_list = ImGui::GetBackgroundDrawList();
+        ImVec2 viewport_pos = ImGui::GetMainViewport()->Pos;
+        ImVec2 viewport_size = ImGui::GetMainViewport()->Size;
+
+        background_draw_list->AddImage(
+            textureId,
+            viewport_pos,
+            ImVec2(viewport_pos.x + viewport_size.x, viewport_pos.y + viewport_size.y),
+            
+            ImVec2(1.0f, 1.0f),
+            ImVec2(0.0f, 0.0f),
+            IM_COL32_WHITE
+        );
+    }
+    //Renderer::Flush();
+
     bool show = true;
     const ImGuiViewport* viewport = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(viewport->WorkPos);
@@ -273,7 +298,8 @@ UIAction UIManager::Draw(AppState currentAppState) {
         ImGuiWindowFlags_NoResize |
         ImGuiWindowFlags_NoScrollbar |
         ImGuiWindowFlags_NoSavedSettings |
-        ImGuiWindowFlags_NoBringToFrontOnFocus;
+        ImGuiWindowFlags_NoBringToFrontOnFocus |
+        ImGuiWindowFlags_NoBackground;
         
 
     static bool first_time_dock_setup = true;
@@ -319,7 +345,7 @@ UIAction UIManager::Draw(AppState currentAppState) {
                 break;
             case AppState::DatabaseGame:
                 RenderChessPanel(false, 0, false, true);
-                requestedAction = RenderGameControlPanel(&show);
+                requestedAction =RenderGameControlPanel(&show);
                 break;
             case AppState::InGame:
                 RenderChessPanel(m_rotate);
@@ -598,7 +624,7 @@ UIAction UIManager::DrawOptionsScreen() {
     ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.30f, 0.80f, 0.30f, 1.00f));
     
     if (ImGui::Button("Apply Settings", {120, 30})) {
-        requestedAction = UIAction::ApplySettings;
+        
     }
     
     ImGui::PopStyleColor(3);
@@ -681,19 +707,29 @@ UIAction UIManager::DrawPlay()
     ImVec2 window_size = ImGui::GetWindowSize();
     UIAction requestedAction = UIAction::None;
 
-    // Clean centered layout without panels
+    // --- Main content (centered title and buttons) ---
     const char* sub_menu_title = "Select Game Mode";
     ImVec2 title_size = ImGui::CalcTextSize(sub_menu_title);
+
+    float button_width = window_size.x * 0.25f;
+    float button_height = 60.0f;
+    float button_spacing_y = 30.0f;
+    int num_buttons = 4; // Local, Network, Quizzes, Database
+
+    // Calculate total height: title + spacings + buttons + spacings
+    float total_height = 
+        title_size.y + 
+        3 * ImGui::GetStyle().ItemSpacing.y + // Spacing after title
+        num_buttons * button_height +
+        (num_buttons - 1) * button_spacing_y;
+
+    // Position cursor to vertically center the block
+    ImGui::SetCursorPosY((window_size.y - total_height) * 0.5f);
+
     SetCursorForCenteredElement(title_size.x, window_size);
-    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 100.0f);
     ImGui::TextUnformatted(sub_menu_title);
 
     ImGui::Spacing(); ImGui::Spacing(); ImGui::Spacing();
-
-    // Centered buttons - 1/4 der verfügbaren Breite mit mehr Abstand
-    float button_width = window_size.x * 0.25f;  // 25% der Fensterbreite
-    float button_height = 60.0f;
-    float button_spacing_y = 30.0f;  // Mehr Abstand zwischen Buttons
 
     SetCursorForCenteredElement(button_width, window_size);
     if (ImGui::Button("Local Game", ImVec2(button_width, button_height))) requestedAction = UIAction::PlayLocal;
@@ -710,6 +746,15 @@ UIAction UIManager::DrawPlay()
     SetCursorForCenteredElement(button_width, window_size);
     if (ImGui::Button("Database", ImVec2(button_width, button_height))) requestedAction = UIAction::DatabaseMenu;
     ImGui::Dummy(ImVec2(1.0f, button_spacing_y));  
+
+    // --- Settings Button (Bottom-Left Corner) ---
+    ImGui::SetCursorPos(ImVec2(20.0f, window_size.y - 56.0f)); // 20px from left, 20px from bottom
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 20.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(8.0f, 8.0f));
+    if (ImGui::Button("Settings", ImVec2(90, 36))) {
+        requestedAction = UIAction::Options; // Open settings screen
+    }
+    ImGui::PopStyleVar(2);
 
     return requestedAction;
 }

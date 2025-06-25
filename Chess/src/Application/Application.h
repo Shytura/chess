@@ -209,6 +209,7 @@ public:
      * @brief Stores the best continuation moves in algebraic notation.
      */
     std::string m_BestContinuationAlgebraicMoves;
+    std::filesystem::path m_executablePath;
 
 private:
     /**
@@ -375,6 +376,7 @@ private:
     
     std::unique_ptr<NetworkManager> m_NetworkManager; 
 
+
 private:
     /**
      * @brief A static pointer to the singleton instance of the Application class.
@@ -521,5 +523,5 @@ private:
     AppState m_AppState = AppState::Initializing;
     
 
-    std::filesystem::path m_executablePath;
+    
 };
