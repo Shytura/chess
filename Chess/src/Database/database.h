@@ -55,6 +55,7 @@ struct GameHeader {
     std::string round;              // 'round' aus 'games'.
     std::string result;             // 'result' aus 'games'.
     std::string eco_code;           // 'eco' aus 'games'.
+    std::string source;             // 'source' aus 'games'.
     // Optional: opening_name könnte hier hinzugefügt werden, wenn du die 'opening_stats'-Tabelle joinst.
 };
 
@@ -117,6 +118,10 @@ public:
         bool sort_ascending = true,
         int limit = 100 // Ein sinnvolles Standardlimit
     );
+
+    std::vector<GameHeader> findGamesWithBlunder(double min_eval_diff = 2.5, int limit = 100);
+    std::vector<GameHeader> findGamesWithMissedMate(int limit = 100);
+    std::vector<GameHeader> findPerfectGames(int limit = 100);
 
     std::vector<GameHeader> findGamesGlobalSearch(const std::string& search_term, int sort_column = 0, bool sort_ascending = true, int limit=100);
 

@@ -377,49 +377,48 @@ void UIManager::RenderMoveList() {
                 ImGui::PopStyleColor(4);
             };
 
-
             for (int i = 0; i < m_DatabaseMoveList.size(); i += 2) {
                 int moveNumber = (i / 2) + 1;
-                
+
                 ImGui::TableNextRow();
-                
+
                 // Move number column (20%)
                 ImGui::TableSetColumnIndex(0);
                 ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.6f, 0.6f, 0.7f, 1.0f));
                 ImGui::Text("%2d.", moveNumber);
                 ImGui::PopStyleColor();
-                
+
                 // White move column (40%)
                 ImGui::TableSetColumnIndex(1);
                 renderMoveButton(i, (i  == currentMove));
                 ImGui::TableSetColumnIndex(2);
+
+                // KORREKTUR: Eval-Anzeige für Weiß
                 char evalText[16];
-                if (m_DatabaseMoveList[i].eval_difference >= 0)
-                    snprintf(evalText, sizeof(evalText), "+%.2f", m_DatabaseMoveList[i].eval_difference);
+                double eval = m_DatabaseMoveList[i].eval_score_after_move;
+                if (eval > 0)
+                    snprintf(evalText, sizeof(evalText), "+%.2f", eval);
                 else
-                    snprintf(evalText, sizeof(evalText), "%.2f", m_DatabaseMoveList[i].eval_difference);
+                    snprintf(evalText, sizeof(evalText), "%.2f", eval);
                 float textWidth = ImGui::CalcTextSize(evalText).x;
                 float cellWidth = ImGui::GetColumnWidth();
-                ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (cellWidth - textWidth) * 0.5f); // Center the eval text
-
-
+                ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (cellWidth - textWidth) * 0.5f);
                 ImGui::Text("%s", evalText);
-                
 
                 if (i + 1 < m_DatabaseMoveList.size()) {
                     ImGui::TableSetColumnIndex(3);
                     renderMoveButton(i + 1, (i + 1 == currentMove));
                     ImGui::TableSetColumnIndex(4);
-                
-                    if (m_DatabaseMoveList[i+1].eval_difference >= 0)
-                        snprintf(evalText, sizeof(evalText), "+%.2f", m_DatabaseMoveList[i].eval_difference);
+
+                    // KORREKTUR: Eval-Anzeige für Schwarz
+                    double evalB = m_DatabaseMoveList[i+1].eval_score_after_move;
+                    if (evalB > 0)
+                        snprintf(evalText, sizeof(evalText), "+%.2f", evalB);
                     else
-                        snprintf(evalText, sizeof(evalText), "%.2f", m_DatabaseMoveList[i].eval_difference);
-                    float textWidth = ImGui::CalcTextSize(evalText).x;
-                    float cellWidth = ImGui::GetColumnWidth();
-                    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (cellWidth - textWidth) * 0.5f); // Center the eval text
-
-
+                        snprintf(evalText, sizeof(evalText), "%.2f", evalB);
+                    textWidth = ImGui::CalcTextSize(evalText).x;
+                    cellWidth = ImGui::GetColumnWidth();
+                    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (cellWidth - textWidth) * 0.5f);
                     ImGui::Text("%s", evalText);
                 }
             }

@@ -491,7 +491,8 @@ void Application::OnKeyPressed(int key, int scancode, int action, int mods) {
             case GLFW_KEY_ESCAPE:
                 if (m_AppState == AppState::InGame || 
                     m_AppState == AppState::InGameDouble || 
-                    m_AppState == AppState::InGameDoubleNetwork) {
+                    m_AppState == AppState::InGameDoubleNetwork ||
+                    m_AppState == AppState::DatabaseGame) {
                     
                     // Toggle in-game menu instead of exiting
                     m_UI->TogglePauseMenu();
@@ -745,8 +746,36 @@ void Application::HandleUIAction(UIAction action) {
             break;
         case AppState::AnalyzeGamesScreen:
             switch(action) {
+                case UIAction::RefreshDatabase: {
+                    UIManager::DatabaseFilters filters = m_UI->GetDatabaseFilters();
+
+                    m_UI->SetDatabaseGames(m_chess_db->findGamesGlobalSearch(filters.globalSearch, filters.sortColumn, filters.sortAscending));
+                    break;
+                }
+                case UIAction::LoadDatabaseGame: {
+                    int gameId = m_UI->GetSelectedDatabaseGameId();
+                    if (gameId == -1) {
+                        std::cout << "No game selected!" << std::endl;
+                        break;
+                    }
+                    std::cout << "Loading game with ID: " << gameId << std::endl;
+                    std::optional<FullGameData> game = m_chess_db->loadFullGame(gameId);
+                    if(game){
+                        FullGameData fullGame = game.value();
+                        // Notify UI about the loaded database game
+                        m_UI->NotifyGameLoadedFromDatabase(fullGame);
+                        m_GameState->BeginDatabaseGame(fullGame);
+                        m_AppState = AppState::DatabaseGame; // Switch to in-game state
+                        
+                    } else {
+                        std::cout << "Failed to load game with ID: " << gameId << std::endl;
+                    }
+
+                    
+                    break;
+                }
                 case UIAction::Back: m_AppState = AppState::PlayMenu; break;
-                default: break;
+                default: break;    
             }
             break;
         case AppState::DatabaseScreen:
@@ -784,7 +813,17 @@ void Application::HandleUIAction(UIAction action) {
             }
             break;
         case AppState::DatabaseGame:
-            switch(action) {
+                    switch(action) {
+                        case UIAction::Back:
+                    m_AppState = AppState::PlayMenu; // Zurück zum Spielmenü
+                    m_GameState->Reset(); // Spielzustand zurücksetzen
+                    break;
+                case UIAction::Resume:
+                    m_Clock->Start(); // Falls nötig
+                    break;
+                case UIAction::Exit:
+                    m_AppState = AppState::Exiting;
+                    break;
                 case UIAction::SaveComment:
                     if (m_UI) {
                         std::optional<CommentData> comment = m_UI->GetLastComment();

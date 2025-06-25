@@ -231,6 +231,8 @@ private:
     UIAction DrawPlayAgainstHumanNetworkMenu();
     UIAction DrawHostMenu(); // Draws the host game screen
     UIAction DrawJoinMenu(); // Draws the join game screen
+
+    
    
     UIAction DrawQuizzesMenu(); // Draws the quizzes options
     UIAction DrawAnalyzeGamesMenu(); // Draws the analyze games options

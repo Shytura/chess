@@ -392,12 +392,128 @@ void ChessDatabase::storeComment(CommentData comment) {
     sqlite3_finalize(stmt);
 }
 
+std::vector<GameHeader> ChessDatabase::findGamesWithBlunder(double min_eval_diff, int limit) {
+    std::vector<GameHeader> games;
+    std::string sql =
+        "SELECT DISTINCT g.game_id, g.date, g.event, g.site, g.round, g.result, g.eco, "
+        "g.white_elo, g.black_elo, p_white.name AS white_name, p_black.name AS black_name "
+        "FROM games g "
+        "JOIN players p_white ON g.white_player_id = p_white.player_id "
+        "JOIN players p_black ON g.black_player_id = p_black.player_id "
+        "JOIN moves m ON g.game_id = m.game_id "
+        "WHERE ABS(m.eval_diff) >= 4.0 "
+        "ORDER BY g.game_id DESC LIMIT ?;";
+
+    sqlite3_stmt* stmt = nullptr;
+    if (sqlite3_prepare_v2(m_db_handle_, sql.c_str(), -1, &stmt, nullptr) != SQLITE_OK) {
+        std::cerr << "Fehler beim Vorbereiten der findGamesWithBlunder-Anweisung: " << sqlite3_errmsg(m_db_handle_) << std::endl;
+        return games;
+    }
+    sqlite3_bind_double(stmt, 1, min_eval_diff);
+    sqlite3_bind_int(stmt, 2, limit);
+
+    while (sqlite3_step(stmt) == SQLITE_ROW) {
+        GameHeader header;
+        header.game_db_id = sqlite3_column_int(stmt, 0);
+        header.date = safe_get_text(stmt, 1);
+        header.event = safe_get_text(stmt, 2);
+        header.site = safe_get_text(stmt, 3);
+        header.round = safe_get_text(stmt, 4);
+        header.result = safe_get_text(stmt, 5);
+        header.eco_code = safe_get_text(stmt, 6);
+        header.white_elo = safe_get_int(stmt, 7);
+        header.black_elo = safe_get_int(stmt, 8);
+        header.white_player_name = safe_get_text(stmt, 9);
+        header.black_player_name = safe_get_text(stmt, 10);
+        games.push_back(header);
+    }
+    sqlite3_finalize(stmt);
+    return games;
+}
+
+std::vector<GameHeader> ChessDatabase::findGamesWithMissedMate(int limit) {
+    std::vector<GameHeader> games;
+    std::string sql =
+        "SELECT DISTINCT g.game_id, g.date, g.event, g.site, g.round, g.result, g.eco, "
+        "g.white_elo, g.black_elo, p_white.name AS white_name, p_black.name AS black_name "
+        "FROM games g "
+        "JOIN players p_white ON g.white_player_id = p_white.player_id "
+        "JOIN players p_black ON g.black_player_id = p_black.player_id "
+        "JOIN moves m ON g.game_id = m.game_id "
+        "WHERE m.eval_before >= 9000 AND m.eval_after < 100 " // Annahme: Mate = 10000, kein Mate = <1000
+        "ORDER BY g.game_id DESC LIMIT ?;";
+
+    sqlite3_stmt* stmt = nullptr;
+    if (sqlite3_prepare_v2(m_db_handle_, sql.c_str(), -1, &stmt, nullptr) != SQLITE_OK) {
+        std::cerr << "Fehler beim Vorbereiten der findGamesWithMissedMate-Anweisung: " << sqlite3_errmsg(m_db_handle_) << std::endl;
+        return games;
+    }
+    sqlite3_bind_int(stmt, 1, limit);
+
+    while (sqlite3_step(stmt) == SQLITE_ROW) {
+        GameHeader header;
+        header.game_db_id = sqlite3_column_int(stmt, 0);
+        header.date = safe_get_text(stmt, 1);
+        header.event = safe_get_text(stmt, 2);
+        header.site = safe_get_text(stmt, 3);
+        header.round = safe_get_text(stmt, 4);
+        header.result = safe_get_text(stmt, 5);
+        header.eco_code = safe_get_text(stmt, 6);
+        header.white_elo = safe_get_int(stmt, 7);
+        header.black_elo = safe_get_int(stmt, 8);
+        header.white_player_name = safe_get_text(stmt, 9);
+        header.black_player_name = safe_get_text(stmt, 10);
+        games.push_back(header);
+    }
+    sqlite3_finalize(stmt);
+    return games;
+}
+
+std::vector<GameHeader> ChessDatabase::findPerfectGames(int limit) {
+    std::vector<GameHeader> games;
+    std::string sql =
+        "SELECT g.game_id, g.date, g.event, g.site, g.round, g.result, g.eco, "
+        "g.white_elo, g.black_elo, p_white.name AS white_name, p_black.name AS black_name "
+        "FROM games g "
+        "JOIN players p_white ON g.white_player_id = p_white.player_id "
+        "JOIN players p_black ON g.black_player_id = p_black.player_id "
+        "WHERE g.game_id NOT IN ("
+        "    SELECT m.game_id FROM moves m WHERE ABS(m.eval_diff) > 1.0"
+        ") "
+        "ORDER BY g.game_id DESC LIMIT ?;";
+
+    sqlite3_stmt* stmt = nullptr;
+    if (sqlite3_prepare_v2(m_db_handle_, sql.c_str(), -1, &stmt, nullptr) != SQLITE_OK) {
+        std::cerr << "Fehler beim Vorbereiten der findPerfectGames-Anweisung: " << sqlite3_errmsg(m_db_handle_) << std::endl;
+        return games;
+    }
+    sqlite3_bind_int(stmt, 1, limit);
+
+    while (sqlite3_step(stmt) == SQLITE_ROW) {
+        GameHeader header;
+        header.game_db_id = sqlite3_column_int(stmt, 0);
+        header.date = safe_get_text(stmt, 1);
+        header.event = safe_get_text(stmt, 2);
+        header.site = safe_get_text(stmt, 3);
+        header.round = safe_get_text(stmt, 4);
+        header.result = safe_get_text(stmt, 5);
+        header.eco_code = safe_get_text(stmt, 6);
+        header.white_elo = safe_get_int(stmt, 7);
+        header.black_elo = safe_get_int(stmt, 8);
+        header.white_player_name = safe_get_text(stmt, 9);
+        header.black_player_name = safe_get_text(stmt, 10);
+        games.push_back(header);
+    }
+    sqlite3_finalize(stmt);
+    return games;
+}
+
 std::optional<FullGameData> ChessDatabase::loadFullGame(int game_db_id) {
     // ... (Implementierung ist schon korrekt: lädt erst Header, dann Züge via getMovesForGame) ...
     FullGameData full_game_data;
 
     std::string sql_header = "SELECT g.game_id, g.date, g.event, g.site, g.round, g.result, g.eco, "
-                             "g.white_elo, g.black_elo, p_white.name AS white_name, p_black.name AS black_name "
+                             "g.white_elo, g.black_elo, p_white.name AS white_name, p_black.name AS black_name, g.source "
                              "FROM games g "
                              "JOIN players p_white ON g.white_player_id = p_white.player_id "
                              "JOIN players p_black ON g.black_player_id = p_black.player_id "
@@ -423,6 +539,7 @@ std::optional<FullGameData> ChessDatabase::loadFullGame(int game_db_id) {
         full_game_data.header.black_elo = safe_get_int(stmt_header, 8);
         full_game_data.header.white_player_name = safe_get_text(stmt_header, 9);
         full_game_data.header.black_player_name = safe_get_text(stmt_header, 10);
+        full_game_data.header.source = safe_get_text(stmt_header, 12); // Annahme: 'source' ist die Spalte für den Source-Text
     } else {
         std::cerr << "Spiel mit ID " << game_db_id << " nicht gefunden." << std::endl;
         sqlite3_finalize(stmt_header);

@@ -330,7 +330,7 @@ UIAction UIManager::Draw(AppState currentAppState) {
 
    
             case AppState::QuizzesScreen: requestedAction = DrawPlayQuizzes(); break;
-            case AppState::AnalyzeGamesScreen: requestedAction = DrawPlayAnalysis(); break;
+            case AppState::AnalyzeGamesScreen: requestedAction = DrawAnalyzeGamesMenu(); break;
             case AppState::DatabaseScreen: requestedAction = DrawPlayDatabase(); break;
             case AppState::OptionsScreen: requestedAction = DrawOptionsScreen(); break;
             case AppState::CreditsScreen: requestedAction = DrawCreditsScreen(); break;
@@ -369,7 +369,8 @@ UIAction UIManager::Draw(AppState currentAppState) {
         if(m_ShowPauseMenu && 
             currentAppState == AppState::InGame ||
             currentAppState == AppState::InGameDouble ||
-            currentAppState == AppState::InGameDoubleNetwork
+            currentAppState == AppState::InGameDoubleNetwork ||
+            currentAppState == AppState::DatabaseGame
         ){
             UIAction pauseAction = DrawPauseMenu();
             if (pauseAction != UIAction::None) {
@@ -745,7 +746,14 @@ UIAction UIManager::DrawPlay()
 
     SetCursorForCenteredElement(button_width, window_size);
     if (ImGui::Button("Database", ImVec2(button_width, button_height))) requestedAction = UIAction::DatabaseMenu;
+    ImGui::Dummy(ImVec2(1.0f, button_spacing_y));
+
+    
+    SetCursorForCenteredElement(button_width, window_size);
+    if (ImGui::Button("Analyze Game", ImVec2(button_width, button_height))) requestedAction = UIAction::AnalyzeGames;
     ImGui::Dummy(ImVec2(1.0f, button_spacing_y));  
+
+
 
     // --- Settings Button (Bottom-Left Corner) ---
     ImGui::SetCursorPos(ImVec2(20.0f, window_size.y - 56.0f)); // 20px from left, 20px from bottom
@@ -755,6 +763,8 @@ UIAction UIManager::DrawPlay()
         requestedAction = UIAction::Options; // Open settings screen
     }
     ImGui::PopStyleVar(2);
+
+    
 
     return requestedAction;
 }
@@ -887,7 +897,183 @@ UIAction UIManager::DrawPlayAnalysis() {
     return requestedAction;
 }
 
+// --- Neues Analyse-Menü für Datenbankspiele ---
+UIAction UIManager::DrawAnalyzeGamesMenu() {
+    UIAction requestedAction = UIAction::None;
+    ImVec2 window_size = ImGui::GetWindowSize();
 
+    ImVec2 panelSize = {
+        window_size.x * 0.9f,
+        window_size.y * 0.8f
+    };
+
+    ImGui::SetCursorPos({(window_size.x - panelSize.x)*0.5f, (window_size.y - panelSize.y)*0.5f});
+    ImGui::BeginChild("##AnalyzeDatabaseMenu", panelSize, true, ImGuiWindowFlags_NoScrollbar);
+
+    const float padding = panelSize.x * 0.06f;
+    float contentWidth = panelSize.x - 2*padding;
+    float contentHeight = panelSize.y - 2*padding;
+    
+    ImGui::SetCursorPos({padding, padding});
+    ImGui::BeginChild("##AnalyzeGameSelect", {contentWidth, contentHeight});
+
+    ImGui::TextColored(ImVec4(0.45f, 0.70f, 0.95f, 1), "Analyze Filter");
+    ImGui::Separator();
+
+    static int filterType = 0;
+    static float evalDiff = 2.5;
+    const char* filterOptions[] = {
+        "All Games",
+        "Games with Blunder",
+        "Games with Comeback",
+        "Games with Missed Mate",
+        "Perfect Games"
+    };
+    ImGui::Combo("Filter", &filterType, filterOptions, IM_ARRAYSIZE(filterOptions));
+    if (filterType == 1) {
+        ImGui::SliderFloat("Min. eval-difference", &evalDiff, 1.0f, 10.0f, "%.1f");
+    }
+
+    if (ImGui::Button("Filter anwenden")) {
+
+        if (filterType == 0) {
+            m_CachedGameHeaders = Application::Get().GetChessDatabase()->findGamesGlobalSearch("", 0, true, 100);
+        } else if (filterType == 1) {
+            m_CachedGameHeaders = Application::Get().GetChessDatabase()->findGamesWithBlunder((float)evalDiff, 100);
+        } else if (filterType == 2) {
+            m_CachedGameHeaders = Application::Get().GetChessDatabase()->findGamesWithMissedMate(100);
+        } else if (filterType == 3) {
+            m_CachedGameHeaders = Application::Get().GetChessDatabase()->findPerfectGames(100);
+        }
+    }
+
+    ImVec2 contentRegion = ImGui::GetContentRegionAvail(); 
+    ImGui::Spacing(); ImGui::Spacing();
+
+    // Suchfeld
+    ImVec2 search_size = ImVec2(contentRegion.x, contentRegion.y * 0.1f);
+    SetCursorForCenteredElement(search_size.x, contentRegion);
+
+    ImGui::SetNextItemWidth(search_size.x);
+    static char analyzeSearch[128] = "";
+    bool searchChanged = ImGui::InputTextWithHint("##AnalyzeGlobalSearch", "Search players, results, dates...", 
+        analyzeSearch, sizeof(analyzeSearch));
+    if (searchChanged) {
+        
+        requestedAction = UIAction::RefreshDatabase;
+    }
+
+    ImGui::Spacing(); ImGui::Spacing();
+
+    // Tabelle mit scrollbarem Inhalt
+    ImVec2 table_size = ImVec2(contentRegion.x, contentRegion.y * 0.6f);
+    ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(12.0f, 8.0f));
+    SetCursorForCenteredElement(table_size.x, contentRegion);
+    static int selectedRow = -1;
+    if (ImGui::BeginTable("AnalyzeDatabaseTable", 5, 
+        ImGuiTableFlags_Borders | 
+        ImGuiTableFlags_Resizable | 
+        ImGuiTableFlags_ScrollY | 
+        ImGuiTableFlags_RowBg |
+        ImGuiTableFlags_SizingFixedFit |
+        ImGuiTableFlags_Sortable,
+        table_size)) {
+        
+        ImGui::TableSetupColumn("ID", ImGuiTableColumnFlags_WidthFixed | ImGuiTableColumnFlags_DefaultSort, panelSize.x * 0.05f);
+        ImGui::TableSetupColumn("White Player", ImGuiTableColumnFlags_WidthStretch);
+        ImGui::TableSetupColumn("Black Player", ImGuiTableColumnFlags_WidthStretch);
+        ImGui::TableSetupColumn("Result", ImGuiTableColumnFlags_WidthFixed, panelSize.x * 0.1f);
+        ImGui::TableSetupColumn("Date", ImGuiTableColumnFlags_WidthFixed, panelSize.x* 0.15f);
+        ImGui::TableSetupScrollFreeze(0, 1);
+        ImGui::TableHeadersRow();
+
+        // Sortierung (optional)
+        ImGuiTableSortSpecs* sortSpecs = ImGui::TableGetSortSpecs();
+        if (sortSpecs && sortSpecs->SpecsDirty) {
+            // Sortierlogik wie im Datenbankmenü
+            sortSpecs->SpecsDirty = false;
+        }
+
+        // Dummy: Zeige die gleichen Spiele wie im Datenbankmenü (m_CachedGameHeaders)
+        for (int row = 0; row < m_CachedGameHeaders.size(); row++) {
+            const auto& game = m_CachedGameHeaders[row];
+            ImGui::TableNextRow();
+
+            ImGui::TableSetColumnIndex(0);
+            float idColumnWidth = ImGui::GetColumnWidth();
+            float idTextWidth = ImGui::CalcTextSize(std::to_string(game.game_db_id).c_str()).x;
+            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (idColumnWidth - idTextWidth));
+            ImGui::Text("%d", game.game_db_id);
+
+            ImGui::TableSetColumnIndex(1);
+            ImGui::Text("%s", game.white_player_name.c_str());
+
+            ImGui::TableSetColumnIndex(2);
+            ImGui::Text("%s", game.black_player_name.c_str());
+
+            ImGui::TableSetColumnIndex(3);
+            float columnWidth = ImGui::GetColumnWidth();
+            float textWidth = ImGui::CalcTextSize(game.result.c_str()).x;
+            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (columnWidth - textWidth) * 0.5f);
+            ImGui::Text("%s", game.result.c_str());
+
+            ImGui::TableSetColumnIndex(4);
+            columnWidth = ImGui::GetColumnWidth();
+            textWidth = ImGui::CalcTextSize(game.date.c_str()).x;
+            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (columnWidth - textWidth) * 0.5f);
+            ImGui::Text("%s", game.date.c_str());
+
+            
+            ImGui::TableSetColumnIndex(0);
+            bool isSelected = (selectedRow == row);
+            if (ImGui::Selectable(("##analyze_row" + std::to_string(row)).c_str(), isSelected, 
+                ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowItemOverlap)) {
+                selectedRow = row;
+            }
+            if (isSelected) {
+                ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg0, 
+                    ImGui::GetColorU32(ImVec4(0.3f, 0.7f, 0.3f, 0.3f)));
+            }
+        }
+        ImGui::EndTable();
+    }
+    ImGui::PopStyleVar();
+
+    // Untere Buttons
+    float backButtonWidth = std::max(80.0f, contentWidth * 0.2f);
+    float analyzeButtonWidth = std::max(80.0f, contentWidth * 0.2f);
+    float backButtonHeight = std::max(25.0f, contentRegion.y * 0.1f);
+    float bottomMargin = std::max(5.0f, contentRegion.y * 0.02f);
+    float backButtonY = contentHeight - backButtonHeight - bottomMargin;
+
+    ImGui::SetCursorPos({0, backButtonY});
+    if (ImGui::Button("Back", {backButtonWidth, backButtonHeight})) {
+        requestedAction =  UIAction::Back;
+    }
+    ImGui::SameLine();
+
+    char buffer[100];
+    sprintf(buffer, "Found %zu games\0", m_CachedGameHeaders.size());
+    ImVec2 textsize = ImGui::CalcTextSize(buffer);
+    SetCursorForCenteredElement(textsize.x, contentRegion);
+    ImGui::Text("%s", buffer);
+    ImGui::SameLine();
+
+    bool canAnalyze = selectedRow >= 0 && selectedRow < m_CachedGameHeaders.size();
+    ImGui::SameLine();
+    ImGui::SetCursorPosX(contentWidth - analyzeButtonWidth);
+
+    ImGui::BeginDisabled(!canAnalyze);
+    if (ImGui::Button("Analyze Game", {analyzeButtonWidth, backButtonHeight})) {
+        m_SelectedDatabaseGameId = m_CachedGameHeaders[selectedRow].game_db_id;
+        requestedAction = UIAction::LoadDatabaseGame;
+    }
+    ImGui::EndDisabled();
+
+    ImGui::EndChild();
+    ImGui::EndChild();
+    return requestedAction;
+}
 
 
 // --- Deine UIAction UIManager::DrawPlayDatabase() Funktion ---
@@ -979,8 +1165,6 @@ UIAction UIManager::DrawPlayDatabase() {
             
             ImGui::TableNextRow();
             
-           
-            
             // Display the data
             ImGui::TableSetColumnIndex(0);
             float idColumnWidth = ImGui::GetColumnWidth();
@@ -1022,6 +1206,8 @@ UIAction UIManager::DrawPlayDatabase() {
                      ImGui::GetColorU32(ImVec4(0.3f, 0.3f, 0.7f, 0.3f)));
              }
         }
+
+        
         
         ImGui::EndTable();
     }
