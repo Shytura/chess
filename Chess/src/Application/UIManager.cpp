@@ -631,10 +631,14 @@ UIAction UIManager::DrawOptionsScreen() {
     }
 
     // Action buttons at bottom - position them manually with padding
+    float buttonWidth = ImGui::CalcTextSize("Back").x * 1.5f;
+    float buttonHeight = ImGui::GetTextLineHeight()*1.5f;
+
     float contentHeight = panelSize.y - 2*padding;
-    ImGui::SetCursorPos({0, contentHeight - 30});
+    ImGui::SetCursorPos({0, contentHeight - buttonHeight});
     
-    if (ImGui::Button("Back", {120, 30})) {
+    
+    if (ImGui::Button("Back", {buttonWidth, buttonHeight})) {
         requestedAction = UIAction::Back;
     }
 
@@ -806,7 +810,8 @@ UIAction UIManager::DrawPlay()
     ImGui::SetCursorPos(ImVec2(20.0f, window_size.y - 56.0f)); // 20px from left, 20px from bottom
     ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 20.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(8.0f, 8.0f));
-    if (ImGui::Button("Settings", ImVec2(90, 36))) {
+    float buttonWidth = ImGui::CalcTextSize("Settings").x *1.5f; // Calculate width based on text size
+    if (ImGui::Button("Settings", ImVec2(buttonWidth, ImGui::GetTextLineHeight() * 1.5f))) {
         requestedAction = UIAction::Options; // Open settings screen
     }
     ImGui::PopStyleVar(2);
@@ -1108,6 +1113,7 @@ UIAction UIManager::DrawAnalyzeGamesMenu() {
 
     ImGui::TextColored(ImVec4(0.45f, 0.70f, 0.95f, 1), "Analyze Filter");
     ImGui::Separator();
+    ImGui::Spacing();
 
     static int filterType = 0;
     static float evalDiff = 2.5;
@@ -1118,12 +1124,28 @@ UIAction UIManager::DrawAnalyzeGamesMenu() {
         "Games with Missed Mate",
         "Perfect Games"
     };
-    ImGui::Combo("Filter", &filterType, filterOptions, IM_ARRAYSIZE(filterOptions));
+    ImVec2 contentRegion = ImGui::GetContentRegionAvail();
+    
+    float spacing = ImGui::GetStyle().ItemSpacing.x;
+    float totalWidth = contentRegion.x;
+    float elementWidth = (totalWidth - spacing) * 0.5f; // Subtract spacing, then divide
+
+
+    ImGui::SetNextItemWidth(elementWidth);
+    static char analyzeSearch[128] = "";
+    bool searchChanged = ImGui::InputTextWithHint("##AnalyzeGlobalSearch", "Search players, results, dates...", 
+        analyzeSearch, sizeof(analyzeSearch));
+
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(elementWidth);
+    bool filterChanged = ImGui::Combo("##Filter", &filterType, filterOptions, IM_ARRAYSIZE(filterOptions));
+
+    bool sliderChanged = false;
     if (filterType == 1) {
-        ImGui::SliderFloat("Min. eval-difference", &evalDiff, 1.0f, 10.0f, "%.1f");
+        sliderChanged = ImGui::SliderFloat("Min. eval-difference", &evalDiff, 1.0f, 10.0f, "%.1f");
     }
 
-    if (ImGui::Button("Filter anwenden")) {
+    if (searchChanged || filterChanged || sliderChanged) {
 
         if (filterType == 0) {
             m_CachedGameHeaders = Application::Get().GetChessDatabase()->findGamesGlobalSearch("", 0, true, 100);
@@ -1136,23 +1158,22 @@ UIAction UIManager::DrawAnalyzeGamesMenu() {
         }
     }
 
-    ImVec2 contentRegion = ImGui::GetContentRegionAvail(); 
-    ImGui::Spacing(); ImGui::Spacing();
+    
+    
 
     // Suchfeld
-    ImVec2 search_size = ImVec2(contentRegion.x, contentRegion.y * 0.1f);
-    SetCursorForCenteredElement(search_size.x, contentRegion);
-
-    ImGui::SetNextItemWidth(search_size.x);
-    static char analyzeSearch[128] = "";
-    bool searchChanged = ImGui::InputTextWithHint("##AnalyzeGlobalSearch", "Search players, results, dates...", 
-        analyzeSearch, sizeof(analyzeSearch));
+    //ImVec2 search_size = ImVec2(contentRegion.x*0.5f, contentRegion.y * 0.1f);
+    //SetCursorForCenteredElement(contentRegion.x*0.5f, contentRegion);
+    
     if (searchChanged) {
         
         requestedAction = UIAction::RefreshDatabase;
     }
+   
+    
 
-    ImGui::Spacing(); ImGui::Spacing();
+
+    ImGui::Spacing();
 
     // Tabelle mit scrollbarem Inhalt
     ImVec2 table_size = ImVec2(contentRegion.x, contentRegion.y * 0.6f);
@@ -1230,9 +1251,11 @@ UIAction UIManager::DrawAnalyzeGamesMenu() {
 
     // Untere Buttons
     float backButtonWidth = std::max(80.0f, contentWidth * 0.2f);
-    float analyzeButtonWidth = std::max(80.0f, contentWidth * 0.2f);
     float backButtonHeight = std::max(25.0f, contentRegion.y * 0.1f);
     float bottomMargin = std::max(5.0f, contentRegion.y * 0.02f);
+    float analyzeButtonWidth = std::max(80.0f, contentWidth * 0.2f);
+   
+    
     float backButtonY = contentHeight - backButtonHeight - bottomMargin;
 
     ImGui::SetCursorPos({0, backButtonY});
