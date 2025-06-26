@@ -238,16 +238,61 @@ void UIManager::Init() {
     
 }
 
+void UIManager::JumpToDatabaseMove(int move_index) {
+    if (move_index < 0 || move_index >= m_DatabaseMoveList.size()) return;
+    
+    m_GameStateManager->Reset();
+    
+    // play turns to the move index
+    for (int i = 0; i <= move_index; i++) {
+        const auto& move_data = m_DatabaseMoveList[i];
+        
+        // UCI-Zug in Square-Format 
+        if (move_data.uci.length() >= 4) {
+            std::string from_str = move_data.uci.substr(0, 2);
+            std::string to_str = move_data.uci.substr(2, 2);
+            
+            // String zu Square konvertieren (a1 = 0, b1 = 1, etc.)
+            Square from = (from_str[0] - 'a') + (from_str[1] - '1') * 8;
+            Square to = (to_str[0] - 'a') + (to_str[1] - '1') * 8;
+            
+            PieceType promotion = Queen;
+            if (move_data.uci.length() == 5) { //check promotion
+                char promo_char = move_data.uci[4];
+                switch (promo_char) {
+                    case 'q': promotion = Queen; break;
+                    case 'r': promotion = Rook; break;
+                    case 'b': promotion = Bishop; break;
+                    case 'n': promotion = Knight; break;
+                }
+            }
+            
+            m_GameStateManager->ApplyNetworkMove(from, to, promotion);
+        }
+    }
+    m_GameStateManager->SetCurrentMoveIndex(move_index);
+    
+    m_CurrentDatabaseMoveIndex = move_index;
+    m_RequestMoveListScroll = true;
+    
+    std::cout << "Board set to position after move " << move_index << ": " << m_DatabaseMoveList[move_index].san << std::endl;
+}
+
 
 void UIManager::InitializeEvaluationGraph() {
     m_EvaluationGraph = std::make_unique<EvaluationGraph>();
     
-    // Callback für Zug-Klicks setzen
-    m_EvaluationGraph->SetMoveClickCallback([this](int move_index) {
-        // Springe zu diesem Zug im Spiel
-        if (move_index < m_DatabaseMoveList.size()) {
-            std::cout << "Jump to move: " << move_index << std::endl;
-            // Hier kannst du später die Navigation implementieren
+    m_EvaluationGraph->SetMoveClickCallback([this](int graph_index) {
+        if (graph_index == 0) {
+            m_GameStateManager->Reset();
+            m_GameStateManager->SetCurrentMoveIndex(-1);
+            std::cout << "Jump to start position" << std::endl;
+        } else {
+            int move_index = graph_index - 1;
+            if (move_index < m_DatabaseMoveList.size()) {
+                std::cout << "Jump to move: " << move_index << " (" << m_DatabaseMoveList[move_index].san << ")" << std::endl;
+                JumpToDatabaseMove(move_index);
+            }
         }
     });
 }

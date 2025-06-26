@@ -23,6 +23,13 @@ public:
     void SetMoveClickCallback(std::function<void(int)> callback) { 
         m_MoveClickCallback = callback; 
     }
+    void SetSelectedMoveIndex(int index) { 
+        m_SelectedMoveIndex = index; 
+    }
+    
+    int GetSelectedMoveIndex() const { 
+        return m_SelectedMoveIndex; 
+    }
     
 private:
     std::vector<EvaluationPoint> m_EvaluationPoints;

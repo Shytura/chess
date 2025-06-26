@@ -83,10 +83,35 @@ void UIManager::RenderNavigationRow(){
             ImGui::PopStyleVar();
         }
 
-        // Backward button (40% width) - uses default button colors
+        // Backward button (30% width) - uses default button colors
         ImGui::TableSetColumnIndex(1);
+        bool canGoBackward = true;
+        if (!m_DatabaseMoveList.empty()) {
+            int currentIndex = m_GameStateManager->GetCurrentMoveIndexForGraph();
+            canGoBackward = (currentIndex >= 0);
+        }
         if (ImGui::Button("<-", ImVec2(-FLT_MIN, 0))) {
-            m_GameStateManager->StepBackwards();
+            if (!m_DatabaseMoveList.empty()) {
+                // Database-Navigation
+                int currentIndex = m_GameStateManager->GetCurrentMoveIndexForGraph();
+                int prevIndex = currentIndex - 1;
+                if (prevIndex >= -1) {  // -1 ist die Startposition
+                    if (prevIndex == -1) {
+                        m_GameStateManager->Reset();
+                        m_GameStateManager->SetCurrentMoveIndex(-1);
+                    } else {
+                        JumpToDatabaseMove(prevIndex);
+                    }
+                    
+                    // Graph-Synchronisation
+                    if (m_EvaluationGraph) {
+                        m_EvaluationGraph->SetSelectedMoveIndex(prevIndex);
+                    }
+                }
+            } else {
+                // Normale Navigation
+                m_GameStateManager->StepBackwards();
+            }
             m_RequestMoveListScroll = true;
         }
         if (ImGui::IsItemHovered()) {
@@ -97,10 +122,28 @@ void UIManager::RenderNavigationRow(){
             ImGui::PopStyleVar();
         }
         
-        // Forward button (40% width) - uses default button colors
+        // Forward button (30% width) - uses default button colors
         ImGui::TableSetColumnIndex(2);
+        bool canGoForward = true;
+        if (!m_DatabaseMoveList.empty()) {
+            int currentIndex = m_GameStateManager->GetCurrentMoveIndexForGraph();
+            canGoForward = (currentIndex < (int)m_DatabaseMoveList.size() - 1);
+        }
         if (ImGui::Button("->", ImVec2(-FLT_MIN, 0))) {
-            m_GameStateManager->StepForwards();
+            if (!m_DatabaseMoveList.empty()) {
+                int currentIndex = m_GameStateManager->GetCurrentMoveIndexForGraph();
+                int nextIndex = currentIndex + 1;
+                if (nextIndex < m_DatabaseMoveList.size()) {
+                    JumpToDatabaseMove(nextIndex);
+                    
+                    // Graph-Synchronisation
+                    if (m_EvaluationGraph) {
+                        m_EvaluationGraph->SetSelectedMoveIndex(nextIndex);
+                    }
+                }
+            } else {
+                m_GameStateManager->StepForwards();
+            }
             m_RequestMoveListScroll = true;
         }
         if (ImGui::IsItemHovered()) {
@@ -528,10 +571,16 @@ void UIManager::NotifyGameLoadedFromDatabase(const FullGameData& game_data) {
     m_PendingGameSettings.m_LocalOpponentName[strlen(blackname) - 1] = '\0';
     std::cout << m_PendingGameSettings.m_LocalPlayerName<< " vs " << m_PendingGameSettings.m_LocalOpponentName << std::endl;
     
+    m_GameStateManager->Reset();
+    
+    // Database move list setzen
+    m_DatabaseMoveList = game_data.moves;
+    
+    m_GameStateManager->SetCurrentMoveIndex(-1);
+    m_CurrentDatabaseMoveIndex = -1;
 
     if (m_EvaluationGraph) {
         m_EvaluationGraph->LoadGameEvaluations(game_data.moves);
-        m_ShowEvaluationGraph = false; 
     }
     // Populate the move list from database moves
     //m_GameStateManager->ClearMoveList();

@@ -16,6 +16,9 @@ public:
     GameStateManager(const GameStateManager&) = delete;
     
     UIAction Update();
+
+    void SetCurrentMoveIndex(int index);
+    int GetCurrentMoveIndexForGraph() const { return m_CurrentMoveIndex; }
    
     void SetCurrentFENForDisplay(const std::string& fen);
     const Board& GetBoard() const { return m_Board; }
@@ -162,6 +165,7 @@ private:
     Engine *m_Engine;
     Board m_Board;
     ClockManager m_ClockManager;
+    int m_CurrentMoveIndex = -1;
     
     bool m_gameStarted = false;
 

@@ -141,6 +141,9 @@ private:
 
     std::unique_ptr<EvaluationGraph> m_EvaluationGraph;
     bool m_ShowEvaluationGraph = false;
+    void JumpToDatabaseMove(int move_index);
+    int m_CurrentDatabaseMoveIndex = -1;
+    bool m_RequestMoveListScroll = false;
 
 
     WindowManager *m_WindowManager;
@@ -207,7 +210,7 @@ private:
     
     // Move list for database games
     std::vector<MoveData> m_DatabaseMoveList;
-    bool m_RequestMoveListScroll = false;
+    
 
     UIAction DrawPauseMenu();
     //main menu 
