@@ -392,56 +392,27 @@ void ChessDatabase::storeComment(CommentData comment) {
     sqlite3_finalize(stmt);
 }
 
-std::vector<GameHeader> ChessDatabase::findGamesWithBlunder(double min_eval_diff, int limit) {
-    std::vector<GameHeader> games;
-    std::string sql =
-        "SELECT DISTINCT g.game_id, g.date, g.event, g.site, g.round, g.result, g.eco, "
-        "g.white_elo, g.black_elo, p_white.name AS white_name, p_black.name AS black_name "
-        "FROM games g "
-        "JOIN players p_white ON g.white_player_id = p_white.player_id "
-        "JOIN players p_black ON g.black_player_id = p_black.player_id "
-        "JOIN moves m ON g.game_id = m.game_id "
-        "WHERE ABS(m.eval_diff) >= 4.0 "
-        "ORDER BY g.game_id DESC LIMIT ?;";
-
-    sqlite3_stmt* stmt = nullptr;
-    if (sqlite3_prepare_v2(m_db_handle_, sql.c_str(), -1, &stmt, nullptr) != SQLITE_OK) {
-        std::cerr << "Fehler beim Vorbereiten der findGamesWithBlunder-Anweisung: " << sqlite3_errmsg(m_db_handle_) << std::endl;
-        return games;
-    }
-    sqlite3_bind_double(stmt, 1, min_eval_diff);
-    sqlite3_bind_int(stmt, 2, limit);
-
-    while (sqlite3_step(stmt) == SQLITE_ROW) {
-        GameHeader header;
-        header.game_db_id = sqlite3_column_int(stmt, 0);
-        header.date = safe_get_text(stmt, 1);
-        header.event = safe_get_text(stmt, 2);
-        header.site = safe_get_text(stmt, 3);
-        header.round = safe_get_text(stmt, 4);
-        header.result = safe_get_text(stmt, 5);
-        header.eco_code = safe_get_text(stmt, 6);
-        header.white_elo = safe_get_int(stmt, 7);
-        header.black_elo = safe_get_int(stmt, 8);
-        header.white_player_name = safe_get_text(stmt, 9);
-        header.black_player_name = safe_get_text(stmt, 10);
-        games.push_back(header);
-    }
-    sqlite3_finalize(stmt);
-    return games;
-}
-
 std::vector<GameHeader> ChessDatabase::findGamesWithMissedMate(int limit) {
     std::vector<GameHeader> games;
     std::string sql =
-        "SELECT DISTINCT g.game_id, g.date, g.event, g.site, g.round, g.result, g.eco, "
+        "SELECT g.game_id, g.date, g.event, g.site, g.round, g.result, g.eco, "
         "g.white_elo, g.black_elo, p_white.name AS white_name, p_black.name AS black_name "
-        "FROM games g "
+        "FROM ("
+        "    SELECT DISTINCT m.game_id "
+        "    FROM moves m "
+        "    WHERE m.eval_before IS NOT NULL "
+        "      AND m.eval_after IS NOT NULL "
+        "      AND ("
+        // Matt in 1-2 verschenkt mit Toleranz und echtem "Verschenken"
+        "        (m.eval_before >= 9998.5 AND m.eval_after <= 500.0) OR "  // Weiß verschenkt Matt komplett
+        "        (m.eval_before <= -9998.5 AND m.eval_after >= -500.0)"    // Schwarz verschenkt Matt komplett
+        "      )"
+        ") missed_games "
+        "JOIN games g ON missed_games.game_id = g.game_id "
         "JOIN players p_white ON g.white_player_id = p_white.player_id "
         "JOIN players p_black ON g.black_player_id = p_black.player_id "
-        "JOIN moves m ON g.game_id = m.game_id "
-        "WHERE m.eval_before >= 9000 AND m.eval_after < 100 " // Annahme: Mate = 10000, kein Mate = <1000
         "ORDER BY g.game_id DESC LIMIT ?;";
+
 
     sqlite3_stmt* stmt = nullptr;
     if (sqlite3_prepare_v2(m_db_handle_, sql.c_str(), -1, &stmt, nullptr) != SQLITE_OK) {
@@ -473,18 +444,136 @@ std::vector<GameHeader> ChessDatabase::findPerfectGames(int limit) {
     std::vector<GameHeader> games;
     std::string sql =
         "SELECT g.game_id, g.date, g.event, g.site, g.round, g.result, g.eco, "
-        "g.white_elo, g.black_elo, p_white.name AS white_name, p_black.name AS black_name "
+        "g.white_elo, g.black_elo, p_white.name AS white_name, p_black.name AS black_name, "
+        "AVG(ABS(m.eval_diff)) as avg_eval_diff, "
+        "MAX(ABS(m.eval_diff)) as max_eval_diff, "
+        "COUNT(m.move_id) as move_count "
         "FROM games g "
         "JOIN players p_white ON g.white_player_id = p_white.player_id "
         "JOIN players p_black ON g.black_player_id = p_black.player_id "
-        "WHERE g.game_id NOT IN ("
-        "    SELECT m.game_id FROM moves m WHERE ABS(m.eval_diff) > 1.0"
-        ") "
-        "ORDER BY g.game_id DESC LIMIT ?;";
+        "JOIN moves m ON g.game_id = m.game_id "
+        "WHERE m.eval_diff IS NOT NULL "  // Nur Züge mit gültiger Evaluation
+        "  AND ABS(m.eval_before) < 9500 "  // Keine Matt-Positionen vorher
+        "  AND ABS(m.eval_after) < 9500 "   // Keine Matt-Positionen nachher
+        "GROUP BY g.game_id "
+        "HAVING "
+        "COUNT(m.move_id) >= 20 AND "       // Mindestens 20 Züge für Relevanz
+        "AVG(ABS(m.eval_diff)) <= 0.15 AND " // Sehr niedrige durchschnittliche Eval-Differenz
+        "MAX(ABS(m.eval_diff)) <= 0.5 "     // Keine großen Blunder
+        "ORDER BY AVG(ABS(m.eval_diff)) ASC LIMIT ?;";
 
     sqlite3_stmt* stmt = nullptr;
     if (sqlite3_prepare_v2(m_db_handle_, sql.c_str(), -1, &stmt, nullptr) != SQLITE_OK) {
         std::cerr << "Fehler beim Vorbereiten der findPerfectGames-Anweisung: " << sqlite3_errmsg(m_db_handle_) << std::endl;
+        return games;
+    }
+    sqlite3_bind_int(stmt, 1, limit);
+
+    while (sqlite3_step(stmt) == SQLITE_ROW) {
+        GameHeader header;
+        header.game_db_id = sqlite3_column_int(stmt, 0);
+        header.date = safe_get_text(stmt, 1);
+        header.event = safe_get_text(stmt, 2);
+        header.site = safe_get_text(stmt, 3);
+        header.round = safe_get_text(stmt, 4);
+        header.result = safe_get_text(stmt, 5);
+        header.eco_code = safe_get_text(stmt, 6);
+        header.white_elo = safe_get_int(stmt, 7);
+        header.black_elo = safe_get_int(stmt, 8);
+        header.white_player_name = safe_get_text(stmt, 9);
+        header.black_player_name = safe_get_text(stmt, 10);
+        games.push_back(header);
+    }
+    sqlite3_finalize(stmt);
+    return games;
+}
+
+std::vector<GameHeader> ChessDatabase::findGamesWithBlunder(double min_eval_diff, int limit) {
+    std::vector<GameHeader> games;
+    std::string sql =
+        "SELECT DISTINCT g.game_id, g.date, g.event, g.site, g.round, g.result, g.eco, "
+        "g.white_elo, g.black_elo, p_white.name AS white_name, p_black.name AS black_name, "
+        "MAX(ABS(m.eval_diff)) as worst_blunder "
+        "FROM games g "
+        "JOIN players p_white ON g.white_player_id = p_white.player_id "
+        "JOIN players p_black ON g.black_player_id = p_black.player_id "
+        "JOIN moves m ON g.game_id = m.game_id "
+        "WHERE m.eval_diff IS NOT NULL "
+        // Echte Blunder: Keine bereits verlorenen Positionen
+        "  AND ABS(m.eval_before) < 5.0 "     // Position vorher nicht schon hoffnungslos
+        "  AND ABS(m.eval_diff) >= ? "        // Mindest-Eval-Differenz
+        // Ausschluss von Matt-zu-Matt Übergängen
+        "  AND NOT (ABS(m.eval_before) >= 9500 AND ABS(m.eval_after) >= 9500) "
+        "GROUP BY g.game_id "
+        "ORDER BY MAX(ABS(m.eval_diff)) DESC LIMIT ?;";
+
+    sqlite3_stmt* stmt = nullptr;
+    if (sqlite3_prepare_v2(m_db_handle_, sql.c_str(), -1, &stmt, nullptr) != SQLITE_OK) {
+        std::cerr << "Fehler beim Vorbereiten der findGamesWithBlunder-Anweisung: " << sqlite3_errmsg(m_db_handle_) << std::endl;
+        return games;
+    }
+    
+    sqlite3_bind_double(stmt, 1, min_eval_diff);
+    sqlite3_bind_int(stmt, 2, limit);
+
+    while (sqlite3_step(stmt) == SQLITE_ROW) {
+        GameHeader header;
+        header.game_db_id = sqlite3_column_int(stmt, 0);
+        header.date = safe_get_text(stmt, 1);
+        header.event = safe_get_text(stmt, 2);
+        header.site = safe_get_text(stmt, 3);
+        header.round = safe_get_text(stmt, 4);
+        header.result = safe_get_text(stmt, 5);
+        header.eco_code = safe_get_text(stmt, 6);
+        header.white_elo = safe_get_int(stmt, 7);
+        header.black_elo = safe_get_int(stmt, 8);
+        header.white_player_name = safe_get_text(stmt, 9);
+        header.black_player_name = safe_get_text(stmt, 10);
+        games.push_back(header);
+    }
+    sqlite3_finalize(stmt);
+    return games;
+}
+
+std::vector<GameHeader> ChessDatabase::findGamesWithComeback(int limit) {
+    std::vector<GameHeader> games;
+    std::string sql =
+        "SELECT DISTINCT g.game_id, g.date, g.event, g.site, g.round, g.result, g.eco, "
+        "g.white_elo, g.black_elo, p_white.name AS white_name, p_black.name AS black_name, "
+        "comeback_data.max_deficit, comeback_data.final_eval, comeback_data.eval_swing "
+        "FROM ("
+        "    SELECT m.game_id, "
+        "    MIN(m.eval_after) as min_eval, "        // Schlechteste Position (für Weiß)
+        "    MAX(m.eval_after) as max_eval, "        // Beste Position (für Weiß)
+        "    MAX(m.eval_after) - MIN(m.eval_after) as eval_swing, "  // Gesamte Schwankung
+        "    MIN(m.eval_after) as max_deficit, "     // Größtes Defizit (für Weiß)
+        "    (SELECT eval_after FROM moves WHERE game_id = m.game_id ORDER BY move_id DESC LIMIT 1) as final_eval "
+        "    FROM moves m "
+        "    WHERE m.eval_after IS NOT NULL "
+        "      AND ABS(m.eval_after) < 9500 "       // Keine Matt-Positionen
+        "    GROUP BY m.game_id "
+        "    HAVING "
+        // KORRIGIERT: Comeback-Szenarien für beide Seiten
+        "    ("
+        // Weiß-Comeback: war mindestens -3.0 im Rückstand, endete bei >= -1.0
+        "      (MIN(m.eval_after) <= -3.0 AND "
+        "       (SELECT eval_after FROM moves WHERE game_id = m.game_id ORDER BY move_id DESC LIMIT 1) >= -1.0 AND "
+        "       MAX(m.eval_after) - MIN(m.eval_after) >= 4.0) "
+        "    OR "
+        // Schwarz-Comeback: war mindestens +3.0 im Rückstand, endete bei <= +1.0
+        "      (MAX(m.eval_after) >= 3.0 AND "
+        "       (SELECT eval_after FROM moves WHERE game_id = m.game_id ORDER BY move_id DESC LIMIT 1) <= 1.0 AND "
+        "       MAX(m.eval_after) - MIN(m.eval_after) >= 4.0) "
+        "    )"
+        ") comeback_data "
+        "JOIN games g ON comeback_data.game_id = g.game_id "
+        "JOIN players p_white ON g.white_player_id = p_white.player_id "
+        "JOIN players p_black ON g.black_player_id = p_black.player_id "
+        "ORDER BY comeback_data.eval_swing DESC LIMIT ?;";
+
+    sqlite3_stmt* stmt = nullptr;
+    if (sqlite3_prepare_v2(m_db_handle_, sql.c_str(), -1, &stmt, nullptr) != SQLITE_OK) {
+        std::cerr << "Fehler beim Vorbereiten der findGamesWithComeback-Anweisung: " << sqlite3_errmsg(m_db_handle_) << std::endl;
         return games;
     }
     sqlite3_bind_int(stmt, 1, limit);

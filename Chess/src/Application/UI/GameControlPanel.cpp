@@ -15,6 +15,44 @@ std::string formatTimeOld(int timeLeft) {
     return timeStream.str();
 }
 
+std::string formatEvaluation(double eval) {
+    char evalText[16];
+    
+    if (eval >= 10000.0) {
+        // Weiß hat gewonnen (KORRIGIERT)
+        snprintf(evalText, sizeof(evalText), "1-0");
+    } else if (eval >= 9500.0) {
+        // Matt für Weiß in X Zügen (KORRIGIERT)
+        int mateIn = (int)(10000.0 - eval);
+        snprintf(evalText, sizeof(evalText), "M%d", mateIn);
+    } else if (eval <= -10000.0) {
+        // Schwarz hat gewonnen (KORRIGIERT)  
+        snprintf(evalText, sizeof(evalText), "0-1");
+    } else if (eval <= -9500.0) {
+        // Matt für Schwarz in X Zügen (KORRIGIERT)
+        int mateIn = (int)(10000.0 + eval);
+        snprintf(evalText, sizeof(evalText), "-M%d", mateIn);
+    } else {
+        // Normale Eval-Werte
+        if (eval > 0)
+            snprintf(evalText, sizeof(evalText), "+%.2f", eval);
+        else
+            snprintf(evalText, sizeof(evalText), "%.2f", eval);
+    }
+    
+    return std::string(evalText);
+}
+
+ImVec4 getEvalColor(double eval) {
+    if (eval >= 9500.0) {
+        return ImVec4(0.5f, 0.8f, 0.5f, 1.0f); // Grün für Weiß-Sieg/Vorteil (KORRIGIERT)
+    } else if (eval <= -9500.0) {
+        return ImVec4(0.8f, 0.5f, 0.5f, 1.0f); // Rot für Schwarz-Sieg/Vorteil (KORRIGIERT)
+    } else {
+        return ImVec4(0.9f, 0.9f, 0.9f, 1.0f); // Normal
+    }
+}
+
 void UIManager::RenderNavigationRow(){
     // Apply the same styling context as the move list BEFORE creating the table
     ImGui::PushStyleVar(ImGuiStyleVar_ButtonTextAlign, ImVec2(0.5f, 0.5f));
@@ -391,35 +429,37 @@ void UIManager::RenderMoveList() {
                 // White move column (40%)
                 ImGui::TableSetColumnIndex(1);
                 renderMoveButton(i, (i  == currentMove));
-                ImGui::TableSetColumnIndex(2);
 
                 // KORREKTUR: Eval-Anzeige für Weiß
-                char evalText[16];
+                ImGui::TableSetColumnIndex(2);
                 double eval = m_DatabaseMoveList[i].eval_score_after_move;
-                if (eval > 0)
-                    snprintf(evalText, sizeof(evalText), "+%.2f", eval);
-                else
-                    snprintf(evalText, sizeof(evalText), "%.2f", eval);
-                float textWidth = ImGui::CalcTextSize(evalText).x;
+                std::string evalText = formatEvaluation(eval);
+                
+                float textWidth = ImGui::CalcTextSize(evalText.c_str()).x;
                 float cellWidth = ImGui::GetColumnWidth();
                 ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (cellWidth - textWidth) * 0.5f);
-                ImGui::Text("%s", evalText);
+                
+                ImGui::PushStyleColor(ImGuiCol_Text, getEvalColor(eval));
+                ImGui::Text("%s", evalText.c_str());
+                ImGui::PopStyleColor();
 
                 if (i + 1 < m_DatabaseMoveList.size()) {
                     ImGui::TableSetColumnIndex(3);
                     renderMoveButton(i + 1, (i + 1 == currentMove));
-                    ImGui::TableSetColumnIndex(4);
+                    
 
                     // KORREKTUR: Eval-Anzeige für Schwarz
+                    ImGui::TableSetColumnIndex(4);
                     double evalB = m_DatabaseMoveList[i+1].eval_score_after_move;
-                    if (evalB > 0)
-                        snprintf(evalText, sizeof(evalText), "+%.2f", evalB);
-                    else
-                        snprintf(evalText, sizeof(evalText), "%.2f", evalB);
-                    textWidth = ImGui::CalcTextSize(evalText).x;
+                    std::string evalTextB = formatEvaluation(evalB);
+                    
+                    textWidth = ImGui::CalcTextSize(evalTextB.c_str()).x;
                     cellWidth = ImGui::GetColumnWidth();
                     ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (cellWidth - textWidth) * 0.5f);
-                    ImGui::Text("%s", evalText);
+                    
+                    ImGui::PushStyleColor(ImGuiCol_Text, getEvalColor(evalB));
+                    ImGui::Text("%s", evalTextB.c_str());
+                    ImGui::PopStyleColor();
                 }
             }
             

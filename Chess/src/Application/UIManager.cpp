@@ -885,18 +885,31 @@ UIAction UIManager::DrawAnalyzeGamesMenu() {
     }
 
     if (ImGui::Button("Filter anwenden")) {
-
-        if (filterType == 0) {
-            m_CachedGameHeaders = Application::Get().GetChessDatabase()->findGamesGlobalSearch("", 0, true, 100);
-        } else if (filterType == 1) {
-            m_CachedGameHeaders = Application::Get().GetChessDatabase()->findGamesWithBlunder((float)evalDiff, 100);
-        } else if (filterType == 2) {
-            m_CachedGameHeaders = Application::Get().GetChessDatabase()->findGamesWithMissedMate(100);
-        } else if (filterType == 3) {
-            m_CachedGameHeaders = Application::Get().GetChessDatabase()->findPerfectGames(100);
-        }
+    std::cout << "Filter anwenden gedrückt - filterType: " << filterType << std::endl; // Debug
+    
+    if (filterType == 0) {
+        // "All Games"
+        std::cout << "Loading all games..." << std::endl;
+        m_CachedGameHeaders = Application::Get().GetChessDatabase()->findGamesGlobalSearch("", 0, true, 100);
+    } else if (filterType == 1) {
+        // "Games with Blunder"
+        std::cout << "Loading games with blunder, evalDiff: " << evalDiff << std::endl;
+        m_CachedGameHeaders = Application::Get().GetChessDatabase()->findGamesWithBlunder((float)evalDiff, 100);
+    } else if (filterType == 2) {
+        // "Games with Comeback" - implementiere diese Funktion oder verwende einen Platzhalter
+        std::cout << "Loading games with comeback (placeholder)..." << std::endl;
+        m_CachedGameHeaders = Application::Get().GetChessDatabase()->findGamesWithComeback(100);
+    } else if (filterType == 3) {
+        // "Games with Missed Mate"
+        std::cout << "Loading games with missed mate..." << std::endl;
+        m_CachedGameHeaders = Application::Get().GetChessDatabase()->findGamesWithMissedMate(100);
+    } else if (filterType == 4) {
+        // "Perfect Games"
+        std::cout << "Loading perfect games..." << std::endl;
+        m_CachedGameHeaders = Application::Get().GetChessDatabase()->findPerfectGames(100);
     }
-
+    std::cout << "Loaded " << m_CachedGameHeaders.size() << " games" << std::endl;
+}
     ImVec2 contentRegion = ImGui::GetContentRegionAvail(); 
     ImGui::Spacing(); ImGui::Spacing();
 

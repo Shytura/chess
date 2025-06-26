@@ -40,11 +40,15 @@ class PGN2SQLite:
             print(f"Fehler: Die Datei {pgn_file_path} existiert nicht.")
             return
         
+        game_count = 0
         with open(pgn_file_path, encoding="utf-8-sig") as pgn_file:
             while True:
                 game = chess.pgn.read_game(pgn_file)
                 if game is None:
                     break
+                game_count += 1
+                print(f"Verarbeite Spiel #{game_count}: {game.headers.get('White', 'Unknown')} vs {game.headers.get('Black', 'Unknown')} ({game.headers.get('Event', 'Unknown')})")
+                
                 self.process_game(game)
         
         print(f"PGN-Datei {pgn_file_path} erfolgreich verarbeitet.")
@@ -78,6 +82,7 @@ class PGN2SQLite:
         eco = headers.get("ECO", "?")
         opening = headers.get("Opening", "Unknown")
         source = headers.get("Source", "The Week in Chess")
+        annotator = headers.get("Annotator", source)  
         
         # Spieler verwalten
         white_player_id = self.player_manager.get_or_create_player(white, white_elo, white_title, white_fide_id)
@@ -93,7 +98,7 @@ class PGN2SQLite:
         game_id = self.db_manager.cursor.lastrowid
         
         # Züge verarbeiten
-        self._process_moves(game, game_id)
+        self._process_moves(game, game_id, annotator)
         
         # Spielerstatistiken aktualisieren
         self.player_manager.update_player_stats(white_player_id, black_player_id, result)
@@ -108,8 +113,8 @@ class PGN2SQLite:
 
     # ...existing code...
 
-    def _process_moves(self, game, game_id):
-        """Verarbeitet alle Züge und Varianten eines Spiels rekursiv"""
+    def _process_moves(self, game, game_id, annotator):
+        """Verarbeitet nur die Hauptvariante eines Spiels (keine Nebenvarianten)"""
         board = game.board()
 
         def process_node(node, board, move_number, white_move, last_eval):
@@ -143,7 +148,7 @@ class PGN2SQLite:
                         self.db_manager.cursor.execute('''
                             INSERT INTO comments (move_id, source_text, comment_text)
                             VALUES (?, ?, ?)
-                        ''', (move_id, game.headers.get("Source", "The Week of Chess"), clean_comment))
+                        ''', (move_id, annotator, clean_comment))
 
                 # NAGs speichern (optional)
                 if nags:
@@ -158,14 +163,9 @@ class PGN2SQLite:
             else:
                 current_eval = last_eval
 
-            # Hauptvariante (erste Variation) rekursiv auf aktuellem Board
+            # NUR die Hauptvariante (erste Variation) verarbeiten - KEINE Nebenvarianten!
             if node.variations:
                 process_node(node.variations[0], board, move_number, not white_move, current_eval)
-
-            # Nebenvarianten (Abzweigungen) auf kopiertem Board vor dem aktuellen Zug
-            for alt_var in node.variations[1:]:
-                alt_board = board.copy(stack=True)
-                process_node(alt_var, alt_board, move_number, not white_move, current_eval)
 
             if move is not None:
                 board.pop()
@@ -173,7 +173,7 @@ class PGN2SQLite:
         # Starte mit der ersten Variation (dem ersten Zug)
         if game.variations:
             process_node(game.variations[0], board, 1, True, self.position_analyzer.evaluate_position(board, game))
-    
+        
     # Delegierte Methoden
     def get_player_stats(self, player_name):
         return self.player_manager.get_player_stats(player_name)

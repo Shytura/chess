@@ -6,24 +6,34 @@ import chess.engine
 import hashlib
 import os
 import re
+import locale # Locale für deutsche Zahlenformate
 
 def extract_eval_from_comment(comment):
     if not comment:
         return None
+        
     m = re.search(r'\[%eval ([^\]]+)\]', comment)
     if m:
-        val = m.group(1).replace('+', '')
-        if val.startswith('#'):
-            try:
-                mate = int(val.replace('#', ''))
-                # Positiv: Weiß mattiert, Negativ: Schwarz mattiert
-                return 100.0 if mate > 0 else -100.0
-            except Exception:
-                return 100.0  # fallback
+        eval_str = m.group(1).strip()
+        
         try:
-            return float(val)
-        except ValueError:
+            if eval_str == '#':
+                return 10000.0  # Unbestimmtes Matt für aktuelle Seite
+            elif eval_str.startswith('#'):
+                mate_moves = int(eval_str[1:])
+                if mate_moves > 0:
+                    return 10000.0 - mate_moves  # Matt in X Zügen
+                else:
+                    return -10000.0 + mate_moves  # Matt gegen uns in X Zügen
+            else:
+                # Komma durch Punkt ersetzen für deutsche Zahlenformate
+                eval_str_fixed = eval_str.replace(',', '.')
+                eval_value = float(eval_str_fixed)
+                return round(eval_value, 2)
+        except ValueError as e:
+            print(f"Fehler beim Parsen von Eval-String '{eval_str}': {e}")
             return None
+            
     return None
 
 class PositionAnalyzer:
@@ -59,37 +69,45 @@ class PositionAnalyzer:
             self.db.conn.commit()
             return self.db.cursor.lastrowid
     
-    def evaluate_position(self, board, node=None):
-        # Prüfe, ob im aktuellen Node ein [%eval ...] Kommentar steht
-        if node and hasattr(node, "comment"):
-            eval_from_comment = extract_eval_from_comment(node.comment)
-            if eval_from_comment is not None:
-                return eval_from_comment
-            m = re.search(r'\[%eval ([^\]]+)\]', node.comment)
-            if m:
-                val = m.group(1)
-                if val == '#':
-                    return 100.0  # Matt
-                try:
-                    return float(val)
-                except ValueError:
-                    pass
-
-        # Wenn keine Eval im Kommentar, nutze Engine (wie bisher)
-        if self.engine is None:
-            return 0.0
+    def evaluate_position(self, board, node):
         try:
-            info = self.engine.analyse(board, chess.engine.Limit(time=0.1, depth=20))
-            if "score" in info:
-                score = info["score"].white()
-                if score.is_mate():
-                    mate_score = score.mate()
-                    if mate_score > 0:
-                        return 10.0 + (100.0 / mate_score)
-                    else:
-                        return -10.0 - (100.0 / abs(mate_score))
+            # Prüfe zuerst ob das Spiel beendet ist
+            if board.is_checkmate():
+                # Wenn Schachmatt, dann hat der aktuelle Spieler (am Zug) verloren
+                if board.turn == chess.WHITE:
+                    return -10000.0  # Weiß ist am Zug und Matt → Schwarz hat gewonnen
                 else:
-                    return score.score() / 100.0
+                    return 10000.0   # Schwarz ist am Zug und Matt → Weiß hat gewonnen
+            
+            # Zuerst versuchen, aus Kommentar zu extrahieren
+            if hasattr(node, 'comment') and node.comment:
+                eval_from_comment = extract_eval_from_comment(node.comment)
+                if eval_from_comment is not None:
+                    return float(eval_from_comment)
+            
+            # Falls Engine verfügbar, Engine-Evaluation
+            if self.engine:
+                info = self.engine.analyse(board, chess.engine.Limit(depth=10))
+                score = info["score"]
+                
+                # WICHTIG: white() für konsistente Sicht aus Weißer Perspektive
+                white_score = score.white()
+                
+                if white_score.is_mate():
+                    mate_in = white_score.mate()
+                    if mate_in > 0:
+                        return 10000.0 - mate_in  # Matt für Weiß: 9999, 9998, 9997...
+                    else:
+                        return -10000.0 - mate_in  # Matt für Schwarz: -9999, -9998, -9997...
+                else:
+                    centipawns = white_score.score()
+                    
+                    if centipawns is None:
+                        return 0.0
+                        
+                    eval_value = float(centipawns) / 100.0
+                    return round(eval_value, 2)
+            
             return 0.0
         except Exception as e:
             print(f"Fehler bei der Positionsevaluierung: {e}")
