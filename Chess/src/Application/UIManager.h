@@ -6,7 +6,7 @@
 #include "Enums.h"
 #include "GameSettings.h"
 #include "../Database/database.h"
-#include "../Database/database.h"
+#include "UI/EvaluationGraph.h"
 //#include "Application.h"
 
 class Application; // Forward declaration
@@ -132,11 +132,15 @@ public:
         }
         return std::nullopt; // No comment available
     }
+    void ShowEvaluationGraph() { m_ShowEvaluationGraph = true; }
+    void RenderEvaluationGraphWindow();
+    void InitializeEvaluationGraph();
 
 private:
     
 
-   
+    std::unique_ptr<EvaluationGraph> m_EvaluationGraph;
+    bool m_ShowEvaluationGraph = false;
 
 
     WindowManager *m_WindowManager;

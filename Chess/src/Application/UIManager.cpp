@@ -10,6 +10,7 @@
 #include "GameStateManager.h"
 #include "WindowManager.h"
 #include "Networking/NetworkManager.h"
+#include "UI/EvaluationGraph.h"
 
 #include <glm/glm.hpp>
 #include <glm/gtc/type_ptr.hpp>
@@ -232,12 +233,24 @@ void UIManager::Init() {
 
     m_rotate = false;
     m_lockRotate = true;
-    
+
+    InitializeEvaluationGraph();
     
 }
 
 
-
+void UIManager::InitializeEvaluationGraph() {
+    m_EvaluationGraph = std::make_unique<EvaluationGraph>();
+    
+    // Callback für Zug-Klicks setzen
+    m_EvaluationGraph->SetMoveClickCallback([this](int move_index) {
+        // Springe zu diesem Zug im Spiel
+        if (move_index < m_DatabaseMoveList.size()) {
+            std::cout << "Jump to move: " << move_index << std::endl;
+            // Hier kannst du später die Navigation implementieren
+        }
+    });
+}
 
 
 
@@ -356,7 +369,9 @@ UIAction UIManager::Draw(AppState currentAppState) {
 
         ImGui::End(); // End the main application window
     }
-    
+    if (m_ShowEvaluationGraph) {
+        RenderEvaluationGraphWindow();
+    }
     
     
     ImGui::PopFont();
@@ -364,14 +379,23 @@ UIAction UIManager::Draw(AppState currentAppState) {
     EndFrame();
     Renderer::Flush();
 
-
-    // Optional: Draw any windows that should *always* be available regardless of AppState
-    // (e.g., a debug console, a global settings panel triggered by a hotkey not a menu button)
-    // RenderSettingsPanel(&s_ShowSettingsWindow); // Example: if settings is a persistent toggleable window
-
     return requestedAction; // Return the action detected during drawing
 }
 
+void UIManager::RenderEvaluationGraphWindow() {
+    if (!m_ShowEvaluationGraph) return;
+    
+    ImGui::Begin("Evaluation Graph", &m_ShowEvaluationGraph, ImGuiWindowFlags_AlwaysAutoResize);
+    
+    if (!m_DatabaseMoveList.empty()) {
+        m_EvaluationGraph->RenderGraph(ImVec2(800, 400));
+    } else {
+        ImGui::Text("No game loaded for evaluation graph.");
+        ImGui::Text("Load a database game to see the evaluation graph.");
+    }
+    
+    ImGui::End();
+}
 
 
 void UIManager::SetCursorForCenteredElement(float element_width, const ImVec2& window_size) {
@@ -1210,10 +1234,6 @@ UIAction UIManager::DrawPlayDatabase() {
         requestedAction = UIAction::LoadDatabaseGame;
     }
     ImGui::EndDisabled(); // End disabled state
-   
-    
-
-
 
     ImGui::EndChild(); // End content child
     ImGui::EndChild(); // End panel child

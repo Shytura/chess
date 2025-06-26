@@ -61,11 +61,12 @@ void UIManager::RenderNavigationRow(){
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 0.0f));  // No spacing
     ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(0.0f, 0.0f));  // No cell padding
     
-    if(ImGui::BeginTable("ControlsTable", 3, ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_NoHostExtendX)){
-        // Set up column widths to match move history exactly: 20% + 40% + 40%
+    if(ImGui::BeginTable("ControlsTable", 4, ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_NoHostExtendX)){
+        // Set up column widths to match move history exactly: 20% for Rotate, 30% for Backward, 30% for Forward, and 20% for Graph
         ImGui::TableSetupColumn("Rotate", ImGuiTableColumnFlags_WidthFixed, ImGui::GetContentRegionAvail().x * 0.2f);
-        ImGui::TableSetupColumn("Backward", ImGuiTableColumnFlags_WidthFixed, ImGui::GetContentRegionAvail().x * 0.4f);
-        ImGui::TableSetupColumn("Forward", ImGuiTableColumnFlags_WidthFixed, ImGui::GetContentRegionAvail().x * 0.4f);
+        ImGui::TableSetupColumn("Backward", ImGuiTableColumnFlags_WidthFixed, ImGui::GetContentRegionAvail().x * 0.3f);
+        ImGui::TableSetupColumn("Forward", ImGuiTableColumnFlags_WidthFixed, ImGui::GetContentRegionAvail().x * 0.3f);
+        ImGui::TableSetupColumn("Graph", ImGuiTableColumnFlags_WidthFixed, ImGui::GetContentRegionAvail().x * 0.2f);
         
         ImGui::TableNextRow();
         
@@ -106,6 +107,17 @@ void UIManager::RenderNavigationRow(){
             ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(12, 6));
             ImGui::BeginTooltip();
             ImGui::Text("forward");
+            ImGui::EndTooltip();
+            ImGui::PopStyleVar();
+        }
+        ImGui::TableSetColumnIndex(3);
+        if (ImGui::Button("Graph", ImVec2(-FLT_MIN, 0))) {
+            ShowEvaluationGraph();
+        }
+        if (ImGui::IsItemHovered()) {
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(12, 6));
+            ImGui::BeginTooltip();
+            ImGui::Text("Show Evaluation Graph");
             ImGui::EndTooltip();
             ImGui::PopStyleVar();
         }
@@ -516,6 +528,11 @@ void UIManager::NotifyGameLoadedFromDatabase(const FullGameData& game_data) {
     m_PendingGameSettings.m_LocalOpponentName[strlen(blackname) - 1] = '\0';
     std::cout << m_PendingGameSettings.m_LocalPlayerName<< " vs " << m_PendingGameSettings.m_LocalOpponentName << std::endl;
     
+
+    if (m_EvaluationGraph) {
+        m_EvaluationGraph->LoadGameEvaluations(game_data.moves);
+        m_ShowEvaluationGraph = false; 
+    }
     // Populate the move list from database moves
     //m_GameStateManager->ClearMoveList();
     //std::vector<MoveDisplayData> moveList;
