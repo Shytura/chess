@@ -123,7 +123,7 @@ public:
     std::vector<GameHeader> findGamesWithBlunder(double min_eval_diff = 2.5, int limit = 100);
     std::vector<GameHeader> findGamesWithMissedMate(int limit = 100);
     std::vector<GameHeader> findPerfectGames(int limit = 100);
-
+    std::vector<GameHeader> findGamesWithComeback(int limit);
     std::vector<GameHeader> findGamesGlobalSearch(const std::string& search_term, int sort_column = 0, bool sort_ascending = true, int limit=100);
 
     void updateEvalAfterMoveById(int move_id, float eval_after_move);

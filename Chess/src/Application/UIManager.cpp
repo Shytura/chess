@@ -10,6 +10,7 @@
 #include "GameStateManager.h"
 #include "WindowManager.h"
 #include "Networking/NetworkManager.h"
+#include "UI/EvaluationGraph.h"
 
 #include <glm/glm.hpp>
 #include <glm/gtc/type_ptr.hpp>
@@ -29,6 +30,7 @@
 
 #include "Enums.h"
 
+#define LIMIT 150
 
 
 /**
@@ -238,12 +240,71 @@ void UIManager::Init() {
 
     m_rotate = false;
     m_lockRotate = true;
-    
+
+    InitializeEvaluationGraph();
     
 }
 
+void UIManager::JumpToDatabaseMove(int move_index) {
+    if (move_index < 0 || move_index >= m_DatabaseMoveList.size()) return;
+    
+    m_GameStateManager->Reset();
+    
+    // play turns to the move index
+    for (int i = 0; i <= move_index; i++) {
+        const auto& move_data = m_DatabaseMoveList[i];
+        
+        // UCI-Zug in Square-Format 
+        if (move_data.uci.length() >= 4) {
+            std::string from_str = move_data.uci.substr(0, 2);
+            std::string to_str = move_data.uci.substr(2, 2);
+            
+            // String zu Square konvertieren (a1 = 0, b1 = 1, etc.)
+            Square from = (from_str[0] - 'a') + (from_str[1] - '1') * 8;
+            Square to = (to_str[0] - 'a') + (to_str[1] - '1') * 8;
+            
+            PieceType promotion = Queen;
+            if (move_data.uci.length() == 5) { //check promotion
+                char promo_char = move_data.uci[4];
+                switch (promo_char) {
+                    case 'q': promotion = Queen; break;
+                    case 'r': promotion = Rook; break;
+                    case 'b': promotion = Bishop; break;
+                    case 'n': promotion = Knight; break;
+                }
+            }
+            
+            m_GameStateManager->ApplyNetworkMove(from, to, promotion);
+        }
+    }
+    m_GameStateManager->SetCurrentMoveIndex(move_index);
+    
+    m_CurrentDatabaseMoveIndex = move_index;
+    m_RequestMoveListScroll = true;
+    
+    std::cout << "Board set to position after move " << move_index << ": " << m_DatabaseMoveList[move_index].san << std::endl;
+}
 
 
+void UIManager::InitializeEvaluationGraph() {
+    m_EvaluationGraph = std::make_unique<EvaluationGraph>();
+    
+    m_EvaluationGraph->SetMoveClickCallback([this](int half_move_index) {
+        if (half_move_index == 0) {
+            // Startposition
+            m_GameStateManager->Reset();
+            m_GameStateManager->SetCurrentMoveIndex(-1);
+            std::cout << "Jump to start position" << std::endl;
+        } else {
+            // KORRIGIERT: half_move_index - 1 für Halbzug-Liste
+            int move_index = half_move_index - 1;
+            if (move_index < m_DatabaseMoveList.size()) {
+                std::cout << "Jump to half-move: " << move_index << " (" << m_DatabaseMoveList[move_index].san << ")" << std::endl;
+                JumpToDatabaseMove(move_index);
+            }
+        }
+    });
+}
 
 
 
@@ -384,7 +445,9 @@ UIAction UIManager::Draw(AppState currentAppState) {
 
         ImGui::End(); // End the main application window
     }
-    
+    if (m_ShowEvaluationGraph) {
+        RenderEvaluationGraphWindow();
+    }
     
     
     ImGui::PopFont();
@@ -392,14 +455,23 @@ UIAction UIManager::Draw(AppState currentAppState) {
     EndFrame();
     Renderer::Flush();
 
-
-    // Optional: Draw any windows that should *always* be available regardless of AppState
-    // (e.g., a debug console, a global settings panel triggered by a hotkey not a menu button)
-    // RenderSettingsPanel(&s_ShowSettingsWindow); // Example: if settings is a persistent toggleable window
-
     return requestedAction; // Return the action detected during drawing
 }
 
+void UIManager::RenderEvaluationGraphWindow() {
+    if (!m_ShowEvaluationGraph) return;
+    
+    ImGui::Begin("Evaluation Graph", &m_ShowEvaluationGraph, ImGuiWindowFlags_AlwaysAutoResize);
+    
+    if (!m_DatabaseMoveList.empty()) {
+        m_EvaluationGraph->RenderGraph(ImVec2(800, 400));
+    } else {
+        ImGui::Text("No game loaded for evaluation graph.");
+        ImGui::Text("Load a database game to see the evaluation graph.");
+    }
+    
+    ImGui::End();
+}
 
 
 void UIManager::SetCursorForCenteredElement(float element_width, const ImVec2& window_size) {
@@ -1145,6 +1217,7 @@ UIAction UIManager::DrawAnalyzeGamesMenu() {
         sliderChanged = ImGui::SliderFloat("Min. eval-difference", &evalDiff, 1.0f, 10.0f, "%.1f");
     }
 
+
     if (searchChanged || filterChanged || sliderChanged) {
 
         if (filterType == 0) {
@@ -1160,6 +1233,7 @@ UIAction UIManager::DrawAnalyzeGamesMenu() {
 
     
     
+
 
     // Suchfeld
     //ImVec2 search_size = ImVec2(contentRegion.x*0.5f, contentRegion.y * 0.1f);
@@ -1266,7 +1340,7 @@ UIAction UIManager::DrawAnalyzeGamesMenu() {
     }
     ImGui::SameLine();
 
-    char buffer[100];
+    char buffer[LIMIT];
     sprintf(buffer, "Found %zu games\0", m_CachedGameHeaders.size());
     ImVec2 textsize = ImGui::CalcTextSize(buffer);
     SetCursorForCenteredElement(textsize.x, contentRegion);
@@ -1453,7 +1527,7 @@ UIAction UIManager::DrawPlayDatabase() {
     }
     
     ImGui::SameLine();
-    char buffer[100];
+    char buffer[LIMIT];
     sprintf(buffer, "Found %zu games\0", m_CachedGameHeaders.size());
     // Display result count
     ImVec2 textsize = ImGui::CalcTextSize(buffer);
@@ -1474,10 +1548,6 @@ UIAction UIManager::DrawPlayDatabase() {
         requestedAction = UIAction::LoadDatabaseGame;
     }
     ImGui::EndDisabled(); // End disabled state
-   
-    
-
-
 
     ImGui::EndChild(); // End content child
     ImGui::EndChild(); // End panel child

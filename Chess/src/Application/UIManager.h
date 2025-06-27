@@ -6,7 +6,7 @@
 #include "Enums.h"
 #include "GameSettings.h"
 #include "../Database/database.h"
-#include "../Database/database.h"
+#include "UI/EvaluationGraph.h"
 //#include "Application.h"
 
 class Application; // Forward declaration
@@ -132,6 +132,9 @@ public:
         }
         return std::nullopt; // No comment available
     }
+    void ShowEvaluationGraph() { m_ShowEvaluationGraph = true; }
+    void RenderEvaluationGraphWindow();
+    void InitializeEvaluationGraph();
 
     bool IsDemoMode() const {
         return m_DemoMode;
@@ -140,7 +143,11 @@ public:
 private:
     
 
-   
+    std::unique_ptr<EvaluationGraph> m_EvaluationGraph;
+    bool m_ShowEvaluationGraph = false;
+    void JumpToDatabaseMove(int move_index);
+    int m_CurrentDatabaseMoveIndex = -1;
+    bool m_RequestMoveListScroll = false;
 
     std::shared_ptr<Texture> m_BackgroundTexture; // Hintergrundtextur für das UI
     WindowManager *m_WindowManager;
@@ -207,7 +214,7 @@ private:
     
     // Move list for database games
     std::vector<MoveData> m_DatabaseMoveList;
-    bool m_RequestMoveListScroll = false;
+    
 
     UIAction DrawPauseMenu();
     //main menu 

@@ -33,11 +33,20 @@ void UIManager::RenderEnginePanel(bool* show) {
             if (!m_BestContinuation.Mate) {
                 float score = m_BestContinuation.Score * 0.01f;
                 if (m_GameStateManager->GetBoard().GetPlayerTurn() == Black) score *= -1.0f;
-
                 ImGui::Text("Score: %.2f", score);
             } else {
-                const char* text = (m_GameStateManager->GetBoard().GetPlayerTurn() == White) ? "Score: M%i" : "Score: -M%i";
-                if(m_GameStateManager->GetBotDepth() <= 0) ImGui::Text(text, m_BestContinuation.Score);
+                int mate_in = abs(m_BestContinuation.Score);
+                bool white_mates = (m_BestContinuation.Score > 0);
+                
+                if (m_GameStateManager->GetBoard().GetPlayerTurn() == Black) {
+                    white_mates = !white_mates;  // Perspektive umkehren
+                }
+                
+                if (white_mates) {
+                    ImGui::Text("Score: M%d", mate_in);  // Matt für Weiß
+                } else {
+                    ImGui::Text("Score: -M%d", mate_in); // Matt für Schwarz
+                }
             }
             
             ImGui::Text("%s", m_bestContinuationAlgebraicMoves.c_str());
@@ -52,7 +61,9 @@ void UIManager::RenderEnginePanel(bool* show) {
             if (!m_BestContinuation.Mate) {
                 barScore = m_BestContinuation.Score * 0.01f;
                 if (m_GameStateManager->GetBoard().GetPlayerTurn() == Black) barScore *= -1.0f;
+                barScore = std::max(-15.0f, std::min(15.0f, barScore));  // Auf ±15 begrenzen
             } else {
+                // Bei Matt: maximaler Ausschlag
                 barScore = (m_BestContinuation.Score > 0) ? 15.0f : -15.0f;
                 if (m_GameStateManager->GetBoard().GetPlayerTurn() == Black) barScore *= -1.0f;
             }

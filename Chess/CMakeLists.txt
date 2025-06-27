@@ -17,6 +17,8 @@ set(SOURCES
     "src/Application/UI/FENPanel.cpp"
     "src/Application/UI/Menus.cpp"
     "src/Application/UI/HomeMenu.cpp" 
+    "src/Application/UI/EvaluationGraph.cpp"
+    "src/Application/UI/EvaluationGraph.h"
 
     "src/Application/Enums.h"
     
@@ -29,6 +31,7 @@ set(SOURCES
     "src/Application/WindowManager.cpp"
     "src/Application/WindowManager.h"
     "src/Application/chess.db"
+    
 
     "src/Chess/AlgebraicMove.cpp"
     "src/Chess/BitBoard.h"

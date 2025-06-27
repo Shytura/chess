@@ -213,6 +213,9 @@ void GameStateManager::SetCurrentFEN(std::string fen) {
     Colour playerTurn = m_Board.GetPlayerTurn();
     if(playerTurn == Black) m_ClockManager.SwitchPlayer();
 }
+void GameStateManager::SetCurrentMoveIndex(int index) {
+    m_CurrentMoveIndex = index;
+}
 
 void GameStateManager::StepBackwards() {
     //m_Board.FromFEN("rnbqkbnr/ppp1p1pp/5p2/3p4/1P2P3/8/P1PP1PPP/RNBQKBNR w KQkq - 0 3\0");
@@ -230,6 +233,9 @@ void GameStateManager::StepBackwards() {
         
         // Clear any active selections and promotion mode
         CancelSelection();
+        if (m_CurrentMoveIndex > 0) {
+            m_CurrentMoveIndex--;
+        }
         
         //*FENidx-=1;
     }
@@ -252,6 +258,9 @@ void GameStateManager::StepForwards() {
         
         // Clear any active selections and promotion mode
         CancelSelection();
+        if (m_CurrentMoveIndex >= 0) {
+            m_CurrentMoveIndex++;
+        }
     }
     /*if(m_Engine){
         m_Engine->SetPosition(m_BoardFEN, m_botDepth);
