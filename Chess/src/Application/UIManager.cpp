@@ -114,7 +114,7 @@ void UIManager::Init() {
     
 
     std::filesystem::path projectFolder = Application::Get().m_executablePath;
-    m_BackgroundTexture  =  std::make_shared<Texture>(projectFolder /  "resources/textures/bg.png");
+    m_BackgroundTexture  =  std::make_shared<Texture>(projectFolder /  "resources" / "textures" / "bg.png");
     m_FontSmall = io.Fonts->AddFontFromMemoryTTF(font, fontSize, 16.0f, &fontConfig);
     m_FontMedium = io.Fonts->AddFontFromMemoryTTF(font, fontSize, 20.0f, &fontConfig);
     m_FontLarge = io.Fonts->AddFontFromMemoryTTF(font, fontSize, 24.0f, &fontConfig);
