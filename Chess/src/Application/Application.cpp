@@ -113,7 +113,7 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
     );
     #ifdef _WIN32
     try {
-        std::filesystem::path db_fs_path = "C:/Users/Dell/chess/Chess/src/Application/chess.db"; // Erstelle als filesystem::path
+        std::filesystem::path db_fs_path = m_executablePath /"src/Application/chess.db"; // Erstelle als filesystem::path
 
         // Konvertiere zu std::string (UTF-8 bevorzugt) bevor du es an ChessDatabase übergibst
         std::string db_path_for_constructor = db_fs_path.u8string(); // oder .string()
@@ -424,7 +424,7 @@ void Application::InitializeEngine() {
     #ifdef _WIN32
     // Windows implementation
 
-    std::filesystem::path enginePath = m_executablePath / "Chess/engines/stockfish.exe";
+    std::filesystem::path enginePath = m_executablePath / "engines/stockfish.exe";
     
     #else
     

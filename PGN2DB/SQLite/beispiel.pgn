@@ -61,7 +61,7 @@ Rxe4 hxg2 29. Rxe8+ Kg7 30. f4 Qh1+ 31. Kf2 Qxa1 32. Kxg2 Bh3+ 0-1
 [BlackElo "2000"]
 [ECO "C50"]
 [Opening "Italian Game"]
-[Source "Kindergarten"]
+[Source "Test"]
 
 1. e4 { [%eval 0.10] } e5 { [%eval 0.12] }
 2. Nf3 { [%eval 0.20] } Nc6 { [%eval 0.18] }

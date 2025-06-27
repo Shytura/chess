@@ -1104,7 +1104,7 @@ UIAction UIManager::DrawPlayQuizzes() {
     }
     
     ImGui::SameLine();
-    char buffer[100];
+    char buffer[150];
     sprintf(buffer, "Found %zu quizzes\0", m_CachedGameHeaders.size());
     // Display result count
     ImVec2 textsize = ImGui::CalcTextSize(buffer);
@@ -1221,14 +1221,27 @@ UIAction UIManager::DrawAnalyzeGamesMenu() {
     if (searchChanged || filterChanged || sliderChanged) {
 
         if (filterType == 0) {
-            m_CachedGameHeaders = Application::Get().GetChessDatabase()->findGamesGlobalSearch("", 0, true, 100);
+            // "All Games"
+            std::cout << "Loading all games..." << std::endl;
+            m_CachedGameHeaders = Application::Get().GetChessDatabase()->findGamesGlobalSearch("", 0, true, LIMIT);
         } else if (filterType == 1) {
-            m_CachedGameHeaders = Application::Get().GetChessDatabase()->findGamesWithBlunder((float)evalDiff, 100);
+            // "Games with Blunder"
+            std::cout << "Loading games with blunder, evalDiff: " << evalDiff << std::endl;
+            m_CachedGameHeaders = Application::Get().GetChessDatabase()->findGamesWithBlunder((float)evalDiff, LIMIT);
         } else if (filterType == 2) {
-            m_CachedGameHeaders = Application::Get().GetChessDatabase()->findGamesWithMissedMate(100);
+            // "Games with Comeback" - implementiere diese Funktion oder verwende einen Platzhalter
+            std::cout << "Loading games with comeback (placeholder)..." << std::endl;
+            m_CachedGameHeaders = Application::Get().GetChessDatabase()->findGamesWithComeback(LIMIT);
         } else if (filterType == 3) {
-            m_CachedGameHeaders = Application::Get().GetChessDatabase()->findPerfectGames(100);
+            // "Games with Missed Mate"
+            std::cout << "Loading games with missed mate..." << std::endl;
+            m_CachedGameHeaders = Application::Get().GetChessDatabase()->findGamesWithMissedMate(LIMIT);
+        } else if (filterType == 4) {
+            // "Perfect Games"
+            std::cout << "Loading perfect games..." << std::endl;
+            m_CachedGameHeaders = Application::Get().GetChessDatabase()->findPerfectGames(LIMIT);
         }
+
     }
 
     
