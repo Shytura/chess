@@ -239,6 +239,211 @@ std::vector<GameHeader> ChessDatabase::findGames(
     return games;
 }
 
+
+int ChessDatabase::getOrCreatePlayer(std::string player_name, std::string title, int elo, int fide_id) {
+    int player_id = -1;
+
+    // SQL query to check if the player already exists
+    std::string sql_check = "SELECT player_id FROM players WHERE name = ?;";
+    sqlite3_stmt* stmt_check = nullptr;
+    if (sqlite3_prepare_v2(m_db_handle_, sql_check.c_str(), -1, &stmt_check, nullptr) != SQLITE_OK) {
+        throw std::runtime_error("Fehler beim Vorbereiten der getOrCreatePlayer-Abfrage: " + std::string(sqlite3_errmsg(m_db_handle_)));
+    }
+
+    sqlite3_bind_text(stmt_check, 1, player_name.c_str(), -1, SQLITE_STATIC);
+
+    if (sqlite3_step(stmt_check) == SQLITE_ROW) {
+        player_id = sqlite3_column_int(stmt_check, 0);
+        sqlite3_finalize(stmt_check);
+        std::string sql_update = "UPDATE players SET latest_elo = ? WHERE player_id = ?;";
+        sqlite3_stmt* stmt_update = nullptr;
+        if (sqlite3_prepare_v2(m_db_handle_, sql_update.c_str(), -1, &stmt_update, nullptr) == SQLITE_OK) {
+            sqlite3_bind_int(stmt_update, 1, elo);
+            sqlite3_bind_int(stmt_update, 2, player_id);
+            sqlite3_step(stmt_update);
+            sqlite3_finalize(stmt_update);
+        }
+    }else {
+        sqlite3_finalize(stmt_check);
+    }
+    
+
+    // If player does not exist, insert a new record
+    if (player_id == -1) {
+        std::string sql_insert = "INSERT INTO players (name, title, first_elo, latest_elo, fide_id) VALUES (?, ?, ?, ?, ?);";
+        sqlite3_stmt* stmt_insert = nullptr;
+        if (sqlite3_prepare_v2(m_db_handle_, sql_insert.c_str(), -1, &stmt_insert, nullptr) != SQLITE_OK) {
+            throw std::runtime_error("Fehler beim Vorbereiten der getOrCreatePlayer-Einfügeabfrage: " + std::string(sqlite3_errmsg(m_db_handle_)));
+        }
+
+        sqlite3_bind_text(stmt_insert, 1, player_name.c_str(), -1, SQLITE_STATIC);
+        sqlite3_bind_text(stmt_insert, 2, title.c_str(), -1, SQLITE_STATIC);
+        sqlite3_bind_int(stmt_insert, 3, elo);
+        sqlite3_bind_int(stmt_insert, 4, elo); // Set both first_elo and latest_elo to the same value
+        sqlite3_bind_int(stmt_insert, 5, fide_id);
+
+        if (sqlite3_step(stmt_insert) != SQLITE_DONE) {
+            sqlite3_finalize(stmt_insert);
+            throw std::runtime_error("Fehler beim Einfügen eines neuen Spielers: " + std::string(sqlite3_errmsg(m_db_handle_)));
+        }
+        sqlite3_finalize(stmt_insert);
+
+        // Get the ID of the newly inserted player
+        player_id = static_cast<int>(sqlite3_last_insert_rowid(m_db_handle_));
+    }
+
+    return player_id;
+}
+
+int ChessDatabase::createGame(const GameHeader& header) {
+    
+    int game_id = -1;
+    sqlite3_stmt* stmt = nullptr;
+
+    // Insert game header
+    std::string sql_insert_game = "INSERT INTO games (date, event, site, round, result, eco, white_elo, black_elo, white_player_id, black_player_id, source, is_quiz) "
+                                  "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);";
+    if (sqlite3_prepare_v2(m_db_handle_, sql_insert_game.c_str(), -1, &stmt, nullptr) != SQLITE_OK) {
+        throw std::runtime_error("Fehler beim Vorbereiten der createGame-Einfügeabfrage: " + std::string(sqlite3_errmsg(m_db_handle_)));
+    }
+
+    int white_player_id = getOrCreatePlayer(header.white_player_name);
+    int black_player_id = getOrCreatePlayer(header.black_player_name);
+    if( white_player_id == -1 || black_player_id == -1 || white_player_id == black_player_id) {
+        sqlite3_finalize(stmt);
+        throw std::runtime_error("Fehler beim Erstellen der Spieler für das Spiel: " + header.white_player_name + " vs " + header.black_player_name);
+    }
+
+    sqlite3_bind_text(stmt, 1, header.date.c_str(), -1, SQLITE_STATIC);
+    sqlite3_bind_text(stmt, 2, header.event.c_str(), -1, SQLITE_STATIC);
+    sqlite3_bind_text(stmt, 3, header.site.c_str(), -1, SQLITE_STATIC);
+    sqlite3_bind_text(stmt, 4, header.round.c_str(), -1, SQLITE_STATIC);
+    sqlite3_bind_text(stmt, 5, header.result.c_str(), -1, SQLITE_STATIC);
+    sqlite3_bind_text(stmt, 6, header.eco_code.c_str(), -1, SQLITE_STATIC);
+    sqlite3_bind_int(stmt, 7, header.white_elo.value_or(0));
+    sqlite3_bind_int(stmt, 8, header.black_elo.value_or(0));
+    sqlite3_bind_int(stmt, 9, white_player_id);
+    sqlite3_bind_int(stmt, 10, black_player_id);
+    sqlite3_bind_text(stmt, 11, header.source.c_str(), -1, SQLITE_STATIC);
+    sqlite3_bind_int(stmt, 12, 0); //is not a quiz game, set to 0
+
+    if (sqlite3_step(stmt) != SQLITE_DONE) {
+        sqlite3_finalize(stmt);
+        throw std::runtime_error("Fehler beim Einfügen des Spiels: " + std::string(sqlite3_errmsg(m_db_handle_)));
+    }
+    sqlite3_finalize(stmt);
+
+    game_id = static_cast<int>(sqlite3_last_insert_rowid(m_db_handle_));
+
+    return game_id;
+}
+
+int ChessDatabase::createMove(int game_id, const MoveData& move) {
+    int move_id = -1;
+    if(game_id == -1) return -1;
+    static sqlite3_stmt* stmt = nullptr;
+    std::string sql_insert_move = "INSERT INTO moves (game_id, move_number, white_move, move_san, move_uci, position_id, eval_before, eval_after, eval_diff) "
+                                  "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);";
+    
+    if (sqlite3_prepare_v2(m_db_handle_, sql_insert_move.c_str(), -1, &stmt, nullptr) != SQLITE_OK) {
+        throw std::runtime_error("Fehler beim Vorbereiten der createMove-Einfügeabfrage: " + std::string(sqlite3_errmsg(m_db_handle_)));
+    }
+    int position_id = getOrCreatePosition(move.fen_after_move); // Hier wird die Position-ID geholt, falls sie nicht gesetzt ist, wird -1 verwendet
+    if( position_id == -1) {
+        std::cerr << "Warnung: Position-ID ist -1, es wird angenommen, dass die Position nicht existiert." << std::endl;
+        sqlite3_finalize(stmt);
+        return move_id;
+    }
+
+    sqlite3_bind_int(stmt, 1, game_id);
+    sqlite3_bind_int(stmt, 2, move.move_number_in_game);
+    sqlite3_bind_int(stmt, 3, move.played_by_white ? 1 : 0);
+    sqlite3_bind_text(stmt, 4, move.san.c_str(), -1, SQLITE_STATIC);
+    sqlite3_bind_text(stmt, 5, move.uci.c_str(), -1, SQLITE_STATIC);
+    sqlite3_bind_int(stmt, 6, position_id); // Falls position_id nicht gesetzt, -1 verwenden
+    sqlite3_bind_double(stmt, 7, move.eval_score_before_move);
+    sqlite3_bind_double(stmt, 8, move.eval_score_after_move);
+    sqlite3_bind_double(stmt, 9, move.eval_difference);
+
+    if (sqlite3_step(stmt) != SQLITE_DONE) {
+        sqlite3_finalize(stmt);
+        throw std::runtime_error("Fehler beim Einfügen eines Zuges: " + std::string(sqlite3_errmsg(m_db_handle_)));
+    }
+    sqlite3_finalize(stmt);
+    move_id = static_cast<int>(sqlite3_last_insert_rowid(m_db_handle_));
+    return move_id;
+
+}
+
+void ChessDatabase::updateEvalAfterMoveById(int move_id, float eval_after_move) {
+    float eval_before_move = 0.0f;
+    bool played_by_white = true;
+    {
+        std::string sql = "SELECT eval_before, white_move FROM moves WHERE move_id = ?;";
+        sqlite3_stmt* stmt = nullptr;
+        if (sqlite3_prepare_v2(m_db_handle_, sql.c_str(), -1, &stmt, nullptr) == SQLITE_OK) {
+            sqlite3_bind_int(stmt, 1, move_id);
+            if (sqlite3_step(stmt) == SQLITE_ROW) {
+                eval_before_move = static_cast<float>(sqlite3_column_double(stmt, 0));
+                played_by_white = sqlite3_column_int(stmt, 1) == 1;
+            }
+            sqlite3_finalize(stmt);
+        }
+    }
+
+    // 2. Calculate eval_diff from the player's perspective
+    float eval_diff = eval_after_move - eval_before_move;
+    if (!played_by_white) eval_diff = -eval_diff;
+
+    // 3. Update eval_after_move and eval_diff
+    std::string sql = "UPDATE moves SET eval_after = ?, eval_diff = ? WHERE move_id = ?;";
+    sqlite3_stmt* stmt = nullptr;
+    if (sqlite3_prepare_v2(m_db_handle_, sql.c_str(), -1, &stmt, nullptr) == SQLITE_OK) {
+        sqlite3_bind_double(stmt, 1, eval_after_move);
+        sqlite3_bind_double(stmt, 2, eval_diff);
+        sqlite3_bind_int(stmt, 3, move_id);
+        sqlite3_step(stmt);
+        sqlite3_finalize(stmt);
+    }
+}
+
+int ChessDatabase::getOrCreatePosition(const std::string& fen, const std::string& position_hash) {
+    int position_id = -1;
+
+    // 1. Prüfen, ob die Position schon existiert
+    std::string sql_check = "SELECT position_id FROM positions WHERE fen = ?;";
+    sqlite3_stmt* stmt_check = nullptr;
+    if (sqlite3_prepare_v2(m_db_handle_, sql_check.c_str(), -1, &stmt_check, nullptr) != SQLITE_OK) {
+        throw std::runtime_error("Fehler beim Vorbereiten der getOrCreatePosition-Abfrage: " + std::string(sqlite3_errmsg(m_db_handle_)));
+    }
+    sqlite3_bind_text(stmt_check, 1, fen.c_str(), -1, SQLITE_STATIC);
+
+    if (sqlite3_step(stmt_check) == SQLITE_ROW) {
+        position_id = sqlite3_column_int(stmt_check, 0);
+    }
+    sqlite3_finalize(stmt_check);
+
+    // 2. Falls nicht gefunden, neue Position anlegen
+    if (position_id == -1) {
+        std::string sql_insert = "INSERT INTO positions (fen) VALUES (?);";
+        sqlite3_stmt* stmt_insert = nullptr;
+        if (sqlite3_prepare_v2(m_db_handle_, sql_insert.c_str(), -1, &stmt_insert, nullptr) != SQLITE_OK) {
+            throw std::runtime_error("Fehler beim Vorbereiten der createPosition-Abfrage: " + std::string(sqlite3_errmsg(m_db_handle_)));
+        }
+        sqlite3_bind_text(stmt_insert, 1, fen.c_str(), -1, SQLITE_STATIC);
+
+        if (sqlite3_step(stmt_insert) != SQLITE_DONE) {
+            sqlite3_finalize(stmt_insert);
+            throw std::runtime_error("Fehler beim Einfügen der Position: " + std::string(sqlite3_errmsg(m_db_handle_)));
+        }
+        sqlite3_finalize(stmt_insert);
+
+        position_id = static_cast<int>(sqlite3_last_insert_rowid(m_db_handle_));
+    }
+
+    return position_id;
+}
+
 std::vector<MoveData> ChessDatabase::getMovesForGame(int game_db_id) {
     // ... (Implementierung ist schon korrekt und passt zum Python-Schema) ...
     // Beispielhafte Query:

@@ -183,6 +183,7 @@ bool NetworkManager::sendNames(const std::string& name, char color) {
     bool success = true;
     if(m_maxPeers == 1 && m_peers.size() == 1) {
         success |= sendPeer(m_peers[0], "NAME:" + name);
+        std::cout << "Sending name to server: " << name  << " with success:" << success << std::endl;
     }
     else if (m_maxPeers == 2 && m_peers.size() == 2) {
         if (color == 'w') {
@@ -261,6 +262,7 @@ void NetworkManager::update() {
                    
                 } else {
                     if (onStatusUpdate) onStatusUpdate("Successfully connected to server", false);
+                    
                 }
                 m_isConnected = !m_peers.empty();
                 if (onConnected) onConnected();
@@ -283,14 +285,15 @@ void NetworkManager::update() {
                     if (onColorAssigned) onColorAssigned(false);
                 } else if (message.rfind("NAME:", 0) == 0) {
                     std::string playerName = message.substr(5);
-                    
+                    std::cout << "Received player name: " << playerName << " as Server." << std::endl;
                     if(onPlayerNameReceived){
-                        if(m_peers.size() == 2){
+                        if(m_maxPeers == 2){
+                            
                             if (event.peer == m_peers[0]) {
-                                onPlayerNameReceived(playerName, 'w');
+                                onPlayerNameReceived(playerName, 0);
                             }
                             else {
-                                onPlayerNameReceived(playerName, 'b');
+                                onPlayerNameReceived(playerName, 0);
                             }
 
 

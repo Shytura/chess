@@ -96,7 +96,7 @@ public:
     
     // Network game methods
     Move GetLastMove() const { return m_lastMove; }
-    void ApplyNetworkMove(Square start, Square destination, PieceType promotion = Queen);
+    MoveData ApplyNetworkMove(Square start, Square destination, PieceType promotion = Queen);
 
     void SetPlayerColor(bool isWhite) { m_PlayerIsWhite = isWhite; }
     bool IsPlayerWhite() const { return m_PlayerIsWhite; }

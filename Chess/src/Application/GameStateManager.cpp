@@ -333,17 +333,40 @@ void GameStateManager::Reset(){
     
 }
 
-void GameStateManager::ApplyNetworkMove(Square start, Square destination, PieceType promotion) {
+MoveData GameStateManager::ApplyNetworkMove(Square start, Square destination, PieceType promotion) {
     // This method applies a move received from the network
+    MoveData move;
     if (start == INVALID_SQUARE || destination == INVALID_SQUARE) {
-        return;
+        return move;
     }
     
+    Engine::BestContinuation bestContinuation;
+    
+    if(m_Engine){
+        bestContinuation =  m_Engine->GetBestContinuation();
+    }
+    float currentEval = bestContinuation.Score;
+    if(bestContinuation.Mate) {
+        if(currentEval > 0) {
+            currentEval =  10.0f + (100.0f / currentEval);
+        } else {
+            currentEval = -10.0f - (100.0f / currentEval);
+        }
+    
+    }else {
+        currentEval /= 100.0f; // Convert centipawns to pawns
+    }
+    
+    currentEval = std::round(currentEval*100.0f) / 100.0f;// Round to 2 decimal places
+
+
     // Store the move for potential use later
     m_lastMove = Move(start, destination, promotion);
     
+
     // Perform the move directly without checking for selection
     AlgebraicMove moveResult = m_Board.Move({ start, destination, promotion });
+    
     
     // Update game state
     m_mate = (moveResult.Flags >> 7) & 1; // Check for checkmate
@@ -369,6 +392,20 @@ void GameStateManager::ApplyNetworkMove(Square start, Square destination, PieceT
     m_KingCheck = m_Board.GetKingCheck(m_Board.GetPlayerTurn()); // Update king check status
     // Clear any selections
     CancelSelection();
+
+    //AFTER THE MOVE IS PERFORMED, STORE THE MOVE DATA WITH NEW FEN, IDX ETC.
+
+    move.san = moveResult.ToString();// Get the first 4 characters of the SAN move
+    move.uci = m_lastMove.ToString().substr(0, 4); // Get the first 4 characters of the UCI move
+    move.fen_after_move = m_BoardFEN; // Store the FEN after
+    move.move_number_in_game = (m_BoardFENidx+1)/2; // Store the current move number in the game
+    move.played_by_white = (m_Board.GetPlayerTurn() == Black); // Determine if the move was played by white
+    move.eval_score_before_move = currentEval;
+    move.eval_score_after_move = 0.0f; // Store the evaluation score after the move
+    move.eval_difference = 0.0f; // Store the evaluation difference
+        
+    return move;
+
 }
 
 bool GameStateManager::IsFenCorrect(){

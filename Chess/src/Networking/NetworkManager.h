@@ -54,6 +54,9 @@ public:
     std::vector<std::string> getConnectedClientIPs() const { return m_connectedClientIPs; }
     bool sendToSpecificClient(const std::string& clientIP, const std::string& message);
 
+    void SetCurrentNetworkGameID(int gameID) { m_currentNetWorkGameID = gameID; }
+    int GetCurrentNetworkGameID() const { return m_currentNetWorkGameID; }
+
 private:
     ENetHost* m_host;
     std::vector<ENetPeer*> m_peers; // For server with multiple clients
@@ -63,6 +66,7 @@ private:
     std::vector<std::string> m_connectedClientIPs; // For server with multiple clients
     int m_maxPeers;
 
+    int m_currentNetWorkGameID = -1; // Unique ID for the current network game
     static bool s_enetInitialized;
 
     // Helper function to get local IP address

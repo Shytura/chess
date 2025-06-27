@@ -38,6 +38,7 @@
 
 
 
+
 Application* Application::s_Instance = nullptr; 
 
 Application::Application(uint32_t width, uint32_t height, const std::string& name){
@@ -172,7 +173,6 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
                 // Parse the move string (format like "e2e4" or "e7e8q" for promotion)
                 if (moveStr.length() < 4) {
                     std::cerr << "Invalid move format received: " << moveStr << std::endl;
-                    return;
                 }
                 
                 // Extract start and destination squares
@@ -194,12 +194,32 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
                 
                 // Apply the move to the game state
                 if (start != INVALID_SQUARE && destination != INVALID_SQUARE) {
-                    m_GameState->ApplyNetworkMove(start, destination, promotion);
+                    MoveData move = m_GameState->ApplyNetworkMove(start, destination, promotion);
+
+                    
                     if(m_AppState == AppState::InGameDoubleNetwork){
                         m_GameState->SetEnginePosition();
+                        int  gameID = m_NetworkManager->GetCurrentNetworkGameID();
+                        if( gameID == -1 || move.san.empty()) {
+                            std::cerr << "Network game ID is not set!" << std::endl;
+                            return;
+                        }
+                        int move_id = m_chess_db->createMove(gameID, move);
+                        
+                        if (move_id == -1) {
+                            std::cerr << "Failed to create move in database for game ID: " << gameID << std::endl;
+                        } else {
+                            std::cout << "Move created in database with ID: " << move_id << std::endl;
+                            if(m_previousMoveId != -1) {
+                                m_chess_db->updateEvalAfterMoveById(m_previousMoveId, move.eval_score_before_move);
+                            }
+                            m_previousMoveId = move_id; // Update previous move ID for next move
+                            
+                        }
                     }
                 } else {
                     std::cerr << "Invalid squares in move: " << moveStr << std::endl;
+                    return;
                 }
             };
             
@@ -221,6 +241,7 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
                         m_UI->SetConnectedClients(clients);
                     }else {
                         m_UI->SetNetworkStatus(true, "Connected successfully", false);
+                        m_NetworkManager->sendNames(settings->m_LocalPlayerName);
                     }
                     
                 }
@@ -230,21 +251,32 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
                 // Update UI with player name
                 if (color != 0){
                     if(m_UI && settings){
-                        if (color == 'w') {
+                        if (color == 'w') {//Analysis Mode
                             strncpy(settings->m_LocalPlayerName, receivedPlayerName.c_str(), sizeof(settings->m_LocalPlayerName) - 1);
                             settings->m_LocalPlayerName[sizeof(settings->m_LocalPlayerName) - 1] = '\0';
-                            m_NetworkManager->sendNames(settings->m_LocalPlayerName, color);
+                            //m_NetworkManager->sendNames(settings->m_LocalPlayerName, color);
+                            std::cout << "Local player name set to: " << settings->m_LocalPlayerName << std::endl;
                         } else if (color == 'b') {
                             strncpy(settings->m_LocalOpponentName, receivedPlayerName.c_str(), sizeof(settings->m_LocalOpponentName) - 1);
                             settings->m_LocalOpponentName[sizeof(settings->m_LocalOpponentName) - 1] = '\0';
-                            m_NetworkManager->sendNames(settings->m_LocalOpponentName, color);
+                            //m_NetworkManager->sendNames(settings->m_LocalOpponentName, color);
+                            std::cout << "Local opponent name set to: " << settings->m_LocalOpponentName << std::endl;
                         }
                         
                     }
-                } else if (m_UI && settings && strlen(settings->m_LocalOpponentName) == 0) {
-                    strncpy(settings->m_LocalOpponentName, receivedPlayerName.c_str(), sizeof(settings->m_LocalOpponentName) - 1);
-                    settings->m_LocalOpponentName[sizeof(settings->m_LocalOpponentName) - 1] = '\0';
-                    m_NetworkManager->sendNames(settings->m_LocalPlayerName);    
+                } else if (m_UI && settings && strlen(settings->m_LocalOpponentName) == 0) {//P2P Mode
+                    if(settings->m_LocalPlayerName[0] == '\0') {
+                        strncpy(settings->m_LocalPlayerName, receivedPlayerName.c_str(), sizeof(settings->m_LocalPlayerName) - 1);
+                        settings->m_LocalPlayerName[sizeof(settings->m_LocalPlayerName) - 1] = '\0';
+                        std::cout << "Local player name set to: " << settings->m_LocalPlayerName << std::endl;
+                    }else {
+                        strncpy(settings->m_LocalOpponentName, receivedPlayerName.c_str(), sizeof(settings->m_LocalOpponentName) - 1);
+                        settings->m_LocalOpponentName[sizeof(settings->m_LocalOpponentName) - 1] = '\0';
+                        m_NetworkManager->sendNames(settings->m_LocalPlayerName);  
+                        std::cout << "Local opponent name set to: " << settings->m_LocalOpponentName << std::endl;
+                    }
+                    
+                      
                 }
             };
             
@@ -289,9 +321,11 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
                 ){
                     m_GameState->Reset();
                     m_GameState->SetPlayAgainstEngine(false);
-                    m_NetworkManager->sendNames(settings->m_LocalPlayerName);
+                    //m_NetworkManager->sendNames(settings->m_LocalPlayerName);
                     m_AppState = AppState::InGame;
                 }
+
+
             };
 
             m_NetworkManager->onColorAssigned = [this](bool isWhite) {
@@ -600,7 +634,7 @@ void Application::HandleUIAction(UIAction action) {
                         if(colorsCommunicated){
                             m_GameState->Reset();
                             m_GameState->SetPlayAgainstEngine(false);
-                            //m_NetworkManager->sendNames(settings->m_LocalPlayerName);
+                            m_NetworkManager->sendNames(settings->m_LocalPlayerName);
                             m_NetworkManager->sendGameStart();
                             m_AppState = AppState::InGame;   
                         }
@@ -631,11 +665,41 @@ void Application::HandleUIAction(UIAction action) {
                     break;
                 case UIAction::StartNetworkGame:
                     if (m_NetworkManager && m_NetworkManager->isConnected()) {
+                        m_previousMoveId = -1; // Reset previous move ID for evaluation updates
                         std::vector<std::string> connectedIPs = m_NetworkManager->getConnectedClientIPs();
                         bool colorsCommunicated = m_NetworkManager->sendColors();
                         bool timeCommunicated = m_NetworkManager->sendTime(settings->minutes);
-                        
-                        if(colorsCommunicated && timeCommunicated){
+                        bool namesCommunicated = true;
+                        namesCommunicated |= m_NetworkManager->sendNames(settings->m_LocalPlayerName, 'w'); // Send player name with color 'w'
+                        namesCommunicated |= m_NetworkManager->sendNames(settings->m_LocalOpponentName, 'b'); // Send opponent name with color 'b'
+                        if(colorsCommunicated && timeCommunicated && namesCommunicated){
+                            if(
+                                std::strcmp(settings->m_LocalPlayerName, settings->m_LocalOpponentName) == 0 ||
+                                settings->m_LocalPlayerName[0] == '\0' ||
+                                settings->m_LocalOpponentName[0] == '\0'
+                            ) {
+                                std::cerr << "Error: Player names cannot be the same. And Players need a name." << std::endl;
+                                return;
+                            }
+                            GameHeader gameHeader;
+                            gameHeader.white_player_name = settings->m_LocalPlayerName;
+                            gameHeader.black_player_name = settings->m_LocalOpponentName;
+                            gameHeader.white_elo = 1000; // Placeholder elo
+                            gameHeader.black_elo = 1000; // Placeholder elo
+                            
+                            gameHeader.date = "2025-06-28"; // Placeholder date
+                            gameHeader.event = "Lange Nacht der Wissenschaften"; // Placeholder event
+                            gameHeader.site = "HTW Berlin"; // Placeholder site
+                            gameHeader.source = "Chess Application"; // Placeholder source
+                            gameHeader.is_quiz = false; // Not a quiz game
+                            
+                            int gameId = m_chess_db->createGame(gameHeader);
+                            if (gameId == -1) {
+                                std::cerr << "Failed to create game in database." << std::endl;
+                                return;
+                            }
+                            m_NetworkManager->SetCurrentNetworkGameID(gameId);
+                            
                             if(m_Clock) m_Clock->SetInitialTimeMinutes(settings->minutes);
                             m_GameState->Reset();
                             if(m_UI && m_Clock) m_UI->SetClockTimes(m_Clock->GetWhiteTimeRemaining(), m_Clock->GetBlackTimeRemaining());
@@ -643,6 +707,7 @@ void Application::HandleUIAction(UIAction action) {
                             m_GameState->SetEnginePosition();
                             m_AppState = AppState::InGameDoubleNetwork;
                             m_NetworkManager->sendGameStart();
+                            
                                
                         }
                     }
@@ -667,7 +732,9 @@ void Application::HandleUIAction(UIAction action) {
                     if (m_NetworkManager) {
                         std::string ip = std::string(settings->nettworkAddress);     // Get IP from UI
                         int port = atoi(settings->networkPort);         // Get port from UI
-                        m_NetworkManager->connectToServer(ip, port);
+                        bool connected = m_NetworkManager->connectToServer(ip, port);
+                        
+                        
                     }
                     break;
                 case UIAction::DisconnectFromServer:

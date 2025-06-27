@@ -26,11 +26,11 @@ struct CommentData {
 
 struct MoveData {
     int move_db_id;                 // 'move_id' aus der 'moves'-Tabelle.
-    int move_number_in_game;        // 'move_number' aus der 'moves'-Tabelle.
+    int move_number_in_game ;        // 'move_number' aus der 'moves'-Tabelle.
     bool played_by_white;           // Abgeleitet von 'white_move' (1 für Weiß, 0 für Schwarz) aus 'moves'.
-    std::string san;                // 'move_san' aus 'moves'.
-    std::string uci;                // 'move_uci' aus 'moves'.
-    std::string fen_after_move;     // 'fen' aus der 'positions'-Tabelle (gejoint über 'position_id').
+    std::string san = "";                // 'move_san' aus 'moves'.
+    std::string uci = "";                // 'move_uci' aus 'moves'.
+    std::string fen_after_move = "";     // 'fen' aus der 'positions'-Tabelle (gejoint über 'position_id').
     double eval_score_before_move;  // 'eval_before' aus 'moves'.
     double eval_score_after_move;   // 'eval_after' aus 'moves'.
     double eval_difference;         // 'eval_diff' aus 'moves'.
@@ -56,6 +56,7 @@ struct GameHeader {
     std::string result;             // 'result' aus 'games'.
     std::string eco_code;           // 'eco' aus 'games'.
     std::string source;             // 'source' aus 'games'.
+    bool is_quiz = false;           // 'is_quiz' aus 'games'. Standardmäßig false, wenn nicht gesetzt.
     // Optional: opening_name könnte hier hinzugefügt werden, wenn du die 'opening_stats'-Tabelle joinst.
 };
 
@@ -125,6 +126,11 @@ public:
 
     std::vector<GameHeader> findGamesGlobalSearch(const std::string& search_term, int sort_column = 0, bool sort_ascending = true, int limit=100);
 
+    void updateEvalAfterMoveById(int move_id, float eval_after_move);
+    int getOrCreatePlayer(std::string player_name, std::string title = "", int elo = 1000, int fide_id = 0);
+    int createGame(const GameHeader& game_header);
+    int createMove(int game_id, const MoveData& move);
+    int getOrCreatePosition(const std::string& fen, const std::string& position_hash = "");
     /**
      * @brief Lädt die vollständigen Daten eines bestimmten Spiels anhand seiner Datenbank-ID.
      * @param game_db_id Die eindeutige ID des Spiels in der 'games'-Tabelle der Datenbank.

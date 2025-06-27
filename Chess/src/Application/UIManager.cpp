@@ -1170,10 +1170,15 @@ UIAction UIManager::DrawAnalyzeGamesMenu() {
         requestedAction = UIAction::RefreshDatabase;
     }
    
+    ImGui::Spacing();
+    float backButtonHeight = std::max(25.0f, ImGui::GetTextLineHeight() * 1.5f);
+    float bottomMargin = std::max(5.0f, contentRegion.y * 0.02f);
+    float buttonRowHeight = backButtonHeight + bottomMargin + ImGui::GetStyle().ItemSpacing.y; // Add spacing if needed
+
     
 
 
-    ImGui::Spacing();
+    
 
     // Tabelle mit scrollbarem Inhalt
     ImVec2 table_size = ImVec2(contentRegion.x, contentRegion.y * 0.6f);
@@ -1250,13 +1255,10 @@ UIAction UIManager::DrawAnalyzeGamesMenu() {
     ImGui::PopStyleVar();
 
     // Untere Buttons
-    float backButtonWidth = std::max(80.0f, contentWidth * 0.2f);
-    float backButtonHeight = std::max(25.0f, contentRegion.y * 0.1f);
-    float bottomMargin = std::max(5.0f, contentRegion.y * 0.02f);
-    float analyzeButtonWidth = std::max(80.0f, contentWidth * 0.2f);
-   
-    
+
+
     float backButtonY = contentHeight - backButtonHeight - bottomMargin;
+    float backButtonWidth = std::max(80.0f, ImGui::CalcTextSize("Back").x * 1.5f);
 
     ImGui::SetCursorPos({0, backButtonY});
     if (ImGui::Button("Back", {backButtonWidth, backButtonHeight})) {
@@ -1271,6 +1273,7 @@ UIAction UIManager::DrawAnalyzeGamesMenu() {
     ImGui::Text("%s", buffer);
     ImGui::SameLine();
 
+    float analyzeButtonWidth = ImGui::CalcTextSize("Analayze Game").x * 1.5f;
     bool canAnalyze = selectedRow >= 0 && selectedRow < m_CachedGameHeaders.size();
     ImGui::SameLine();
     ImGui::SetCursorPosX(contentWidth - analyzeButtonWidth);

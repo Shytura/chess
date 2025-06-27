@@ -507,7 +507,7 @@ private:
     ImU32 ToImU32(const glm::vec4& colour);
     
     
-    
+    int m_previousMoveId = -1; // Store the ID of the previous move for evaluation updates
 
     std::chrono::time_point<std::chrono::high_resolution_clock> m_WhiteStartTime;
     std::chrono::time_point<std::chrono::high_resolution_clock> m_BlackStartTime;
