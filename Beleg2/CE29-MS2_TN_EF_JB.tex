@@ -18,7 +18,7 @@
 
 %for UML diagramms
 \usepackage[T1]{fontenc}
-\usepackage[utf8x]{inputenc}
+\usepackage[utf8]{inputenc}
 %\usepackage{tikz}
 \usepackage[simplified]{pgf-umlcd}
 \usepackage{adjustbox} % For the adjustbox environment
@@ -75,22 +75,15 @@
 	Im Rahmen dieses Projekts wird die Anwendung um eine Datenbankanbindung erweitert. Ziel ist es, Schachpartien aus Turnieren oder Weltmeisterschaften analysieren zu können bzw. bestimmte Informationen aus den Spielen zu extrahieren. Beispielsweise kann der Nutzer sehen, in welchen Spielen große Patzer entstanden sind oder welche Eröffnungen am meisten gespielt wurden. Dadurch erhalten Nutzer die Möglichkeit, auf eine umfangreiche Sammlung relevanter Partien zuzugreifen, diese zu durchsuchen und für eigene Analysen zu nutzen. Außerdem erhalten sie interessante Informationen bzw. Statistiken über die Spiele. Die Schach-GUI wird somit um zentrale Funktionen zur Datenspeicherung und -auswertung ergänzt.\\
 	%/////////////HIER ENDE/////////////////////////////////////////////////////
 	
-	\subsection{Nutzer}
-	%/////////////HIER ANFANG///////////////////////////////////////////////////
-	Allgemein wird die Schach-Benutzeroberfläche von Personen genutzt, die selbst Schach spielen möchten. Der Spieler nutzt das Programm primär, um Schach zu spielen und seine Schachfähigkeiten zu schärfen. Dabei interagiert er mit den virtuellen Schachfiguren, wobei das Ausüben des Schachspiels, sei es gegen einen menschlichen Gegner oder gegen die künstliche Intelligenz des Programms, seine Motivation ist. 
-	%/////////////HIER ENDE/////////////////////////////////////////////////////
-	
 	\subsection{Zweck und Funktionalität}
 	%/////////////HIER ANFANG///////////////////////////////////////////////////
-	Die Schach-GUI bietet ein Schachbrett, auf dem der Benutzer die Figuren bewegen kann. Es ist wichtig zu erwähnen, dass das Programm keinen Mehrspielermodus hat, weshalb es eher für Analysezwecke als für das Spielen von Partien gedacht ist. Es ist jedoch möglich, gegen die Engine zu spielen.
-	
-	Durch die Erweiterung um eine Datenbank können künftig gespeicherte Partien, zum Beispiel aus Turnieren oder Weltmeisterschaften, geladen, wiedergegeben und analysiert werden. Nutzer haben dadurch die Möglichkeit, aus realen Partien zu lernen und eigene Strategien zu verbessern. Zudem können sie gezielt nach bestimmten Partien suchen, zum Beispiel nach Partien eines bestimmten Schachspielers oder nach Partien aus einem bestimmten Turnier.
+	Durch die Erweiterung des Programms um eine Datenbank können künftig gespeicherte Partien, zum Beispiel aus Turnieren oder Weltmeisterschaften, geladen, wiedergegeben und analysiert werden. Nutzer haben dadurch die Möglichkeit, aus realen Partien zu lernen und eigene Strategien zu verbessern. Zudem können sie gezielt nach bestimmten Partien suchen, zum Beispiel nach Partien eines bestimmten Schachspielers oder nach Partien aus einem bestimmten Turnier.
 
 	
 	
 	\section{Konzept für die Datenbeschaffung}
 	%/////////////HIER ANFANG///////////////////////////////////////////////////
-	Die wichtigste Website im Rahmen der Datenbeschaffung ist „The Week in Chess“. Der Betreiber der Seite sammelt seit Jahrzehnten wöchentlich PGN-Dateien von Turnieren weltweit, darunter fast alle wichtigen FIDE Veranstaltungen. Hieraus resultieren hohe Qualität und Aktualität sowie die kostenlose Möglichkeit, zahlreiche Partien gebündelt in PGN-Dateien zu erhalten. Einige große FIDE Veranstalttungen werden ebenfalls als eigenständiges PGN angeboten, sodass gezielt bestimmte Meisterschaften heruntergeladen werden können. Die Website bietet leider nur die Möglichkeit des manuellen Downloads an. Aufgrund mangelnder Zeit und aus Respekt dem Betreiber gegenüber, verzichten wir auf das Schreiben eines Scrapers. Die PGN-Dateien werden von Hand heruntergeladen.
+	Die wichtigste Website im Rahmen der Datenbeschaffung ist „The Week in Chess“. Der Betreiber der Seite sammelt seit Jahrzehnten wöchentlich PGN-Dateien von Turnieren weltweit, darunter fast alle wichtigen FIDE Veranstaltungen. Hieraus resultieren hohe Qualität und Aktualität sowie die kostenlose Möglichkeit, zahlreiche Partien gebündelt in PGN-Dateien zu erhalten. Einige große FIDE Veranstaltungen werden ebenfalls als eigenständiges PGN angeboten, sodass gezielt bestimmte Meisterschaften heruntergeladen werden können. Die Website bietet leider nur die Möglichkeit des manuellen Downloads an. Aufgrund mangelnder Zeit und aus Respekt dem Betreiber gegenüber, verzichten wir auf das Schreiben eines Scrapers. Die PGN-Dateien werden von Hand heruntergeladen.
 	
 	%/////////////HIER ENDE/////////////////////////////////////////////////////
 	\newpage
@@ -100,7 +93,7 @@
 	\newline
 	Die Klasse Player speichert die Stammdaten eines Spielers, darunter den Namen, den Titel und die FIDE-ID. Die spezifische Spielstärke zum Zeitpunkt einer Partie (white\_elo, black\_elo) ist hingegen ein Attribut der Game-Klasse, da sie sich von Partie zu Partie ändern kann.
 	\newline
-	Die Move-Klasse erfasst die Details jedes einzelnen, in einer Partie ausgeführten Zugs. Attribute wie Startfeld, Zielfeld, sowie der move\_san (standardisierte Notation) definieren einen Zug. Ein weiteres wichtiges Attribut ist die computergestützte Bewertung der Stellung. 
+	Die Move-Klasse erfasst die Details jedes einzelnen, in einer Partie ausgeführten Zugs. Attribute wie der move\_san (standardisierte Notation) definieren einen Zug. Ein weiteres wichtiges Attribut ist die computergestützte Bewertung der Stellung. 
 	\newline
 	Jeder Move führt zu einer neuen Brettstellung. Diese wird durch die Klasse Position repräsentiert. Ein Move hat eine direkte Assoziation zu genau der einen Position, die aus ihm resultiert. Die Position selbst wird eindeutig durch ihren FEN-String (Forsyth-Edwards-Notation) identifiziert und speichert, wie oft (occurrence\_count) sie insgesamt über alle Partien hinweg vorgekommen ist.
 	\newline
@@ -112,7 +105,7 @@
 	
 	\begin{figure}[hbtp]
 		\centering
-		\includegraphics[scale=0.5]{classdiagram.png}
+		\includegraphics[scale=0.5]{Template_Class_Diagramm_Chess.png}
 		\caption{Klassendiagramm}
 		\label{sec:ex5}
 	\end{figure}
@@ -123,19 +116,19 @@
 	\section{Relationales DB-Modell}
 
 	
-	Für das relationale Datenbank-Modell (zu sehen in Abbildung 2) wurden Klassen aus dem Klassendiagramm in Tabellen umgewandelt und mit weiteren Variablen erweitert.
+	Das relationale Datenbankmodell (siehe Abbildung 2) leitet sich aus dem Klassendiagramm ab. Hierfür wurden die Klassen in Tabellen überführt und um datenbankspezifische Attribute ergänzt.
 	\newline
 	Zur Reduzierung von Datenredundanz wird eine hohe Normalisierung angestrebt. So wird jede einzigartige Brettstellung nur einmal in der positions-Tabelle gespeichert. Das Feld occurrence\_count dient dabei als Zähler, um aufwändige Berechnungen zu vermeiden. Ebenso dient die Tabelle opening\_stats als Zusammenfassung von Statistiken, um Abfragen zu beschleunigen. Die players-Tabelle nutzt den Primärschlüssel player\_id für stabile, unveränderliche Referenzen, während ein UNIQUE-Constraint auf dem Namen Duplikate auf Datenebene verhindert. Die zentrale games-Tabelle verknüpft diese Entitäten über Fremdschlüssel wie white\_player\_id und black\_player\_id. Analog ist jeder Eintrag in der moves-Tabelle über die game\_id fest an eine Partie und über die position\_id an eine eindeutige Stellung gebunden.
 	
 	\begin{center}
 	\begin{figure}[!hbtp]
 		\centering
-		\includegraphics[scale=0.3]{relationaldbmodel.png}
+		\includegraphics[scale=0.4]{relationaldbmodel.png}
 		\caption{DB-Modell}
 		\label{sec:ex4}
 	\end{figure}
 	\end{center}
-
+	\newpage
 	\section{Umsetzung Datenbeschaffung}
 	Die Umwandlung der PGN-Daten für die MariaDB-Datenbank geschieht Schritt für Schritt. Zuerst wird eine Verbindung zur Datenbank aufgebaut. Ein Programmteil, der "Datenbankmanager", sorgt dafür, dass alle benötigten Tabellen in der Datenbank vorhanden sind und legt sie bei Bedarf neu an.
 	\newline
@@ -299,11 +292,46 @@
 	\end{center}	
 	
 	\section{Zusammenfassung/Reflexion}
-	Im Rahmen unseres Projekts haben wir eine Schachdatenbank als Erweiterung eines bereits bestehenden Schachprogramms aus dem Vorsemester entwickelt. Ziel war es, eine robuste Datenbankstruktur zu implementieren, die es ermöglicht, Schachpartien aus Turnieren zu speichern und daraus sinnvolle Informationen zu gewinnen. Dabei entstanden mehrere strukturierte Tabellen, unter anderem für Spiele, Züge, Spieler, Kommentare, Stellungen und Eröffnungsstatistiken.\\
-	Anfangs stellte vor allem die Ideenfindung eine Herausforderung dar – also die Frage, welche Auswertungen und Erkenntnisse aus den gespeicherten Daten sinnvoll möglich sind. Auch war die Darstellung der Informationen eine Herausforderung, da wir es so nutzerfreundlich wie möglich gestalten wollten. Es wurde viel herumprobiert, weshalb das Endprodukt auch dem Wireframe-Modell etwas abweicht. Obwohl wir aufgrund begrenzter Zeit nicht alle geplanten Funktionen vollständig umsetzen konnten, wie etwa eine weitergehende Nutzung der Eröffnungs- und Spielerstatistiken, konnten wir eine solide Grundlage schaffen. Rückblickend gesehen haben wir ein Analysemenü erstellt, wo gespeicherte Partien aufgelistet sind. Man kann allgemein nach bestimmten Spielen filtern z.B. nach Spielern oder Datum (siehe Abbildung x). Außerdem kann man nach bestimmten Ereignissen Filtern wie zum Beispiel, wie stark ein Spieler gepatzert hat oder ob dieser ein Matt übersehen hat. In der Analyse kann man die gewählte Partie abspielen lassen, während man auf der rechten Seite die Liste der Züge, sowie deren Evaluation sehen kann (siehe Abbildung x). Außerdem gibt kann man sich einen Evaluationsverlauf des Spiels ausgeben lassen (siehe Abbildung x). Dieser Evaluationsgraph wurde mit den Evaluationsdaten (moves-Tabelle) der Datenbank erstellt.
+	Im Rahmen unseres Projekts haben wir eine Schachdatenbank als Erweiterung eines bereits bestehenden Schachprogramms aus dem Vorsemester entwickelt. Ziel war es, eine robuste Datenbankstruktur zu implementieren, die es ermöglicht, Schachpartien aus Turnieren zu speichern und daraus sinnvolle Informationen zu gewinnen. Dabei entstanden mehrere strukturierte Tabellen, unter anderem für Spiele, Züge, Spieler, Stellungen und Eröffnungsstatistiken.\\
+	Anfangs stellte vor allem die Ideenfindung eine Herausforderung dar – also die Frage, welche Auswertungen und Erkenntnisse aus den gespeicherten Daten sinnvoll möglich sind. Auch war die Darstellung der Informationen eine Herausforderung, da wir es so nutzerfreundlich wie möglich gestalten wollten. Es wurde viel herumprobiert, weshalb das Endprodukt auch dem Wireframe-Modell etwas abweicht. Obwohl wir aufgrund begrenzter Zeit nicht alle geplanten Funktionen vollständig umsetzen konnten, wie etwa eine weitergehende Nutzung der Eröffnungs- und Spielerstatistiken, konnten wir eine solide Grundlage schaffen. Rückblickend gesehen haben wir in Analysemenü erstellt, in dem gespeicherte Partien aufgelistet sind. Man kann allgemein nach bestimmten Spielen filtern z.B. nach Spielern oder Datum (siehe Abbildung 7). Außerdem kann man nach bestimmten Ereignissen filtern wie zum Beispiel, wie stark ein Spieler gepatzert hat oder ob dieser ein Matt übersehen hat. In der Analyse kann man die gewählte Partie abspielen lassen, während man auf der rechten Seite die Liste der Züge, sowie deren Evaluation sehen kann (siehe Abbildung 8). Außerdem kann man sich einen Evaluationsverlauf des Spiels ausgeben lassen (siehe Abbildung 9). Dieser Evaluationsgraph wurde mit den Evaluationsdaten (moves-Tabelle) der Datenbank erstellt.
 	
 	\hspace*{-0.55cm}Insgesamt war das Projekt sehr intensiv und arbeitsreich, aber auch äußerst lehrreich und spannend. Trotz mancher offener Punkte sind wir mit dem erreichten Ergebnis sehr zufrieden und sehen großes Potenzial für zukünftige Erweiterungen.
+	\\
+	\\
+	\textbf{Anmerkung:} Die relevanten Implementierungen für das Datenbankprojekt sind in folgenden Pfaden zu finden: \\
+	Chess/src/Database/database.cpp\\
+	Chess/src/Application/chess.db\\
+	Im Ordner "SQLite" ist der PGN-Parser enthalten, der die PGN-Informationen in die Datenbank speichert \\
 	
+	\hspace*{-0.55cm}Außerdem hat die Datenbank eventuell mehr Tabellen als in diesem Beleg beschrieben, da diese zusätzlichen Tabellen nicht relevant für dieses Projekt ist. 
+	
+		\begin{center}
+		\begin{figure}[!hbtp]
+			\centering
+			\includegraphics[scale=0.3]{MS3AnalysisScreen.png}
+			\caption{Analysemenü}
+			\label{sec:ex10}
+		\end{figure}
+	\end{center}
+
+		\begin{center}
+		\begin{figure}[!hbtp]
+			\centering
+			\includegraphics[scale=0.3]{MS3ReplayGame.png}
+			\caption{Analysebildschirm mit Evaluationen}
+			\label{sec:ex11}
+		\end{figure}
+	\end{center}
+
+		\begin{center}
+		\begin{figure}[!hbtp]
+			\centering
+			\includegraphics[scale=0.3]{MS3Graph.png}
+			\caption{Evaluationsgraph}
+			\label{sec:ex12}
+		\end{figure}
+	\end{center}
+	\newpage
 	\section{Quellen}
 	%/////////////HIER ANFANG///////////////////////////////////////////////////
 	https://github.com/cucumberbolts/Chess\\
