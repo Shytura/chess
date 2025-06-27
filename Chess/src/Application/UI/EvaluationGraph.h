@@ -23,10 +23,7 @@ public:
     void SetMoveClickCallback(std::function<void(int)> callback) { 
         m_MoveClickCallback = callback; 
     }
-    void SetSelectedMoveIndex(int index) { 
-        m_SelectedMoveIndex = index; 
-    }
-    
+    void SetSelectedMoveIndex(int index, bool trigger_callback = true);
     int GetSelectedMoveIndex() const { 
         return m_SelectedMoveIndex; 
     }

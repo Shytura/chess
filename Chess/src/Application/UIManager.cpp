@@ -29,6 +29,7 @@
 
 #include "Enums.h"
 
+#define LIMIT 150
 
 /**
  * @brief Converts a glm::vec4 color to ImU32 format 
@@ -282,15 +283,17 @@ void UIManager::JumpToDatabaseMove(int move_index) {
 void UIManager::InitializeEvaluationGraph() {
     m_EvaluationGraph = std::make_unique<EvaluationGraph>();
     
-    m_EvaluationGraph->SetMoveClickCallback([this](int graph_index) {
-        if (graph_index == 0) {
+    m_EvaluationGraph->SetMoveClickCallback([this](int half_move_index) {
+        if (half_move_index == 0) {
+            // Startposition
             m_GameStateManager->Reset();
             m_GameStateManager->SetCurrentMoveIndex(-1);
             std::cout << "Jump to start position" << std::endl;
         } else {
-            int move_index = graph_index - 1;
+            // KORRIGIERT: half_move_index - 1 für Halbzug-Liste
+            int move_index = half_move_index - 1;
             if (move_index < m_DatabaseMoveList.size()) {
-                std::cout << "Jump to move: " << move_index << " (" << m_DatabaseMoveList[move_index].san << ")" << std::endl;
+                std::cout << "Jump to half-move: " << move_index << " (" << m_DatabaseMoveList[move_index].san << ")" << std::endl;
                 JumpToDatabaseMove(move_index);
             }
         }
@@ -959,23 +962,23 @@ UIAction UIManager::DrawAnalyzeGamesMenu() {
     if (filterType == 0) {
         // "All Games"
         std::cout << "Loading all games..." << std::endl;
-        m_CachedGameHeaders = Application::Get().GetChessDatabase()->findGamesGlobalSearch("", 0, true, 100);
+        m_CachedGameHeaders = Application::Get().GetChessDatabase()->findGamesGlobalSearch("", 0, true, LIMIT);
     } else if (filterType == 1) {
         // "Games with Blunder"
         std::cout << "Loading games with blunder, evalDiff: " << evalDiff << std::endl;
-        m_CachedGameHeaders = Application::Get().GetChessDatabase()->findGamesWithBlunder((float)evalDiff, 100);
+        m_CachedGameHeaders = Application::Get().GetChessDatabase()->findGamesWithBlunder((float)evalDiff, LIMIT);
     } else if (filterType == 2) {
         // "Games with Comeback" - implementiere diese Funktion oder verwende einen Platzhalter
         std::cout << "Loading games with comeback (placeholder)..." << std::endl;
-        m_CachedGameHeaders = Application::Get().GetChessDatabase()->findGamesWithComeback(100);
+        m_CachedGameHeaders = Application::Get().GetChessDatabase()->findGamesWithComeback(LIMIT);
     } else if (filterType == 3) {
         // "Games with Missed Mate"
         std::cout << "Loading games with missed mate..." << std::endl;
-        m_CachedGameHeaders = Application::Get().GetChessDatabase()->findGamesWithMissedMate(100);
+        m_CachedGameHeaders = Application::Get().GetChessDatabase()->findGamesWithMissedMate(LIMIT);
     } else if (filterType == 4) {
         // "Perfect Games"
         std::cout << "Loading perfect games..." << std::endl;
-        m_CachedGameHeaders = Application::Get().GetChessDatabase()->findPerfectGames(100);
+        m_CachedGameHeaders = Application::Get().GetChessDatabase()->findPerfectGames(LIMIT);
     }
     std::cout << "Loaded " << m_CachedGameHeaders.size() << " games" << std::endl;
 }
@@ -1084,7 +1087,7 @@ UIAction UIManager::DrawAnalyzeGamesMenu() {
     }
     ImGui::SameLine();
 
-    char buffer[100];
+    char buffer[LIMIT];
     sprintf(buffer, "Found %zu games\0", m_CachedGameHeaders.size());
     ImVec2 textsize = ImGui::CalcTextSize(buffer);
     SetCursorForCenteredElement(textsize.x, contentRegion);
@@ -1258,7 +1261,7 @@ UIAction UIManager::DrawPlayDatabase() {
     }
     
     ImGui::SameLine();
-    char buffer[100];
+    char buffer[LIMIT];
     sprintf(buffer, "Found %zu games\0", m_CachedGameHeaders.size());
     // Display result count
     ImVec2 textsize = ImGui::CalcTextSize(buffer);

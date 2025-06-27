@@ -56,13 +56,13 @@ ImVec4 getEvalColor(double eval) {
 void UIManager::RenderNavigationRow(){
     // Apply the same styling context as the move list BEFORE creating the table
     ImGui::PushStyleVar(ImGuiStyleVar_ButtonTextAlign, ImVec2(0.5f, 0.5f));
-    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 0.0f);  // No rounding
-    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(0.0f, 6.0f));  // No horizontal padding
-    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 0.0f));  // No spacing
-    ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(0.0f, 0.0f));  // No cell padding
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(0.0f, 6.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 0.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(0.0f, 0.0f));
     
     if(ImGui::BeginTable("ControlsTable", 4, ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_NoHostExtendX)){
-        // Set up column widths to match move history exactly: 20% for Rotate, 30% for Backward, 30% for Forward, and 20% for Graph
+        // Set up column widths
         ImGui::TableSetupColumn("Rotate", ImGuiTableColumnFlags_WidthFixed, ImGui::GetContentRegionAvail().x * 0.2f);
         ImGui::TableSetupColumn("Backward", ImGuiTableColumnFlags_WidthFixed, ImGui::GetContentRegionAvail().x * 0.3f);
         ImGui::TableSetupColumn("Forward", ImGuiTableColumnFlags_WidthFixed, ImGui::GetContentRegionAvail().x * 0.3f);
@@ -70,7 +70,7 @@ void UIManager::RenderNavigationRow(){
         
         ImGui::TableNextRow();
         
-        // Rotate button (20% width) - uses default button colors
+        // Rotate button (20% width)
         ImGui::TableSetColumnIndex(0);
         if (ImGui::Button("<->", ImVec2(-FLT_MIN, 0))) {
             m_rotate = !m_rotate;
@@ -83,19 +83,13 @@ void UIManager::RenderNavigationRow(){
             ImGui::PopStyleVar();
         }
 
-        // Backward button (30% width) - uses default button colors
+        // Backward button (30% width)
         ImGui::TableSetColumnIndex(1);
-        bool canGoBackward = true;
-        if (!m_DatabaseMoveList.empty()) {
-            int currentIndex = m_GameStateManager->GetCurrentMoveIndexForGraph();
-            canGoBackward = (currentIndex >= 0);
-        }
         if (ImGui::Button("<-", ImVec2(-FLT_MIN, 0))) {
             if (!m_DatabaseMoveList.empty()) {
-                // Database-Navigation
                 int currentIndex = m_GameStateManager->GetCurrentMoveIndexForGraph();
                 int prevIndex = currentIndex - 1;
-                if (prevIndex >= -1) {  // -1 ist die Startposition
+                if (prevIndex >= -1) {
                     if (prevIndex == -1) {
                         m_GameStateManager->Reset();
                         m_GameStateManager->SetCurrentMoveIndex(-1);
@@ -103,16 +97,15 @@ void UIManager::RenderNavigationRow(){
                         JumpToDatabaseMove(prevIndex);
                     }
                     
-                    // Graph-Synchronisation
+                    // Graph-Synchronisation OHNE Auto-Scroll
                     if (m_EvaluationGraph) {
-                        m_EvaluationGraph->SetSelectedMoveIndex(prevIndex);
+                        m_EvaluationGraph->SetSelectedMoveIndex(prevIndex, false); // <- false = kein Auto-Scroll
                     }
                 }
             } else {
-                // Normale Navigation
                 m_GameStateManager->StepBackwards();
             }
-            m_RequestMoveListScroll = true;
+            m_RequestMoveListScroll = true; // <- NUR bei Navigation-Buttons
         }
         if (ImGui::IsItemHovered()) {
             ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(12, 6));
@@ -122,13 +115,8 @@ void UIManager::RenderNavigationRow(){
             ImGui::PopStyleVar();
         }
         
-        // Forward button (30% width) - uses default button colors
+        // Forward button (30% width)
         ImGui::TableSetColumnIndex(2);
-        bool canGoForward = true;
-        if (!m_DatabaseMoveList.empty()) {
-            int currentIndex = m_GameStateManager->GetCurrentMoveIndexForGraph();
-            canGoForward = (currentIndex < (int)m_DatabaseMoveList.size() - 1);
-        }
         if (ImGui::Button("->", ImVec2(-FLT_MIN, 0))) {
             if (!m_DatabaseMoveList.empty()) {
                 int currentIndex = m_GameStateManager->GetCurrentMoveIndexForGraph();
@@ -136,15 +124,15 @@ void UIManager::RenderNavigationRow(){
                 if (nextIndex < m_DatabaseMoveList.size()) {
                     JumpToDatabaseMove(nextIndex);
                     
-                    // Graph-Synchronisation
+                    // Graph-Synchronisation OHNE Auto-Scroll
                     if (m_EvaluationGraph) {
-                        m_EvaluationGraph->SetSelectedMoveIndex(nextIndex);
+                        m_EvaluationGraph->SetSelectedMoveIndex(nextIndex, false); // <- false = kein Auto-Scroll
                     }
                 }
             } else {
                 m_GameStateManager->StepForwards();
             }
-            m_RequestMoveListScroll = true;
+            m_RequestMoveListScroll = true; // <- NUR bei Navigation-Buttons
         }
         if (ImGui::IsItemHovered()) {
             ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(12, 6));
@@ -153,6 +141,7 @@ void UIManager::RenderNavigationRow(){
             ImGui::EndTooltip();
             ImGui::PopStyleVar();
         }
+        
         ImGui::TableSetColumnIndex(3);
         if (ImGui::Button("Graph", ImVec2(-FLT_MIN, 0))) {
             ShowEvaluationGraph();
@@ -168,9 +157,8 @@ void UIManager::RenderNavigationRow(){
         ImGui::EndTable();
     }
     
-    ImGui::PopStyleVar(5); // Pop button styling vars
-
-    ImGui::Spacing(); // Add some space after the table
+    ImGui::PopStyleVar(5);
+    ImGui::Spacing();
 }
 
 void UIManager::RenderClockRow(){
@@ -437,11 +425,7 @@ void UIManager::RenderMoveList() {
         ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 0.0f));  // Minimal vertical spacing
         ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(0.0f, 0.0f));  // No cell padding
 
-        // --- Corrected Scroll Logic ---
-        // Perform auto-scroll only when requested, and do it BEFORE rendering the table.
-        
-        
-        // Use table for perfect alignment - 3 columns: 20% + 40% + 40%
+        // Use table for perfect alignment - 5 columns
         if (ImGui::BeginTable("MoveTable", 5, ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_NoHostExtendX)) {
             // Set column widths
             ImGui::TableSetupColumn("Number", ImGuiTableColumnFlags_WidthFixed, ImGui::GetContentRegionAvail().x * 0.2f);
@@ -463,9 +447,16 @@ void UIManager::RenderMoveList() {
                     ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.1f, 0.1f, 0.15f, 1.0f));
                     ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.9f, 0.9f, 0.9f, 1.0f));
                 }
+                
                 if (ImGui::Button(m_DatabaseMoveList[moveIdx].san.c_str(), ImVec2(-FLT_MIN, 0))) {
-                    m_GameStateManager->SetFENHistoryIndex(moveIdx + 1);
-                    m_RequestMoveListScroll = true;
+                    JumpToDatabaseMove(moveIdx);
+                    
+                    // Graph-Synchronisation OHNE Auto-Scroll
+                    if (m_EvaluationGraph) {
+                        m_EvaluationGraph->SetSelectedMoveIndex(moveIdx, false); // <- false = kein Auto-Scroll
+                    }
+
+                    std::cout << "Jumped to move " << moveIdx << ": " << m_DatabaseMoveList[moveIdx].san << std::endl;
                 }
                 ImGui::PopStyleColor(4);
             };
@@ -481,11 +472,11 @@ void UIManager::RenderMoveList() {
                 ImGui::Text("%2d.", moveNumber);
                 ImGui::PopStyleColor();
 
-                // White move column (40%)
+                // White move column (20%)
                 ImGui::TableSetColumnIndex(1);
-                renderMoveButton(i, (i  == currentMove));
+                renderMoveButton(i, (i == currentMove));
 
-                // KORREKTUR: Eval-Anzeige für Weiß
+                // White eval column (20%)
                 ImGui::TableSetColumnIndex(2);
                 double eval = m_DatabaseMoveList[i].eval_score_after_move;
                 std::string evalText = formatEvaluation(eval);
@@ -498,12 +489,11 @@ void UIManager::RenderMoveList() {
                 ImGui::Text("%s", evalText.c_str());
                 ImGui::PopStyleColor();
 
+                // Black move and eval (if exists)
                 if (i + 1 < m_DatabaseMoveList.size()) {
                     ImGui::TableSetColumnIndex(3);
                     renderMoveButton(i + 1, (i + 1 == currentMove));
                     
-
-                    // KORREKTUR: Eval-Anzeige für Schwarz
                     ImGui::TableSetColumnIndex(4);
                     double evalB = m_DatabaseMoveList[i+1].eval_score_after_move;
                     std::string evalTextB = formatEvaluation(evalB);
@@ -521,12 +511,12 @@ void UIManager::RenderMoveList() {
             ImGui::EndTable();
         }
 
+        // KORRIGIERT: Auto-Scroll nur bei Navigation-Buttons, NICHT bei Move-Button-Clicks!
         if (m_RequestMoveListScroll) {
             // Calculate exact row height based on current style
             float rowHeight = ImGui::GetFrameHeight();
             
             // Calculate which row contains the current move
-            //int currentMove = currentMoveIndex - 1; // Convert to 0-based index
             int targetRowIndex = 0;
             
             if (currentMove >= 0) {
@@ -551,8 +541,6 @@ void UIManager::RenderMoveList() {
         ImGui::PopStyleVar(5); // Pop button styling vars
     ImGui::PopStyleColor(1); // Pop child background
     ImGui::PopStyleVar(2); // Pop child styling vars
-    
- 
 }
 
 void UIManager::NotifyGameLoadedFromDatabase(const FullGameData& game_data) {
