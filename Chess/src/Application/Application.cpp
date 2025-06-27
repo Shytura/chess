@@ -68,7 +68,7 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
         if (length != 0 && length < PATH_MAX) {
             m_executablePath = std::filesystem::path(std::string(exePath, length));
             // Go to parent directory of executable
-            m_executablePath = m_executablePath.parent_path().parent_path();
+            m_executablePath = m_executablePath.parent_path().parent_path()/"Chess";
         } else {
             std::cerr << "Warning: Could not determine executable path on Windows\n";
             m_executablePath = std::filesystem::current_path();
