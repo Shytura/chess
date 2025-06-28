@@ -18,7 +18,7 @@
 
 %for UML diagramms
 \usepackage[T1]{fontenc}
-\usepackage[utf8x]{inputenc}
+\usepackage[utf8]{inputenc}
 %\usepackage{tikz}
 \usepackage[simplified]{pgf-umlcd}
 \usepackage{adjustbox} % For the adjustbox environment
@@ -75,42 +75,37 @@
 	Im Rahmen dieses Projekts wird die Anwendung um eine Datenbankanbindung erweitert. Ziel ist es, Schachpartien aus Turnieren oder Weltmeisterschaften analysieren zu können bzw. bestimmte Informationen aus den Spielen zu extrahieren. Beispielsweise kann der Nutzer sehen, in welchen Spielen große Patzer entstanden sind oder welche Eröffnungen am meisten gespielt wurden. Dadurch erhalten Nutzer die Möglichkeit, auf eine umfangreiche Sammlung relevanter Partien zuzugreifen, diese zu durchsuchen und für eigene Analysen zu nutzen. Außerdem erhalten sie interessante Informationen bzw. Statistiken über die Spiele. Die Schach-GUI wird somit um zentrale Funktionen zur Datenspeicherung und -auswertung ergänzt.\\
 	%/////////////HIER ENDE/////////////////////////////////////////////////////
 	
-	\subsection{Nutzer}
-	%/////////////HIER ANFANG///////////////////////////////////////////////////
-	Allgemein wird die Schach-Benutzeroberfläche von Personen genutzt, die selbst Schach spielen möchten. Der Spieler nutzt das Programm primär, um Schach zu spielen und seine Schachfähigkeiten zu schärfen. Dabei interagiert er mit den virtuellen Schachfiguren, wobei das Ausüben des Schachspiels, sei es gegen einen menschlichen Gegner oder gegen die künstliche Intelligenz des Programms, seine Motivation ist. 
-	%/////////////HIER ENDE/////////////////////////////////////////////////////
-	
 	\subsection{Zweck und Funktionalität}
 	%/////////////HIER ANFANG///////////////////////////////////////////////////
-	Die Schach-GUI bietet ein Schachbrett, auf dem der Benutzer die Figuren bewegen kann. Es ist wichtig zu erwähnen, dass das Programm keinen Mehrspielermodus hat, weshalb es eher für Analysezwecke als für das Spielen von Partien gedacht ist. Es ist jedoch möglich, gegen die Engine zu spielen.
-	
-	Durch die Erweiterung um eine Datenbank können künftig gespeicherte Partien, zum Beispiel aus Turnieren oder Weltmeisterschaften, geladen, wiedergegeben und analysiert werden. Nutzer haben dadurch die Möglichkeit, aus realen Partien zu lernen und eigene Strategien zu verbessern. Zudem können sie gezielt nach bestimmten Partien suchen, zum Beispiel nach Partien eines bestimmten Schachspielers oder nach Partien aus einem bestimmten Turnier.
+	Durch die Erweiterung des Programms um eine Datenbank können künftig gespeicherte Partien, zum Beispiel aus Turnieren oder Weltmeisterschaften, geladen, wiedergegeben und analysiert werden. Nutzer haben dadurch die Möglichkeit, aus realen Partien zu lernen und eigene Strategien zu verbessern. Zudem können sie gezielt nach bestimmten Partien suchen, zum Beispiel nach Partien eines bestimmten Schachspielers oder nach Partien aus einem bestimmten Turnier.
 
 	
 	
 	\section{Konzept für die Datenbeschaffung}
 	%/////////////HIER ANFANG///////////////////////////////////////////////////
-	Die wichtigste Website im Rahmen der Datenbeschaffung ist „The Week in Chess“. Der Betreiber der Seite sammelt seit Jahrzehnten wöchentlich PGN-Dateien von Turnieren weltweit, darunter fast alle wichtigen FIDE Veranstaltungen. Hieraus resultieren hohe Qualität und Aktualität sowie die kostenlose Möglichkeit, zahlreiche Partien gebündelt in PGN-Dateien zu erhalten. Einige große FIDE Veranstalttungen werden ebenfalls als eigenständiges PGN angeboten, sodass gezielt bestimmte Meisterschaften heruntergeladen werden können. Die Website bietet leider nur die Möglichkeit des manuellen Downloads an. Aufgrund mangelnder Zeit und aus Respekt dem Betreiber gegenüber, verzichten wir auf das Schreiben eines Scrapers. Die PGN-Dateien werden von Hand heruntergeladen.
+	Die wichtigste Website im Rahmen der Datenbeschaffung ist „The Week in Chess“. Der Betreiber der Seite sammelt seit Jahrzehnten wöchentlich PGN-Dateien von Turnieren weltweit, darunter fast alle wichtigen FIDE Veranstaltungen. Hieraus resultieren hohe Qualität und Aktualität sowie die kostenlose Möglichkeit, zahlreiche Partien gebündelt in PGN-Dateien zu erhalten. Einige große FIDE Veranstaltungen werden ebenfalls als eigenständiges PGN angeboten, sodass gezielt bestimmte Meisterschaften heruntergeladen werden können. Die Website bietet leider nur die Möglichkeit des manuellen Downloads an. Aufgrund mangelnder Zeit und aus Respekt dem Betreiber gegenüber, verzichten wir auf das Schreiben eines Scrapers. Die PGN-Dateien werden von Hand heruntergeladen.
 	
 	%/////////////HIER ENDE/////////////////////////////////////////////////////
 	\newpage
 	\section{Klassendiagramm}
 	%/////////////HIER ANFANG///////////////////////////////////////////////////
-	Das Klassendiagramm ist in der bereitgestellten Abbildung zu sehen. Die zentrale Klasse Game hält Partie-Metadaten fest und speichert Informationen wie Datum, Ergebnis und Eröffnung. Entscheidend ist die direkte Verknüpfung zu genau zwei Player-Einträgen, die die an der Partie beteiligten Spieler repräsentieren. Ein Spieler kann an null bis vielen Partien teilnehmen.
+	Das Klassendiagramm ist in Abbildung 1 zu sehen. Die zentrale Klasse Game hält Partie-Metadaten fest und speichert Informationen wie das Datum, Ergebnis und Event. Eine Partie wird von genau zwei Spielern gespielt. Dies wird durch zwei direkte Referenzen auf Objekte der Klasse Player modelliert. Ein Player kann umgekehrt an null bis vielen Partien teilnehmen. Eine Partie besteht aus einer geordneten Sequenz von Zügen. Jede Partie ist außerdem einer bestimmten Eröffnung zugeordnet.
 	\newline
-	Die Player-Klasse speichert die Details der Spieler, einschließlich ihres Namens, ihrer Elo-Zahl und ihrer FIDE-ID.
+	Die Klasse Player speichert die Stammdaten eines Spielers, darunter den Namen, den Titel und die FIDE-ID. Die spezifische Spielstärke zum Zeitpunkt einer Partie (white\_elo, black\_elo) ist hingegen ein Attribut der Game-Klasse, da sie sich von Partie zu Partie ändern kann.
 	\newline
-	Die Move-Klasse erfasst die Details jedes einzelnen, in einer Partie ausgeführten Zugs. Attribute wie Startfeld, Zielfeld, ob eine Figur geschlagen wurde, eine mögliche Bauernumwandlung und die Art der bewegten Figur definieren den Zug.
-	Eine Partie (Game) besteht aus einer oder mehreren Zügen, was durch eine Kompositionsbeziehung dargestellt wird. Jeder Zug ist eindeutig einer Partie zugeordnet. Zusätzlich wird jeder Zug genau einem Spieler zugeordnet, der diesen Zug ausgeführt hat, während ein Spieler null bis viele Züge ausführen kann.
+	Die Move-Klasse erfasst die Details jedes einzelnen, in einer Partie ausgeführten Zugs. Attribute wie der move\_san (standardisierte Notation) definieren einen Zug. Ein weiteres wichtiges Attribut ist die computergestützte Bewertung der Stellung. 
+	\newline
+	Jeder Move führt zu einer neuen Brettstellung. Diese wird durch die Klasse Position repräsentiert. Ein Move hat eine direkte Assoziation zu genau der einen Position, die aus ihm resultiert. Die Position selbst wird eindeutig durch ihren FEN-String (Forsyth-Edwards-Notation) identifiziert und speichert, wie oft (occurrence\_count) sie insgesamt über alle Partien hinweg vorgekommen ist.
+	\newline
+	Die Klasse Opening kapselt Informationen zu einer Schacheröffnung. Sie wird über ihren ECO-Code (ID einer Eröffnung) identifiziert und enthält den opening\_name sowie Statistiken über alle Partien, die mit dieser Eröffnung gespielt wurden (z.B. total\_games, white\_wins).
 	\newline
 	Das System ist darauf ausgelegt, eine große Anzahl von Schachpartien effizient zu verwalten und zu speichern. Die grundlegenden Metadaten für die Game-Klasse werden dabei typischerweise aus dem verbreiteten PGN-Format (Portable Game Notation) extrahiert. Dies ermöglicht eine systematische Erfassung der wichtigsten Partieeigenschaften.
 	\newline
-	Die einzelnen Züge einer Partie werden im Kontext der Partie sequenziell analysiert. Ausgehend von der schachlichen Grundstellung wird die Zugreihenfolge, wie sie beispielsweise in einer PGN-Datei vorliegt, verarbeitet. Jeder Zug wird dann mit seinen spezifischen Attributen als Move-Objekt erfasst und der entsprechenden Partie sowie dem ausführenden Spieler zugeordnet.
-
+	
 	
 	\begin{figure}[hbtp]
 		\centering
-		\includegraphics[scale=0.5]{classdiagram.png}
+		\includegraphics[scale=0.5]{Template_Class_Diagramm_Chess.png}
 		\caption{Klassendiagramm}
 		\label{sec:ex5}
 	\end{figure}
@@ -121,31 +116,29 @@
 	\section{Relationales DB-Modell}
 
 	
-	Für das relationale Datenbank-Modell wurden Klassen aus dem Klassendiagramm in Tabellen umgewandelt und das Modell um die Tabellen Openings und Positions erweitert.
+	Das relationale Datenbankmodell (siehe Abbildung 2) leitet sich aus dem Klassendiagramm ab. Hierfür wurden die Klassen in Tabellen überführt und um datenbankspezifische Attribute ergänzt.
 	\newline
-	Die Moves-Tabelle speichert Züge einer Partie, wobei jeder Zug eine move\_id hat, einer game\_id zugeordnet ist und über white\_move den ausführenden Spieler (weiß/schwarz) kennzeichnet. Standardnotationen (move\_san, move\_uci) und Engine-Bewertungen für die über position\_id referenzierte Stellung werden ebenfalls erfasst. Allgemeine Partiedaten wie Spieler-IDs (white/black\_player\_id), deren Elo-Wertungen (elo) und das Ergebnis (result) finden sich in der Games-Tabelle. Die zugehörige Players-Tabelle enthält Spielerinformationen wie first\_elo, last\_elo sowie Sieg-, Remis- und Niederlagenzähler (wins, draws, losses), was Analysen von Elo-Veränderungen ermöglicht.
-	\newline
-	Die Openings-Tabelle speichert Statistiken zu gespielten Eröffnungen, referenziert über den ECO-Code (eine Eröffnungs-ID, auch in Games vorhanden). Die Positions-Tabelle zählt einzigartige Stellungen, um deren Auftrittshäufigkeit zu analysieren. Obwohl sich Daten für Positions und Players theoretisch aus der Games-Tabelle ableiten ließen (z.B. als Views), wurde die Entscheidung für eigenständige Tabellen getroffen. Dieser Ansatz reduziert Berechnungen zur Laufzeit und ermöglicht so eine schnellere Datenbereitstellung für den Benutzer.
+	Zur Reduzierung von Datenredundanz wird eine hohe Normalisierung angestrebt. So wird jede einzigartige Brettstellung nur einmal in der positions-Tabelle gespeichert. Das Feld occurrence\_count dient dabei als Zähler, um aufwändige Berechnungen zu vermeiden. Ebenso dient die Tabelle opening\_stats als Zusammenfassung von Statistiken, um Abfragen zu beschleunigen. Die players-Tabelle nutzt den Primärschlüssel player\_id für stabile, unveränderliche Referenzen, während ein UNIQUE-Constraint auf dem Namen Duplikate auf Datenebene verhindert. Die zentrale games-Tabelle verknüpft diese Entitäten über Fremdschlüssel wie white\_player\_id und black\_player\_id. Analog ist jeder Eintrag in der moves-Tabelle über die game\_id fest an eine Partie und über die position\_id an eine eindeutige Stellung gebunden.
 	
 	\begin{center}
 	\begin{figure}[!hbtp]
 		\centering
-		\includegraphics[scale=0.3]{relationaldbmodel.png}
+		\includegraphics[scale=0.4]{relationaldbmodel.png}
 		\caption{DB-Modell}
 		\label{sec:ex4}
 	\end{figure}
 	\end{center}
-
+	\newpage
 	\section{Umsetzung Datenbeschaffung}
 	Die Umwandlung der PGN-Daten für die MariaDB-Datenbank geschieht Schritt für Schritt. Zuerst wird eine Verbindung zur Datenbank aufgebaut. Ein Programmteil, der "Datenbankmanager", sorgt dafür, dass alle benötigten Tabellen in der Datenbank vorhanden sind und legt sie bei Bedarf neu an.
 	\newline
 	Das Programm liest dann die PGN-Dateien ein. Jedes Spiel wird dabei einzeln mit Hilfe der "Python-Chess"-Bibliothek analysiert. Wichtige Informationen wie Datum, Ergebnis oder Spieler (Metadaten) werden aus den Kopfzeilen der PGN-Dateien ausgelesen. Eine Hilfsfunktion kümmert sich darum, Zahlenwerte wie Elo-Zahlen korrekt umzuwandeln, selbst wenn sie Fehler enthalten oder fehlen.
 	\newline
-	Ein "Spieler-Manager" verwaltet die Daten der Spieler. Er legt neue Spieler an oder aktualisiert vorhandene Daten, wie die aktuelle Elo-Zahl oder FIDE-ID. Gleichzeitig wird für jede Stellung im Spiel eine eindeutige Kennung (mittels FEN-Notation und einem Zobrist-Hash) erstellt. Die Schach-Engine "Stockfish" bewertet zusätzlich jede Stellung, um die Qualität der Züge einzuschätzen. Bereits bekannte Stellungen werden wiedererkannt und ihre Häufigkeit gezählt, während neue Stellungen in eine dafür vorgesehene Tabelle eingetragen werden.
+	Ein "{}Spieler-Manager"{} verwaltet die Daten der Spieler. Er legt neue Spieler an oder aktualisiert vorhandene Daten, wie die aktuelle Elo-Zahl oder FIDE-ID. Gleichzeitig wird für jede Stellung im Spiel eine eindeutige Kennung (mittels FEN-Notation und einem Zobrist-Hash) erstellt. Die Schach-Engine "{}Stockfish" bewertet zusätzlich jede Stellung, um die Qualität der Züge einzuschätzen. Bereits bekannte Stellungen werden wiedererkannt und ihre Häufigkeit gezählt, während neue Stellungen in eine dafür vorgesehene Tabelle eingetragen werden.
 	\newline
 	Jeder einzelne Zug wird genau erfasst und sowohl in der Standard-Schachnotation als auch im UCI-Format gespeichert. Nachdem die Züge verarbeitet wurden, werden automatisch die Statistiken der Spieler aktualisiert – also Siege, Niederlagen und Unentschieden für beide Spieler gezählt.
 	\newline
-	Ein "Eröffnungsmanager" sammelt parallel dazu Daten zu allen gespielten Eröffnungen, sortiert nach dem ECO-Code, und berechnet, wie erfolgreich Weiß oder Schwarz mit einer bestimmten Eröffnung waren. Um Datenfehler zu vermeiden, werden alle Änderungen für ein komplettes Spiel erst dann endgültig in der Datenbank gespeichert (Commit), wenn das gesamte Spiel erfolgreich verarbeitet wurde. Dies geschieht über sogenannte Transaktionen, die die Datenintegrität sicherstellen.
+	Ein "{}Eröffnungsmanager"{} sammelt parallel dazu Daten zu allen gespielten Eröffnungen, sortiert nach dem ECO-Code, und berechnet, wie erfolgreich Weiß oder Schwarz mit einer bestimmten Eröffnung waren. Um Datenfehler zu vermeiden, werden alle Änderungen für ein komplettes Spiel erst dann endgültig in der Datenbank gespeichert (Commit), wenn das gesamte Spiel erfolgreich verarbeitet wurde. Dies geschieht über Transaktionen, die die Datenintegrität sicherstellen.
 	
 	\section{Umsetzung Datenbank in SQL}
 	Das System nutzt eine Datenbank mit fünf Haupttabellen, die durch Schlüssel miteinander verbunden sind. Ein Programmteil des Parsers, der \texttt{DatabaseManager}, ist dafür zuständig, diese Tabellen anzulegen. Um einen sauberen Start zu gewährleisten, werden zur Entwicklungszeit oft zuerst alle bestehenden Tabellen gelöscht, bevor sie neu erstellt werden.
@@ -210,7 +203,7 @@
 	Diese Tabelle macht eine genaue Analyse der Züge möglich. Sie speichert Züge sowohl in der üblichen Schachnotation (\texttt{move\_san}) als auch im UCI-Format (\texttt{move\_uci}). Zusätzlich können hier Bewertungen von Schach-Engines vor und nach jedem Zug gespeichert werden (\texttt{eval\_before}, \texttt{eval\_after}). Das Feld \texttt{eval\_diff} zeigt, wie sich die Bewertung durch den Zug verändert hat, wodurch man die Qualität eines Zuges besser einschätzen kann. Durch die Verknüpfung mit der \texttt{positions}-Tabelle können gleiche Stellungen aus verschiedenen Partien verglichen werden.
 	\newline
 	
-	\begin{lstlisting}[label={lst:moves\_detailed}]
+	\begin{lstlisting}[label={lst:movesdetailed}]
 	CREATE TABLE IF NOT EXISTS moves (
 		move_id INT AUTO_INCREMENT PRIMARY KEY,
 		game_id INT,
@@ -230,11 +223,9 @@
 
 	
 	\subsection*{\texttt{opening\_stats}-Tabelle}
-	Parallel dazu gibt es die \texttt{opening\_stats}-Tabelle, die speziell für schnelle Analysen von Schacheröffnungen optimiert ist. Sie ist bewusst so aufgebaut (denormalisiert), dass Abfragen sehr schnell sind.
-	\newline
-	Diese Tabelle nutzt den ECO-Code als Hauptschlüssel und sammelt alle wichtigen Statistiken direkt. Ein Programmteil, der \texttt{OpeningManager}, aktualisiert nach jeder verarbeiteten Partie automatisch die Zähler für die jeweilige Eröffnung (z.B. erhöht er die Anzahl der Spiele oder Siege). Dadurch muss man für Eröffnungsanalysen keine komplizierten Abfragen über viele Tabellen machen. So können Erfolgsraten und die Beliebtheit von Eröffnungen sehr schnell berechnet werden.
-	\newline
-	\begin{lstlisting}[ label={lst:opening\_stats}]
+	Die Tabelle opening\_stats speichert statistische Informationen zu verschiedenen Schacheröffnungen, basierend auf ihrem ECO-Code (Encyclopaedia of Chess Openings). Für jede Eröffnung enthält sie den Namen der Eröffnung, die Gesamtanzahl gespielter Partien sowie eine Aufschlüsselung der Ergebnisse: Anzahl der Siege für Weiß, Anzahl der Siege für Schwarz und Anzahl der Remis. Der ECO-Code dient dabei als eindeutiger Primärschlüssel zur Identifikation der jeweiligen Eröffnung. Diese Tabelle ist wichtig, weil sie zentrale Eröffnungsstatistiken kompakt speichert, wodurch aufwendige JOINs mit anderen Tabellen vermieden werden und schnelle Analysen zur Beliebtheit und Erfolgsrate von Schacheröffnungen möglich sind.
+	
+	\begin{lstlisting}[ label={lst:openingstats}]
 	CREATE TABLE IF NOT EXISTS opening_stats (
 		eco VARCHAR(10) PRIMARY KEY, 
 		opening_name VARCHAR(255),
@@ -300,6 +291,47 @@
 		\end{figure}
 	\end{center}	
 	
+	\section{Zusammenfassung/Reflexion}
+	Im Rahmen unseres Projekts haben wir eine Schachdatenbank als Erweiterung eines bereits bestehenden Schachprogramms aus dem Vorsemester entwickelt. Ziel war es, eine robuste Datenbankstruktur zu implementieren, die es ermöglicht, Schachpartien aus Turnieren zu speichern und daraus sinnvolle Informationen zu gewinnen. Dabei entstanden mehrere strukturierte Tabellen, unter anderem für Spiele, Züge, Spieler, Stellungen und Eröffnungsstatistiken.\\
+	Anfangs stellte vor allem die Ideenfindung eine Herausforderung dar – also die Frage, welche Auswertungen und Erkenntnisse aus den gespeicherten Daten sinnvoll möglich sind. Auch war die Darstellung der Informationen eine Herausforderung, da wir es so nutzerfreundlich wie möglich gestalten wollten. Es wurde viel herumprobiert, weshalb das Endprodukt auch dem Wireframe-Modell etwas abweicht. Obwohl wir aufgrund begrenzter Zeit nicht alle geplanten Funktionen vollständig umsetzen konnten, wie etwa eine weitergehende Nutzung der Eröffnungs- und Spielerstatistiken, konnten wir eine solide Grundlage schaffen. Rückblickend gesehen haben wir in Analysemenü erstellt, in dem gespeicherte Partien aufgelistet sind. Man kann allgemein nach bestimmten Spielen filtern z.B. nach Spielern oder Datum (siehe Abbildung 7). Außerdem kann man nach bestimmten Ereignissen filtern wie zum Beispiel, wie stark ein Spieler gepatzert hat oder ob dieser ein Matt übersehen hat. In der Analyse kann man die gewählte Partie abspielen lassen, während man auf der rechten Seite die Liste der Züge, sowie deren Evaluation sehen kann (siehe Abbildung 8). Außerdem kann man sich einen Evaluationsverlauf des Spiels ausgeben lassen (siehe Abbildung 9). Dieser Evaluationsgraph wurde mit den Evaluationsdaten (moves-Tabelle) der Datenbank erstellt.
+	
+	\hspace*{-0.55cm}Insgesamt war das Projekt sehr intensiv und arbeitsreich, aber auch äußerst lehrreich und spannend. Trotz mancher offener Punkte sind wir mit dem erreichten Ergebnis sehr zufrieden und sehen großes Potenzial für zukünftige Erweiterungen.
+	\\
+	\\
+	\textbf{Anmerkung:} Die relevanten Implementierungen für das Datenbankprojekt sind in folgenden Pfaden zu finden: \\
+	Chess/src/Database/database.cpp\\
+	Chess/src/Application/chess.db\\
+	Im Ordner "SQLite" ist der PGN-Parser enthalten, der die PGN-Informationen in die Datenbank speichert \\
+	
+	\hspace*{-0.55cm}Außerdem hat die Datenbank eventuell mehr Tabellen als in diesem Beleg beschrieben, da diese zusätzlichen Tabellen nicht relevant für dieses Projekt ist. 
+	
+		\begin{center}
+		\begin{figure}[!hbtp]
+			\centering
+			\includegraphics[scale=0.3]{MS3AnalysisScreen.png}
+			\caption{Analysemenü}
+			\label{sec:ex10}
+		\end{figure}
+	\end{center}
+
+		\begin{center}
+		\begin{figure}[!hbtp]
+			\centering
+			\includegraphics[scale=0.3]{MS3ReplayGame.png}
+			\caption{Analysebildschirm mit Evaluationen}
+			\label{sec:ex11}
+		\end{figure}
+	\end{center}
+
+		\begin{center}
+		\begin{figure}[!hbtp]
+			\centering
+			\includegraphics[scale=0.3]{MS3Graph.png}
+			\caption{Evaluationsgraph}
+			\label{sec:ex12}
+		\end{figure}
+	\end{center}
+	\newpage
 	\section{Quellen}
 	%/////////////HIER ANFANG///////////////////////////////////////////////////
 	https://github.com/cucumberbolts/Chess\\
