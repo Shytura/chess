@@ -896,3 +896,69 @@ std::vector<GameHeader> ChessDatabase::findGamesLimitedSearch(
     return games;
 }
 
+
+std::vector<GameHeader> ChessDatabase::findQuizLimitedSearch(
+    const std::string& search_term, 
+    int sort_column, 
+    bool sort_ascending, 
+    int limit) {
+    
+    std::vector<GameHeader> games;
+    
+    // Map UI column indices to SQL column names
+    const char* column_names[] = {
+        "g.game_id",        // 0 - ID
+        "g.quiz_tag"        // 1 - Tag
+    };
+    
+    std::string sql = "SELECT g.game_id, g.quiz_tag "
+                      "FROM games g ";
+    
+    if (!search_term.empty()) {
+        // ONLY search in: players, results, dates and source - NO event, site, eco or round!
+        sql += "WHERE g.is_quiz = 1 AND (p_white.name LIKE ? ) ";
+    } else {
+        sql += "WHERE g.is_quiz = 1 "; 
+    }
+    
+    // Add sorting
+    if (sort_column >= 0 && sort_column < 2) {
+        sql += "ORDER BY " + std::string(column_names[sort_column]);
+    } else {
+        sql += "ORDER BY g.game_id "; // Default sorting
+    }
+    sql += sort_ascending ? " ASC " : " DESC ";
+    
+    sql += " LIMIT ?;";
+
+    sqlite3_stmt* stmt = nullptr;
+    if (sqlite3_prepare_v2(m_db_handle_, sql.c_str(), -1, &stmt, nullptr) != SQLITE_OK) {
+        std::cerr << "Fehler beim Vorbereiten der findGamesLimitedSearch-Anweisung: " << sqlite3_errmsg(m_db_handle_) << std::endl;
+        return games;
+    }
+
+    int param_index = 1;
+    
+    // Only bind search parameters if search term is not empty
+    if (!search_term.empty()) {
+        std::string search_pattern = "%" + search_term + "%";
+        // ONLY 5 parameters (white_player, black_player, result, date, source)
+        for (int i = 1; i <= 5; i++) {
+            sqlite3_bind_text(stmt, param_index++, search_pattern.c_str(), -1, SQLITE_STATIC);
+        }
+    }
+
+    sqlite3_bind_int(stmt, param_index, limit);
+
+    while (sqlite3_step(stmt) == SQLITE_ROW) {
+        GameHeader header;
+        header.game_db_id = sqlite3_column_int(stmt, 0);
+        header.quiz_tag = safe_get_text(stmt,1);
+        header.source = "Lichess";
+        games.push_back(header);
+    }
+
+    sqlite3_finalize(stmt);
+    return games;
+}
+

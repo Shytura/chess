@@ -1003,6 +1003,8 @@ UIAction UIManager::DrawPlayQuizzes() {
         requestedAction = UIAction::RefreshDatabase;
     }
 
+    m_CachedGameHeaders = Application::Get().GetChessDatabase()->findQuizLimitedSearch(std::string(m_DatabaseFilters.globalSearch), 0, true, LIMIT);
+
     
   
     ImGui::Spacing(); ImGui::Spacing();
@@ -1064,7 +1066,7 @@ UIAction UIManager::DrawPlayQuizzes() {
             ImGui::Text("%s", game.source.c_str());
 
             ImGui::TableSetColumnIndex(2);
-            ImGui::Text("%s", "Unknown");
+            ImGui::Text("%s", game.quiz_tag);
             
 
            
@@ -1435,8 +1437,8 @@ UIAction UIManager::DrawPlayDatabase() {
         requestedAction = UIAction::RefreshDatabase;
     }
 
+
     
-  
     ImGui::Spacing(); ImGui::Spacing();
 
     // Table with scrollable content

@@ -142,6 +142,8 @@ public:
 
     bool IsFenCorrect();
     
+
+    Colour GetCurrentPlayer(){return m_Board.GetPlayerTurn();};
     // Quiz mode state management
     void BackupQuizState() {
         m_quizBackupFEN = m_BoardFEN;

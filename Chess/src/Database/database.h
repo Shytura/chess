@@ -49,6 +49,7 @@ struct GameHeader {
     std::string eco_code;
     std::string source;
     bool is_quiz = false;
+    std::string quiz_tag;
 };
 
 // Contains all data of a complete chess game, including header and moves.
@@ -109,6 +110,8 @@ public:
     std::vector<MoveData> loadRandomQuiz();
 
     void storeComment(CommentData comment);
+
+    std::vector<GameHeader> findQuizLimitedSearch(const std::string& search_term, int sort_column = 0, bool sort_ascending = true, int limit = LIMIT);
 
 private:
     sqlite3* m_db_handle_ = nullptr;

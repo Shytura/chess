@@ -210,6 +210,7 @@ public:
      */
     std::string m_BestContinuationAlgebraicMoves;
     std::filesystem::path m_executablePath;
+    AppState GetAppState(){return m_AppState;};
 
 private:
     /**
@@ -376,7 +377,7 @@ private:
     
     std::unique_ptr<NetworkManager> m_NetworkManager; 
 
-
+    
 private:
     /**
      * @brief A static pointer to the singleton instance of the Application class.

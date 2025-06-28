@@ -99,12 +99,20 @@ ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
             
             if(strlen(m_PendingGameSettings.m_LocalOpponentName) == 0){
                 topPlayerName =  "Stockfish Level " + std::to_string(m_PendingGameSettings.engineDifficulty);
-                topTimeText = "";
+                topTimeText = " ";
                 bottomPlayerName = m_PendingGameSettings.m_LocalPlayerName;
-                bottomTimeText = "";
                 
+                AppState state  = Application::Get().GetAppState();
+                if(state == AppState::InGameQuiz){
+                    topTimeText = "";
+                    bottomTimeText ="";
+                    topPlayerName = rotate? "Blacks turn" : "Whites Turn";
+                    bottomPlayerName = "";
+                }
 
             }else {
+                
+
                 
                 topPlayerName = m_PendingGameSettings.m_LocalOpponentName;
                 bottomPlayerName = m_PendingGameSettings.m_LocalPlayerName;

@@ -571,7 +571,8 @@ void Application::OnKeyPressed(int key, int scancode, int action, int mods) {
                 if (m_AppState == AppState::InGame || 
                     m_AppState == AppState::InGameDouble || 
                     m_AppState == AppState::InGameDoubleNetwork ||
-                    m_AppState == AppState::DatabaseGame) {
+                    m_AppState == AppState::DatabaseGame || 
+                    m_AppState == AppState::InGameQuiz) {
                     
                     // Toggle in-game menu instead of exiting
                     m_UI->TogglePauseMenu();
@@ -865,9 +866,17 @@ void Application::HandleUIAction(UIAction action) {
                     
                     // Automatically execute the first computer move in quiz mode
                     m_GameState->StepForwards();
+                    
+                    Colour playerTurn = m_GameState->GetCurrentPlayer();
 
+                    if(playerTurn == Black){
+                        m_GameState->SetPlayerColor(playerTurn);
+                        m_UI->SetBoardRotation(true);
+
+                    }
 
                     m_AppState = AppState::InGameQuiz;
+                  
                     break;
                 }
                 default: break;
