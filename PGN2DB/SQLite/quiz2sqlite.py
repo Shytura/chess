@@ -30,6 +30,12 @@ class Quiz2SQLite:
             for row in csv_reader:
                 fen = row['FEN']
                 moves = row['Moves']
+                themes = row['Themes']
+                
+                themesAray = themes.split(' ') if themes else []
+                mateTags = [theme for theme in themesAray if "mateIn" in theme]
+                mateTag = mateTags[0] if mateTags else None
+                    
                 
                 board = chess.Board(fen)
                 game = chess.pgn.Game()
@@ -51,11 +57,11 @@ class Quiz2SQLite:
                         print(f"Fehler beim Parsen des Zugs: {move_uci}")
                         break
         
-                self.process_game(game)
+                self.process_game(game, mateTag)
         
         print(f"PGN-Datei {csv_file_path} erfolgreich verarbeitet.")
         
-    def process_game(self, game):
+    def process_game(self, game, mateTag=None):
         """Verarbeitet ein einzelnes Schachspiel"""
         
         
@@ -83,16 +89,19 @@ class Quiz2SQLite:
      
         
         # Spiel einfügen
+        if not mateTag: mateTag = "unknown"
         self.db_manager.cursor.execute(
-            '''INSERT INTO games (white_player_id, black_player_id, date, event, site, round, white_elo, black_elo, result, eco, source, is_quiz)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
-            (white_player_id, black_player_id, date, event, site, round_info, white_elo, black_elo, result, eco, "Lichess", '1')
+            '''INSERT INTO games (white_player_id, black_player_id, date, event, site, round, white_elo, black_elo, result, eco, source, is_quiz, quiz_tag)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
+            (white_player_id, black_player_id, date, event, site, round_info, white_elo, black_elo, result, eco, "Lichess", '1', mateTag)
         )
         
         game_id = self.db_manager.cursor.lastrowid
         
         # Züge verarbeiten
         self._process_moves(game, game_id)
+        
+        print(f"Spiel mit ID {game_id} erfolgreich verarbeitet.")
         
         # Spielerstatistiken aktualisieren
         
