@@ -1,5 +1,3 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 
 import chess
 import chess.engine
@@ -18,15 +16,15 @@ def extract_eval_from_comment(comment):
         
         try:
             if eval_str == '#':
-                return 10000.0  # Unbestimmtes Matt für aktuelle Seite
+                return 10000.0  # mate in 1 turn (no mate in sight)
             elif eval_str.startswith('#'):
                 mate_moves = int(eval_str[1:])
                 if mate_moves > 0:
-                    return 10000.0 - mate_moves  # Matt in X Zügen
+                    return 10000.0 - mate_moves  # mate in x turns
                 else:
-                    return -10000.0 + mate_moves  # Matt gegen uns in X Zügen
+                    return -10000.0 + mate_moves  # mate in x turns
             else:
-                # Komma durch Punkt ersetzen für deutsche Zahlenformate
+                # commas in German numbers
                 eval_str_fixed = eval_str.replace(',', '.')
                 eval_value = float(eval_str_fixed)
                 return round(eval_value, 2)
@@ -71,26 +69,23 @@ class PositionAnalyzer:
     
     def evaluate_position(self, board, node):
         try:
-            # Prüfe zuerst ob das Spiel beendet ist
+            # check if the board is in a valid state
             if board.is_checkmate():
-                # Wenn Schachmatt, dann hat der aktuelle Spieler (am Zug) verloren
+                # if the game is over, return a large value
                 if board.turn == chess.WHITE:
-                    return -10000.0  # Weiß ist am Zug und Matt → Schwarz hat gewonnen
+                    return -10000.0  # whites turn
                 else:
-                    return 10000.0   # Schwarz ist am Zug und Matt → Weiß hat gewonnen
+                    return 10000.0   # blacks turn 
             
-            # Zuerst versuchen, aus Kommentar zu extrahieren
             if hasattr(node, 'comment') and node.comment:
                 eval_from_comment = extract_eval_from_comment(node.comment)
                 if eval_from_comment is not None:
                     return float(eval_from_comment)
             
-            # Falls Engine verfügbar, Engine-Evaluation
             if self.engine:
                 info = self.engine.analyse(board, chess.engine.Limit(depth=10))
                 score = info["score"]
                 
-                # WICHTIG: white() für konsistente Sicht aus Weißer Perspektive
                 white_score = score.white()
                 
                 if white_score.is_mate():

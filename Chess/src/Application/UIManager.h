@@ -52,13 +52,13 @@ public:
     void ShowGameControlPanel(bool show) { s_ShowGameControlWindow = show; }
     void ShowDatabasePanel(bool show) { s_ShowDatabaseWindow = show; }
     
-    UIAction DrawPlayDatabase(); // Deine Funktion für das DB-Replay-UI
-    void RenderDatabasePanel(bool* p_open); // Dein Panel zum Suchen/Laden von DB-Spielen
+    UIAction DrawPlayDatabase(); // Function for DB replay UI
+    void RenderDatabasePanel(bool* p_open); // Panel for searching/loading DB games
     void InitializeDatabasePanel();
 
-    // Methode, die vom DatabasePanel aufgerufen wird, wenn ein Spiel geladen wurde
+    // Method called by DatabasePanel when a game is loaded
     void NotifyGameLoadedFromDatabase(const FullGameData& game_data);
-    // Methode, um das Datenbank-Replay zu beenden
+    // Method to end database replay
     void EndDatabaseReplay();
     
 
@@ -149,13 +149,13 @@ private:
     int m_CurrentDatabaseMoveIndex = -1;
     bool m_RequestMoveListScroll = false;
 
-    std::shared_ptr<Texture> m_BackgroundTexture; // Hintergrundtextur für das UI
+    std::shared_ptr<Texture> m_BackgroundTexture; // Background texture for UI
     WindowManager *m_WindowManager;
     GameStateManager *m_GameStateManager;
     Engine *m_Engine;
     ClockManager *m_ClockManager;
  
-    std::shared_ptr<SubTexture> m_PieceTextures[12]; // Für alle Schachfiguren
+    std::shared_ptr<SubTexture> m_PieceTextures[12]; // For all chess pieces
 
     glm::vec4 m_DarkSquareColour;
     glm::vec4 m_LightSquareColour;

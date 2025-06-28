@@ -30,7 +30,7 @@
 
 #include "Enums.h"
 
-#define LIMIT 150
+#define LIMIT 300
 
 
 /**
@@ -212,12 +212,12 @@ void UIManager::Init() {
     ImGui_ImplOpenGL3_Init("#version 450");
     
     // Schachfiguren-Texturen laden
-    // Angenommen, es gibt eine Funktion zum Laden von Texturen
+    // Load chess pieces texture
     std::shared_ptr<Texture> spriteSheet = std::make_shared<Texture>(Resources::Textures::CHESS_PIECES, sizeof(Resources::Textures::CHESS_PIECES)); // Load the chess pieces texture from resources
     
-    // SubTexturen für alle Figuren einrichten
-    float spriteWidth = 1.0f / 6.0f;   // 6 Spalten im Spritesheet
-    float spriteHeight = 1.0f / 2.0f;  // 2 Zeilen (weiß/schwarz)
+    // Setup sub-textures for all pieces
+    float spriteWidth = 1.0f / 6.0f;   // 6 columns in spritesheet
+    float spriteHeight = 1.0f / 2.0f;  // 2 rows (white/black)
     
     const float tileSize = (float)spriteSheet->GetWidth() / 6.0f; // Calculate the size of each tile in the chess pieces texture
     for (int y = 0; y < 2; y++) // Loop through the rows of the spritesheet
@@ -254,12 +254,12 @@ void UIManager::JumpToDatabaseMove(int move_index) {
     for (int i = 0; i <= move_index; i++) {
         const auto& move_data = m_DatabaseMoveList[i];
         
-        // UCI-Zug in Square-Format 
+        // UCI move in Square format 
         if (move_data.uci.length() >= 4) {
             std::string from_str = move_data.uci.substr(0, 2);
             std::string to_str = move_data.uci.substr(2, 2);
             
-            // String zu Square konvertieren (a1 = 0, b1 = 1, etc.)
+            // Convert string to Square (a1 = 0, b1 = 1, etc.)
             Square from = (from_str[0] - 'a') + (from_str[1] - '1') * 8;
             Square to = (to_str[0] - 'a') + (to_str[1] - '1') * 8;
             
@@ -296,7 +296,7 @@ void UIManager::InitializeEvaluationGraph() {
             m_GameStateManager->SetCurrentMoveIndex(-1);
             std::cout << "Jump to start position" << std::endl;
         } else {
-            // KORRIGIERT: half_move_index - 1 für Halbzug-Liste
+            // CORRECTED: half_move_index - 1 for half-move list
             int move_index = half_move_index - 1;
             if (move_index < m_DatabaseMoveList.size()) {
                 std::cout << "Jump to half-move: " << move_index << " (" << m_DatabaseMoveList[move_index].san << ")" << std::endl;
@@ -343,11 +343,11 @@ UIAction UIManager::Draw(AppState currentAppState) {
     ImFont* responsiveFont = m_FontSmall; // Default
     
     if (window_size.y < 500) {
-        responsiveFont = m_FontSmall;  // Kleine Bildschirme
+        responsiveFont = m_FontSmall;  // Small screens
     } else if (window_size.y < 700) {
-        responsiveFont = m_FontMedium;  // Große Bildschirme  
+        responsiveFont = m_FontMedium;  // Large screens  
     } else if (window_size.y < 900) {
-        responsiveFont = m_FontLarge; // Sehr große Bildschirme
+        responsiveFont = m_FontLarge; // Very large screens
     } else {
         responsiveFont = m_FontXLarge;
     }
@@ -518,7 +518,7 @@ UIAction UIManager::DrawPauseMenu(){
         ImVec2 availspace = ImGui::GetContentRegionAvail();
         
         float button_height = availspace.y / 5.0f; // Set button height to 20% of the available height
-        float button_width = actualSize.x * 0.8f;  // 25% der Fensterbreite
+        float button_width = actualSize.x * 0.8f;  // 80% of window width
         float button_spacing_y = button_height*0.5f;
 
         ImGui::Spacing(); // Add some space before the buttons
@@ -906,10 +906,10 @@ UIAction UIManager::DrawPlayLocal(){
 
     ImGui::Spacing(); ImGui::Spacing(); ImGui::Spacing();
 
-    // Centered buttons - 1/4 der verfügbaren Breite mit mehr Abstand
-    float button_width = window_size.x * 0.25f;  // 25% der Fensterbreite
+    // Centered buttons - 1/4 of available width with more spacing
+    float button_width = window_size.x * 0.25f;  // 25% of window width
     float button_height = 60.0f;
-    float button_spacing_y = 30.0f;  // Mehr Abstand zwischen Buttons
+    float button_spacing_y = 30.0f;  // More spacing between buttons
 
     SetCursorForCenteredElement(button_width, window_size);
     if (ImGui::Button("Engine", ImVec2(button_width, button_height))) requestedAction = UIAction::PlayLocalEngine;
@@ -917,10 +917,10 @@ UIAction UIManager::DrawPlayLocal(){
 
     SetCursorForCenteredElement(button_width, window_size);
     if (ImGui::Button("Human", ImVec2(button_width, button_height))) requestedAction = UIAction::PlayLocalHuman;
-    ImGui::Dummy(ImVec2(1.0f, button_spacing_y * 2.0f));  // Doppelter Abstand vor Back-Button
+    ImGui::Dummy(ImVec2(1.0f, button_spacing_y * 2.0f));  // Double spacing before Back button
 
-    // Back button - etwas schmaler
-    float back_button_width = window_size.x * 0.15f;  // 15% der Fensterbreite
+    // Back button - slightly narrower
+    float back_button_width = window_size.x * 0.15f;  // 15% of window width
     SetCursorForCenteredElement(back_button_width, window_size);
     if (ImGui::Button("Back", ImVec2(back_button_width, button_height * 0.8f))) requestedAction = UIAction::Back;
 
@@ -940,10 +940,10 @@ UIAction UIManager::DrawPlayNetwork(){
 
     ImGui::Spacing(); ImGui::Spacing(); ImGui::Spacing();
 
-    // Centered buttons - 1/4 der verfügbaren Breite mit mehr Abstand
-    float button_width = window_size.x * 0.25f;  // 25% der Fensterbreite
+    // Centered buttons - 1/4 of available width with more spacing
+    float button_width = window_size.x * 0.25f;  // 25% of window width
     float button_height = 60.0f;
-    float button_spacing_y = 30.0f;  // Mehr Abstand zwischen Buttons
+    float button_spacing_y = 30.0f;  // More spacing between buttons
 
     SetCursorForCenteredElement(button_width, window_size);
     if (ImGui::Button("Host P2P Game", ImVec2(button_width, button_height))) requestedAction = UIAction::PlayNetworkHostP2P;
@@ -1104,7 +1104,7 @@ UIAction UIManager::DrawPlayQuizzes() {
     }
     
     ImGui::SameLine();
-    char buffer[150];
+    char buffer[LIMIT];
     sprintf(buffer, "Found %zu quizzes\0", m_CachedGameHeaders.size());
     // Display result count
     ImVec2 textsize = ImGui::CalcTextSize(buffer);
@@ -1189,6 +1189,8 @@ UIAction UIManager::DrawAnalyzeGamesMenu() {
 
     static int filterType = 0;
     static float evalDiff = 2.5;
+    static bool firstLoad = true; // HINZUGEFÜGT: Flag für ersten Aufruf
+    
     const char* filterOptions[] = {
         "All Games",
         "Games with Blunder",
@@ -1200,13 +1202,11 @@ UIAction UIManager::DrawAnalyzeGamesMenu() {
     
     float spacing = ImGui::GetStyle().ItemSpacing.x;
     float totalWidth = contentRegion.x;
-    float elementWidth = (totalWidth - spacing) * 0.5f; // Subtract spacing, then divide
-
+    float elementWidth = (totalWidth - spacing) * 0.5f;
 
     ImGui::SetNextItemWidth(elementWidth);
-    static char analyzeSearch[128] = "";
     bool searchChanged = ImGui::InputTextWithHint("##AnalyzeGlobalSearch", "Search players, results, dates...", 
-        analyzeSearch, sizeof(analyzeSearch));
+        m_DatabaseFilters.globalSearch, sizeof(m_DatabaseFilters.globalSearch));
 
     ImGui::SameLine();
     ImGui::SetNextItemWidth(elementWidth);
@@ -1217,57 +1217,58 @@ UIAction UIManager::DrawAnalyzeGamesMenu() {
         sliderChanged = ImGui::SliderFloat("Min. eval-difference", &evalDiff, 1.0f, 10.0f, "%.1f");
     }
 
+    auto getDbSortColumn = [](int gui_column) -> int {
+        switch (gui_column) {
+            case 0: return 0;  // ID -> game_id
+            case 1: return 1;  // White Player -> white_player_name  
+            case 2: return 2;  // Black Player -> black_player_name
+            case 3: return 3;  // Result -> result
+            case 4: return 4;  // Date -> date
+            default: return 0; 
+        }
+    };
 
-    if (searchChanged || filterChanged || sliderChanged) {
+    // KORRIGIERT: Lade Daten beim ersten Aufruf ODER bei Änderungen
+    if (firstLoad || searchChanged || filterChanged || sliderChanged) {
+        if (firstLoad) {
+            std::cout << "First load of analyze menu - loading all games..." << std::endl;
+            firstLoad = false;
+        }
+        int dbSortColumn = getDbSortColumn(m_DatabaseFilters.sortColumn);
+        bool sortAscending = m_DatabaseFilters.sortAscending;
+
 
         if (filterType == 0) {
-            // "All Games"
-            std::cout << "Loading all games..." << std::endl;
-            m_CachedGameHeaders = Application::Get().GetChessDatabase()->findGamesGlobalSearch("", 0, true, LIMIT);
+            std::cout << "Loading all games with search term: '" << m_DatabaseFilters.globalSearch << "'" << std::endl;
+            m_CachedGameHeaders = Application::Get().GetChessDatabase()->findGamesLimitedSearch(
+                std::string(m_DatabaseFilters.globalSearch), dbSortColumn, sortAscending, LIMIT);
         } else if (filterType == 1) {
-            // "Games with Blunder"
-            std::cout << "Loading games with blunder, evalDiff: " << evalDiff << std::endl;
-            m_CachedGameHeaders = Application::Get().GetChessDatabase()->findGamesWithBlunder((float)evalDiff, LIMIT);
+            std::cout << "Loading games with blunder..." << std::endl;
+            m_CachedGameHeaders = Application::Get().GetChessDatabase()->findGamesWithBlunder(
+                (float)evalDiff, LIMIT);
         } else if (filterType == 2) {
-            // "Games with Comeback" - implementiere diese Funktion oder verwende einen Platzhalter
-            std::cout << "Loading games with comeback (placeholder)..." << std::endl;
+            std::cout << "Loading games with comeback..." << std::endl;
             m_CachedGameHeaders = Application::Get().GetChessDatabase()->findGamesWithComeback(LIMIT);
         } else if (filterType == 3) {
-            // "Games with Missed Mate"
             std::cout << "Loading games with missed mate..." << std::endl;
             m_CachedGameHeaders = Application::Get().GetChessDatabase()->findGamesWithMissedMate(LIMIT);
         } else if (filterType == 4) {
-            // "Perfect Games"
             std::cout << "Loading perfect games..." << std::endl;
             m_CachedGameHeaders = Application::Get().GetChessDatabase()->findPerfectGames(LIMIT);
         }
-
     }
 
-    
-    
-
-
-    // Suchfeld
-    //ImVec2 search_size = ImVec2(contentRegion.x*0.5f, contentRegion.y * 0.1f);
-    //SetCursorForCenteredElement(contentRegion.x*0.5f, contentRegion);
-    
     if (searchChanged) {
-        
         requestedAction = UIAction::RefreshDatabase;
     }
    
     ImGui::Spacing();
+    
     float backButtonHeight = std::max(25.0f, ImGui::GetTextLineHeight() * 1.5f);
     float bottomMargin = std::max(5.0f, contentRegion.y * 0.02f);
     float buttonRowHeight = backButtonHeight + bottomMargin + ImGui::GetStyle().ItemSpacing.y; // Add spacing if needed
 
-    
 
-
-    
-
-    // Tabelle mit scrollbarem Inhalt
     ImVec2 table_size = ImVec2(contentRegion.x, contentRegion.y * 0.6f);
     ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(12.0f, 8.0f));
     SetCursorForCenteredElement(table_size.x, contentRegion);
@@ -1289,14 +1290,30 @@ UIAction UIManager::DrawAnalyzeGamesMenu() {
         ImGui::TableSetupScrollFreeze(0, 1);
         ImGui::TableHeadersRow();
 
-        // Sortierung (optional)
         ImGuiTableSortSpecs* sortSpecs = ImGui::TableGetSortSpecs();
         if (sortSpecs && sortSpecs->SpecsDirty) {
-            // Sortierlogik wie im Datenbankmenü
+            if (sortSpecs->SpecsCount > 0) {
+                const ImGuiTableColumnSortSpecs& spec = sortSpecs->Specs[0];
+                
+                // Update filter settings
+                m_DatabaseFilters.sortColumn = spec.ColumnIndex;
+                m_DatabaseFilters.sortAscending = (spec.SortDirection == ImGuiSortDirection_Ascending);
+                
+                std::cout << "Sort changed: GUI column " << spec.ColumnIndex 
+                        << " -> DB column " << getDbSortColumn(spec.ColumnIndex)
+                        << ", ascending: " << m_DatabaseFilters.sortAscending << std::endl;
+                
+                int dbSortColumn = getDbSortColumn(m_DatabaseFilters.sortColumn);
+                
+                if (filterType == 0) {
+                    m_CachedGameHeaders = Application::Get().GetChessDatabase()->findGamesLimitedSearch(
+                        "", dbSortColumn, m_DatabaseFilters.sortAscending, LIMIT);
+                }
+                // Add sorting for other filter types if needed...
+            }
             sortSpecs->SpecsDirty = false;
         }
-
-        // Dummy: Zeige die gleichen Spiele wie im Datenbankmenü (m_CachedGameHeaders)
+        // Display the actual data from m_CachedGameHeaders
         for (int row = 0; row < m_CachedGameHeaders.size(); row++) {
             const auto& game = m_CachedGameHeaders[row];
             ImGui::TableNextRow();
@@ -2248,16 +2265,22 @@ UIAction UIManager::DrawPlayNetworkJoin(){
 UIAction UIManager::DrawGameOverDialog() {
     // Query GameStateManager to get game over status and winner/reason
     bool isMate = m_GameStateManager->IsMate();
-    bool isStalemate = m_GameStateManager->IsGameOver() && !isMate; // Simple way to check stalemate if not mate
+    bool isStalemate = m_GameStateManager->IsStaleMate();
+    bool isTimeOut = m_GameStateManager->IsTimeOut();
     UIAction action = UIAction::None;
     const char* popup_title = "Game Over!";
+    
     if (isMate) {
        // Determine winner based on who's turn it is when mate is detected
-       // This logic might need refinement depending on how GSM reports winner
+       // The player whose turn it is when mate is detected is the one who got checkmated
        Colour playerTurn = m_GameStateManager->GetBoard().GetPlayerTurn(); // Player *to move* is checkmated
        popup_title = (playerTurn == Colour::White) ? "Checkmate! (Black Wins)" : "Checkmate! (White Wins)";
     } else if (isStalemate) {
        popup_title = "Stalemate!";
+    } else if (isTimeOut) {
+       // For timeout, the player who ran out of time loses
+       bool whiteTimeOut = m_GameStateManager->IsWhiteTimeOut();
+       popup_title = whiteTimeOut ? "Time Out! (Black Wins)" : "Time Out! (White Wins)";
     }
 
     ImGui::OpenPopup(popup_title);

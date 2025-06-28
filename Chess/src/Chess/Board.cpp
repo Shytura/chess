@@ -29,13 +29,13 @@ static constexpr std::array<BitBoard, PieceTypeCount> s_PieceBitBoards = {
     0b0001000000000000000000000000000000000000000000000000000000010000   // Kings
 };
 
-//stores where all pieces of each color are situated. not differentiating between piece type. Usefull for saying which piece is which color in combination with above bitboard list.
+// Stores where all pieces of each color are situated. Not differentiating between piece type. Useful for saying which piece is which color in combination with above bitboard list.
 static constexpr std::array<BitBoard, ColourCount> s_ColourBitBoards = {
     0b0000000000000000000000000000000000000000000000001111111111111111,  // White Pieces
     0b1111111111111111000000000000000000000000000000000000000000000000   // Black pieces
 };
 
-//4 bitboard fields that kings can move in a castling including kings starting field  
+// 4 bitboard fields that kings can move in a castling including kings starting field  
 static constexpr std::array<BitBoard, 4> s_CastlingPaths = {
 	0x70, 0x70ull << 56, 0xE, 0xEull << 56
 };
@@ -57,12 +57,12 @@ void Board::Reset() {
 //FEN consisist of multiple data: Piece positions, player turn, castling rights, en passant square
 
 void Board::FromFEN(const std::string& fen) {
-    m_Board.fill(Piece::None); //fills board with empty fields
-    m_PieceBitBoards.fill(0); //removes all pieces from bitboard containing all pieces
-    m_ColourBitBoards.fill(0); //remove all bits set in the color bitboard 
-    m_CastlingPath.fill(0xFFFFFFFFFFFFFFFF); //fills currently possible castling path with all 1s ??? 
+    m_Board.fill(Piece::None); // fills board with empty fields
+    m_PieceBitBoards.fill(0); // removes all pieces from bitboard containing all pieces
+    m_ColourBitBoards.fill(0); // remove all bits set in the color bitboard 
+    m_CastlingPath.fill(0xFFFFFFFFFFFFFFFF); // fills currently possible castling path with all 1s
 
-    StringParser fenParser(fen); //create string parser object
+    StringParser fenParser(fen); // create string parser object
 
     std::string_view board; //create stringlike object idk ???
     fenParser.Next(board); //make parse split the string (based on space in string), first part of string is stored in board variable (piece positions)

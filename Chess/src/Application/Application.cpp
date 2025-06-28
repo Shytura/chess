@@ -113,34 +113,34 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
     );
     #ifdef _WIN32
     try {
-        std::filesystem::path db_fs_path = m_executablePath /"src/Application/chess.db"; // Erstelle als filesystem::path
+        std::filesystem::path db_fs_path = m_executablePath /"src/Application/chess.db"; // Create as filesystem::path
 
-        // Konvertiere zu std::string (UTF-8 bevorzugt) bevor du es an ChessDatabase übergibst
-        std::string db_path_for_constructor = db_fs_path.u8string(); // oder .string()
+        // Convert to std::string (UTF-8 preferred) before passing to ChessDatabase
+        std::string db_path_for_constructor = db_fs_path.u8string(); // or .string()
 
-        m_chess_db = std::make_unique<ChessDatabase>(db_path_for_constructor); // Übergib std::string
-        std::cout << "Datenbank '" << db_path_for_constructor << "' erfolgreich initialisiert." << std::endl;
+        m_chess_db = std::make_unique<ChessDatabase>(db_path_for_constructor); // Pass std::string
+        std::cout << "Database '" << db_path_for_constructor << "' successfully initialized." << std::endl;
 
     } catch (const std::runtime_error& e) {
-        std::cerr << "FEHLER beim Initialisieren der Datenbank: " << e.what() << std::endl;
-        m_chess_db = nullptr; // Wichtig für Fehlerfälle
+        std::cerr << "ERROR initializing database: " << e.what() << std::endl;
+        m_chess_db = nullptr; // Important for error cases
     } catch (...) {
-        std::cerr << "Unbekannter FEHLER beim Initialisieren der Datenbank." << std::endl;
+        std::cerr << "Unknown ERROR initializing database." << std::endl;
         m_chess_db = nullptr;
     }
     #else
     try {
-        const std::filesystem::path db_filename = m_executablePath / "src" / "Application" / "chess.db"; // <<< DEIN DATENBANKDATEINAME
+        const std::filesystem::path db_filename = m_executablePath / "src" / "Application" / "chess.db"; // Your database filename
 
-        // Du kannst hier auch einen Pfad angeben, z.B. "data/chess_games.db"
-        // Stelle sicher, dass das Verzeichnis existiert oder SQLite es erstellen kann.
+        // You can also specify a path here, e.g. "data/chess_games.db"
+        // Make sure the directory exists or SQLite can create it.
         m_chess_db = std::make_unique<ChessDatabase>(db_filename);
-        std::cout << "Datenbank '" << db_filename << "' erfolgreich initialisiert." << std::endl;
+        std::cout << "Database '" << db_filename << "' successfully initialized." << std::endl;
     } catch (const std::runtime_error& e) {
-        std::cerr << "FEHLER beim Initialisieren der Datenbank: " << e.what() << std::endl;
-        m_chess_db = nullptr; // Wichtig für Fehlerfälle
+        std::cerr << "ERROR initializing database: " << e.what() << std::endl;
+        m_chess_db = nullptr; // Important for error cases
     } catch (...) {
-        std::cerr << "Unbekannter FEHLER beim Initialisieren der Datenbank." << std::endl;
+        std::cerr << "Unknown ERROR initializing database." << std::endl;
         m_chess_db = nullptr;
     }
     #endif
@@ -264,12 +264,15 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
                         }
                         
                     }
-                } else if (m_UI && settings && strlen(settings->m_LocalOpponentName) == 0) {//P2P Mode
+                } else if (m_UI && settings) { // P2P Mode - color is 0
+                    // In P2P mode, accept names from clients
                     if(settings->m_LocalPlayerName[0] == '\0') {
+                        // First name received - assign to local player
                         strncpy(settings->m_LocalPlayerName, receivedPlayerName.c_str(), sizeof(settings->m_LocalPlayerName) - 1);
                         settings->m_LocalPlayerName[sizeof(settings->m_LocalPlayerName) - 1] = '\0';
                         std::cout << "Local player name set to: " << settings->m_LocalPlayerName << std::endl;
-                    }else {
+                    } else if(settings->m_LocalOpponentName[0] == '\0') {
+                        // Second name received - assign to opponent
                         strncpy(settings->m_LocalOpponentName, receivedPlayerName.c_str(), sizeof(settings->m_LocalOpponentName) - 1);
                         settings->m_LocalOpponentName[sizeof(settings->m_LocalOpponentName) - 1] = '\0';
                         m_NetworkManager->sendNames(settings->m_LocalPlayerName);  
@@ -617,6 +620,10 @@ void Application::HandleUIAction(UIAction action) {
                     break;
                 case UIAction::StartServerP2P:
                     if (m_NetworkManager) {
+                        // Clear player names for P2P mode so host can receive client names properly
+                        settings->m_LocalPlayerName[0] = '\0';
+                        settings->m_LocalOpponentName[0] = '\0';
+                        
                         int port = atoi(settings->networkPort); // Get port from UI
                         
                         m_NetworkManager->startServer(port, 1);
@@ -841,7 +848,7 @@ void Application::HandleUIAction(UIAction action) {
                 case UIAction::RefreshDatabase: {
                     UIManager::DatabaseFilters filters = m_UI->GetDatabaseFilters();
 
-                    m_UI->SetDatabaseGames(m_chess_db->findGamesGlobalSearch(filters.globalSearch, filters.sortColumn, filters.sortAscending));
+                    m_UI->SetDatabaseGames(m_chess_db->findGamesLimitedSearch(filters.globalSearch, filters.sortColumn, filters.sortAscending));
                     break;
                 }
                 case UIAction::LoadDatabaseGame: {
@@ -866,7 +873,12 @@ void Application::HandleUIAction(UIAction action) {
                     
                     break;
                 }
-                case UIAction::Back: m_AppState = AppState::PlayMenu; break;
+                case UIAction::Back: 
+                    // Clear player names from analyze games so they don't appear in network menus
+                    settings->m_LocalPlayerName[0] = '\0';
+                    settings->m_LocalOpponentName[0] = '\0';
+                    m_AppState = AppState::PlayMenu; 
+                    break;
                 default: break;    
             }
             break;
@@ -875,7 +887,7 @@ void Application::HandleUIAction(UIAction action) {
                 case UIAction::RefreshDatabase: {
                     UIManager::DatabaseFilters filters = m_UI->GetDatabaseFilters();
 
-                    m_UI->SetDatabaseGames(m_chess_db->findGamesGlobalSearch(filters.globalSearch, filters.sortColumn, filters.sortAscending));
+                    m_UI->SetDatabaseGames(m_chess_db->findGamesLimitedSearch(filters.globalSearch, filters.sortColumn, filters.sortAscending));
                     break;
                 }
                 case UIAction::LoadDatabaseGame: {
@@ -900,15 +912,23 @@ void Application::HandleUIAction(UIAction action) {
                     
                     break;
                 }
-                case UIAction::Back: m_AppState = AppState::PlayMenu; break;
+                case UIAction::Back: 
+                    // Clear player names from database screen so they don't appear in network menus
+                    settings->m_LocalPlayerName[0] = '\0';
+                    settings->m_LocalOpponentName[0] = '\0';
+                    m_AppState = AppState::PlayMenu; 
+                    break;
                 default: break;    
             }
             break;
         case AppState::DatabaseGame:
                     switch(action) {
                         case UIAction::Back:
-                    m_AppState = AppState::PlayMenu; // Zurück zum Spielmenü
-                    m_GameState->Reset(); // Spielzustand zurücksetzen
+                    m_AppState = AppState::PlayMenu; // Back to play menu
+                    m_GameState->Reset(); // Reset game state
+                    // Clear player names from database game so they don't appear in network menus
+                    settings->m_LocalPlayerName[0] = '\0';
+                    settings->m_LocalOpponentName[0] = '\0';
                     break;
                 case UIAction::Resume:
                     m_Clock->Start(); // Falls nötig
@@ -995,6 +1015,7 @@ void Application::HandleUIAction(UIAction action) {
                     m_GameState->SetPlayAgainstEngine(false); // Reset play against engine state
                     m_GameState->SetMate(false); // Reset mate state
                     m_GameState->SetStaleMate(false);
+                    m_GameState->SetTimeOut(false); // Reset timeout state
 
                     break;
                  // Maybe allow "Play Again" action?

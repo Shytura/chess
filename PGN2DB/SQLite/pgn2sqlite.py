@@ -15,23 +15,21 @@ from opening_manager import OpeningManager
 
 def strip_eval_from_comment(comment):
     if comment:
-        # Entfernt alle [%eval ...] inkl. vorangestelltem Leerzeichen
         return re.sub(r'\s*\[%eval [^\]]+\]', '', comment).strip()
     return ''
 
 class PGN2SQLite:
     def __init__(self, db_name="chess.db", engine_path="../../Chess/engines/stockfish.exe"):
         """Initialisiert den PGN zu SQLite Parser"""
-        # Konfiguration
+        # configure database
         self.config = DatabaseConfig(db_name)
         
-        # Module initialisieren
+        # initialize components
         self.db_manager = DatabaseManager(self.config)
         self.player_manager = PlayerManager(self.db_manager)
         self.position_analyzer = PositionAnalyzer(self.db_manager, engine_path)
         self.opening_manager = OpeningManager(self.db_manager)
         
-        # Tabellen erstellen
         self.db_manager.create_tables()
     
     def parse_pgn_file(self, pgn_file_path):
@@ -57,7 +55,6 @@ class PGN2SQLite:
         """Verarbeitet ein einzelnes Schachspiel"""
         headers = game.headers
         
-        # Hilfsfunktion für Integer-Header
         def get_int_header(header_dict, key, default_val=0):
             value_str = header_dict.get(key)
             if value_str and value_str.strip():
@@ -65,7 +62,7 @@ class PGN2SQLite:
                 except ValueError: return default_val
             return default_val
         
-        # Header extrahieren
+        # extract game headers
         white = headers.get("White", "Unknown")
         black = headers.get("Black", "Unknown")
         date = headers.get("Date", "????-??-??")
@@ -84,11 +81,9 @@ class PGN2SQLite:
         source = headers.get("Source", "The Week in Chess")
         annotator = headers.get("Annotator", source)  
         
-        # Spieler verwalten
         white_player_id = self.player_manager.get_or_create_player(white, white_elo, white_title, white_fide_id)
         black_player_id = self.player_manager.get_or_create_player(black, black_elo, black_title, black_fide_id)
         
-        # Spiel einfügen
         self.db_manager.cursor.execute(
             '''INSERT INTO games (white_player_id, black_player_id, date, event, site, round, white_elo, black_elo, result, eco, source, is_quiz)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
@@ -96,22 +91,16 @@ class PGN2SQLite:
         )
         
         game_id = self.db_manager.cursor.lastrowid
-        
-        # Züge verarbeiten
+
         self._process_moves(game, game_id, annotator)
         
-        # Spielerstatistiken aktualisieren
         self.player_manager.update_player_stats(white_player_id, black_player_id, result)
         
-        # Eröffnungsstatistiken aktualisieren
         if eco != "?" and opening != "Unknown":
             self.opening_manager.update_opening_stats(eco, opening, result)
         
         self.db_manager.conn.commit()
     
-    
-
-    # ...existing code...
 
     def _process_moves(self, game, game_id, annotator):
         """Verarbeitet nur die Hauptvariante eines Spiels (keine Nebenvarianten)"""
@@ -124,24 +113,20 @@ class PGN2SQLite:
                 uci_move = move.uci()
                 board.push(move)
 
-                # Kommentare und NAGs auslesen
                 comment = node.comment
                 nags = list(node.nags)
 
-                # Engine-Evaluation (wie gehabt)
                 current_eval = self.position_analyzer.evaluate_position(board, node)
                 eval_diff = round(current_eval - last_eval, 2)
                 position_id = self.position_analyzer.get_or_create_position(board.fen())
                 white_move_int = 1 if white_move else 0
 
-                # Zug speichern
                 self.db_manager.cursor.execute('''
                     INSERT INTO moves (game_id, move_number, white_move, move_san, move_uci, position_id, eval_before, eval_after, eval_diff)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ''', (game_id, move_number, white_move_int, san_move, uci_move, position_id, last_eval, current_eval, eval_diff))
                 move_id = self.db_manager.cursor.lastrowid
 
-                # Kommentare speichern
                 if comment and comment.strip():
                     clean_comment = strip_eval_from_comment(comment)
                     if clean_comment:
@@ -150,31 +135,26 @@ class PGN2SQLite:
                             VALUES (?, ?, ?)
                         ''', (move_id, annotator, clean_comment))
 
-                # NAGs speichern (optional)
                 if nags:
                     self.db_manager.cursor.execute('''
                         INSERT INTO nags (move_id, nags)
                         VALUES (?, ?)
                     ''', (move_id, str(nags)))
 
-                # Für Schwarz den Zugzähler erhöhen
                 if not white_move:
                     move_number += 1
             else:
                 current_eval = last_eval
 
-            # NUR die Hauptvariante (erste Variation) verarbeiten - KEINE Nebenvarianten!
             if node.variations:
                 process_node(node.variations[0], board, move_number, not white_move, current_eval)
 
             if move is not None:
                 board.pop()
 
-        # Starte mit der ersten Variation (dem ersten Zug)
         if game.variations:
             process_node(game.variations[0], board, 1, True, self.position_analyzer.evaluate_position(board, game))
         
-    # Delegierte Methoden
     def get_player_stats(self, player_name):
         return self.player_manager.get_player_stats(player_name)
     

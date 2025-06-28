@@ -19,21 +19,21 @@ std::string formatEvaluation(double eval) {
     char evalText[16];
     
     if (eval >= 10000.0) {
-        // Weiß hat gewonnen (KORRIGIERT)
+        // White has won 
         snprintf(evalText, sizeof(evalText), "1-0");
     } else if (eval >= 9500.0) {
-        // Matt für Weiß in X Zügen (KORRIGIERT)
+        // Mate for White in X moves 
         int mateIn = (int)(10000.0 - eval);
         snprintf(evalText, sizeof(evalText), "M%d", mateIn);
     } else if (eval <= -10000.0) {
-        // Schwarz hat gewonnen (KORRIGIERT)  
+        // Black has won 
         snprintf(evalText, sizeof(evalText), "0-1");
     } else if (eval <= -9500.0) {
-        // Matt für Schwarz in X Zügen (KORRIGIERT)
+        // Mate for Black in X moves 
         int mateIn = (int)(10000.0 + eval);
         snprintf(evalText, sizeof(evalText), "-M%d", mateIn);
     } else {
-        // Normale Eval-Werte
+        // Normal eval values
         if (eval > 0)
             snprintf(evalText, sizeof(evalText), "+%.2f", eval);
         else
@@ -45,9 +45,9 @@ std::string formatEvaluation(double eval) {
 
 ImVec4 getEvalColor(double eval) {
     if (eval >= 9500.0) {
-        return ImVec4(0.5f, 0.8f, 0.5f, 1.0f); // Grün für Weiß-Sieg/Vorteil (KORRIGIERT)
+        return ImVec4(0.5f, 0.8f, 0.5f, 1.0f); // Green for White win/advantage 
     } else if (eval <= -9500.0) {
-        return ImVec4(0.8f, 0.5f, 0.5f, 1.0f); // Rot für Schwarz-Sieg/Vorteil (KORRIGIERT)
+        return ImVec4(0.8f, 0.5f, 0.5f, 1.0f); // Red for Black win/advantage 
     } else {
         return ImVec4(0.9f, 0.9f, 0.9f, 1.0f); // Normal
     }
@@ -97,15 +97,15 @@ void UIManager::RenderNavigationRow(){
                         JumpToDatabaseMove(prevIndex);
                     }
                     
-                    // Graph-Synchronisation OHNE Auto-Scroll
+                    // Graph synchronization WITHOUT auto-scroll
                     if (m_EvaluationGraph) {
-                        m_EvaluationGraph->SetSelectedMoveIndex(prevIndex, false); // <- false = kein Auto-Scroll
+                        m_EvaluationGraph->SetSelectedMoveIndex(prevIndex, false); // <- false = no auto-scroll
                     }
                 }
             } else {
                 m_GameStateManager->StepBackwards();
             }
-            m_RequestMoveListScroll = true; // <- NUR bei Navigation-Buttons
+            m_RequestMoveListScroll = true; // <- ONLY for navigation buttons
         }
         if (ImGui::IsItemHovered()) {
             ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(12, 6));
@@ -124,15 +124,15 @@ void UIManager::RenderNavigationRow(){
                 if (nextIndex < m_DatabaseMoveList.size()) {
                     JumpToDatabaseMove(nextIndex);
                     
-                    // Graph-Synchronisation OHNE Auto-Scroll
+                    // Graph synchronization WITHOUT auto-scroll
                     if (m_EvaluationGraph) {
-                        m_EvaluationGraph->SetSelectedMoveIndex(nextIndex, false); // <- false = kein Auto-Scroll
+                        m_EvaluationGraph->SetSelectedMoveIndex(nextIndex, false); // <- false = no auto-scroll
                     }
                 }
             } else {
                 m_GameStateManager->StepForwards();
             }
-            m_RequestMoveListScroll = true; // <- NUR bei Navigation-Buttons
+            m_RequestMoveListScroll = true; // <- ONLY for navigation buttons
         }
         if (ImGui::IsItemHovered()) {
             ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(12, 6));
@@ -164,7 +164,7 @@ void UIManager::RenderNavigationRow(){
 void UIManager::RenderClockRow(){
     ImGui::Text("Chess Clock");
 
-    // Verbleibende Zeit für beide Spieler anzeigen
+    // Remaining time for both players display
     std::pair<int, int> remainingTimes =  m_GameStateManager->GetRemainingTimes();
     ImGui::Text("White: %s", formatTimeOld(remainingTimes.first).c_str());
     ImGui::Text("Black: %s", formatTimeOld(remainingTimes.second).c_str());
@@ -275,22 +275,21 @@ UIAction UIManager::RenderGameControlPanel(bool* show) {
     ImGuiTableFlags table_flags = ImGuiTableFlags_Borders |
                                 ImGuiTableFlags_ScrollY | 
                                 ImGuiTableFlags_RowBg |
-                                ImGuiTableFlags_SizingStretchProp; // <-- CHANGED
+                                ImGuiTableFlags_SizingStretchProp;
 
-    if (ImGui::BeginTable("CommentsTable", 2, table_flags)) { // <-- CHANGED
+    if (ImGui::BeginTable("CommentsTable", 2, table_flags)) { 
         ImGui::TableSetupScrollFreeze(0, 1); // Freeze the header row
 
         // With a proportional sizing policy, the third parameter is a 'weight', not pixels.
         // We no longer need ImGuiTableColumnFlags_WidthFixed.
         // The tableSize variable is also no longer needed for this.
-        ImGui::TableSetupColumn("Source",    ImGuiTableColumnFlags_None, 0.2f); // <-- CHANGED
-        ImGui::TableSetupColumn("Comment", ImGuiTableColumnFlags_None, 0.8f); // <-- CHANGED
+        ImGui::TableSetupColumn("Source",    ImGuiTableColumnFlags_None, 0.2f); 
+        ImGui::TableSetupColumn("Comment", ImGuiTableColumnFlags_None, 0.8f); 
 
         
         ImGui::TableHeadersRow();
         
         if (comments && comments->size() > 0) {
-            // ... the rest of your loop code is perfectly fine ...
             int commentIdx = 0;
             for (const auto& comment : *comments) {
                 ImGui::TableNextRow();
@@ -308,7 +307,6 @@ UIAction UIManager::RenderGameControlPanel(bool* show) {
     ImGui::PopStyleVar(4);
     ImGui::EndChild();
     
-    // --- Input field fixed at the bottom ---
     ImGui::Spacing();
     
     static char commentInput[256] = "";
@@ -451,9 +449,9 @@ void UIManager::RenderMoveList() {
                 if (ImGui::Button(m_DatabaseMoveList[moveIdx].san.c_str(), ImVec2(-FLT_MIN, 0))) {
                     JumpToDatabaseMove(moveIdx);
                     
-                    // Graph-Synchronisation OHNE Auto-Scroll
+                    // Graph synchronization WITHOUT auto-scroll
                     if (m_EvaluationGraph) {
-                        m_EvaluationGraph->SetSelectedMoveIndex(moveIdx, false); // <- false = kein Auto-Scroll
+                        m_EvaluationGraph->SetSelectedMoveIndex(moveIdx, false); // <- false = no auto-scroll
                     }
 
                     std::cout << "Jumped to move " << moveIdx << ": " << m_DatabaseMoveList[moveIdx].san << std::endl;
@@ -511,7 +509,7 @@ void UIManager::RenderMoveList() {
             ImGui::EndTable();
         }
 
-        // KORRIGIERT: Auto-Scroll nur bei Navigation-Buttons, NICHT bei Move-Button-Clicks!
+        // CORRECTED: Auto-scroll only for navigation buttons, NOT for move button clicks!
         if (m_RequestMoveListScroll) {
             // Calculate exact row height based on current style
             float rowHeight = ImGui::GetFrameHeight();
@@ -549,14 +547,12 @@ void UIManager::NotifyGameLoadedFromDatabase(const FullGameData& game_data) {
     GameHeader& header = m_CurrentDatabaseGame.value();
     
     
-    char* whitename = (char*)(header.white_player_name.c_str());
-    char* blackname = (char*)(header.black_player_name.c_str());
-
+    // Copy player names correctly without truncation
+    strncpy(m_PendingGameSettings.m_LocalPlayerName, header.white_player_name.c_str(), sizeof(m_PendingGameSettings.m_LocalPlayerName) - 1);
+    m_PendingGameSettings.m_LocalPlayerName[sizeof(m_PendingGameSettings.m_LocalPlayerName) - 1] = '\0';
     
-    strncpy(m_PendingGameSettings.m_LocalPlayerName, whitename, strlen(whitename) - 1);
-    m_PendingGameSettings.m_LocalPlayerName[strlen(whitename) - 1] = '\0';
-    strncpy(m_PendingGameSettings.m_LocalOpponentName, blackname, strlen(blackname) - 1);
-    m_PendingGameSettings.m_LocalOpponentName[strlen(blackname) - 1] = '\0';
+    strncpy(m_PendingGameSettings.m_LocalOpponentName, header.black_player_name.c_str(), sizeof(m_PendingGameSettings.m_LocalOpponentName) - 1);
+    m_PendingGameSettings.m_LocalOpponentName[sizeof(m_PendingGameSettings.m_LocalOpponentName) - 1] = '\0';
     std::cout << m_PendingGameSettings.m_LocalPlayerName<< " vs " << m_PendingGameSettings.m_LocalOpponentName << std::endl;
     
     m_GameStateManager->Reset();

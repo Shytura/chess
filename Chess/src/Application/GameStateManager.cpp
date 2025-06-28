@@ -39,14 +39,23 @@ UIAction GameStateManager::Update() {
     if(!m_gameStarted) return action;
     
     if(!IsGameOver()){
-        // Nur bei Nicht-Engine-Spielen die Uhr aktualisieren
+        // Only update the clock for non-engine games
         if (!m_playAgainstEngine) {
             m_ClockManager.Update();
+            
+            // Check for timeout
+            if (m_ClockManager.GetWhiteTimeRemaining() <= 0) {
+                m_timeOut = true;
+                m_whiteTimeOut = true;
+            } else if (m_ClockManager.GetBlackTimeRemaining() <= 0) {
+                m_timeOut = true;
+                m_whiteTimeOut = false;
+            }
         }
 
-        if (!m_mate && !m_staleMate ) { //game not over
+        if (!m_mate && !m_staleMate && !m_timeOut) { //game not over
             if(m_playAgainstEngine && m_botColour == m_Board.GetPlayerTurn()){ //bot turn
-                if(m_Engine != nullptr && !m_Engine->m_BestMove.empty()){ //engine available an move ready calculated
+                if(m_Engine != nullptr && !m_Engine->m_BestMove.empty()){ // engine available and move ready calculated
                     auto now = std::chrono::steady_clock::now();
                     auto lastSwitch = m_ClockManager.GetLastSwitch();
                     auto elapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(now - lastSwitch).count();
@@ -58,7 +67,7 @@ UIAction GameStateManager::Update() {
         }
     } 
 
-    if(m_mate || m_staleMate) {
+    if(m_mate || m_staleMate || m_timeOut) {
         m_ClockManager.Stop(); // Stop the clock when the game is over
         action = UIAction::GameOver;
     }
@@ -78,9 +87,9 @@ void GameStateManager::BotMove() {
     /*m_BoardFEN = m_Engine->GetResultingFen(m_BoardFEN, bestMove);
     m_Board.FromFEN(m_BoardFEN);
 
-    if(m_BoardFENprev.size() != m_BoardFENidx) m_BoardFENprev.resize(m_BoardFENidx+1); //increase history array
-    m_BoardFENprev.push_back(m_BoardFEN); //add current fen to history
-    m_BoardFENidx++; //increase index in history array by one*/
+    if(m_BoardFENprev.size() != m_BoardFENidx) m_BoardFENprev.resize(m_BoardFENidx+1); // increase history array
+    m_BoardFENprev.push_back(m_BoardFEN); // add current fen to history
+    m_BoardFENidx++; // increase index in history array by one*/
 
     // Extract start and destination squares
     Square start = SquareFromAlgebraic(bestMove.substr(0, 2));
@@ -140,7 +149,7 @@ bool GameStateManager::PerformMove(Square destination, PieceType promotion, Squa
 
   
 
-            // Bei Engine-Spielen nur Timing-Referenz, keine echte Uhr
+            // For engine games only timing reference, not a real clock
             if (m_playAgainstEngine) {
                 m_ClockManager.SwitchPlayerWithoutTime();
             } else {
@@ -161,8 +170,8 @@ void GameStateManager::SelectPiece(Square boardSquare){
         m_selectedPiece = INVALID_SQUARE;
     }
     else {
-        m_legalMoves = m_Board.GetPieceLegalMoves(boardSquare);//calculate legal moves for clicked piece
-        m_selectedPiece = m_legalMoves == 0 ? INVALID_SQUARE : boardSquare; //in case of no possible legal move of seleceted piece unselect piece else apply selected piece to m_SelectedPiece
+        m_legalMoves = m_Board.GetPieceLegalMoves(boardSquare); // calculate legal moves for clicked piece
+        m_selectedPiece = m_legalMoves == 0 ? INVALID_SQUARE : boardSquare; // if no legal moves for selected piece unselect piece, else apply selected piece to m_SelectedPiece
     }
 }
 void GameStateManager::CancelSelection(){
@@ -291,7 +300,7 @@ bool GameStateManager::LeftMouseUp(glm::vec2 mousePosition, bool boardRotated) {
         CancelSelection();
     }
     if (!movePerformed && !m_promotionMode || movePerformed){
-        CancelSelection();//cancel selection if move was performed or no move was performed while not in promotion mode
+        CancelSelection(); // cancel selection if move was performed or no move was performed while not in promotion mode
     };
     return movePerformed;
 }
@@ -324,6 +333,10 @@ void GameStateManager::Reset(){
     m_Board.Reset();  // Reset FEN string
     m_BoardFEN = Board::StartFen;
     m_KingCheck = 0; //reset
+    m_mate = false; // Reset mate flag
+    m_staleMate = false; // Reset stalemate flag
+    m_timeOut = false; // Reset timeout flag
+    m_whiteTimeOut = false; // Reset white timeout flag
     if (m_Engine){
         m_Engine->Stop();
         //m_Engine->SetPosition(m_BoardFEN,0);

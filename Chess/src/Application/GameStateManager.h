@@ -22,11 +22,16 @@ public:
    
     void SetCurrentFENForDisplay(const std::string& fen);
     const Board& GetBoard() const { return m_Board; }
-    bool IsGameOver() const { return m_mate || m_staleMate; };
+    bool IsGameOver() const { return m_mate || m_staleMate || m_timeOut; };
     bool IsMate() const { return m_mate; };
     bool IsStaleMate() const { return m_staleMate; }
+    bool IsTimeOut() const { return m_timeOut; }
     void SetMate(bool mate) { m_mate = mate; }
     void SetStaleMate(bool staleMate) { m_staleMate = staleMate; }
+    void SetTimeOut(bool timeOut) { m_timeOut = timeOut; }
+    
+    // Get which player ran out of time (only valid when IsTimeOut() is true)
+    bool IsWhiteTimeOut() const { return m_whiteTimeOut; }
     
     bool GetPromotionMode() const { return m_promotionMode; }
     Square GetPromotionSquare() const { return m_promotionSquare; }
@@ -186,6 +191,8 @@ private:
     
     bool m_mate = false;
     bool m_staleMate = false;
+    bool m_timeOut = false;
+    bool m_whiteTimeOut = false; // true if white ran out of time, false if black ran out of time
    
     BitBoard m_legalMoves = 0;
     BitBoard m_KingCheck = 0;

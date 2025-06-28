@@ -49,10 +49,10 @@ namespace {
                 result[s] |= 1ull << (s + 9);
             if (RankOf(s + 8) == RankOf(s + 7) && (s + 7) < 64) // valid for all pawns except the ones on the left side (from whites perspective)
                 result[s] |= 1ull << (s + 7);
-            // Calculates the square in front of the pawn
+            // Calculate the square in front of the pawn
             if (s + 8 < 64)
                 result[s] |= 1ull << (s + 8);
-            // Calculates two squares in frot of the pawn for only the first push
+            // Calculate two squares in front of the pawn for only the first push
             if ((1ull << s) & 0x000000000000FF00)
                 result[s] |= 1ull << (s + 16);
 
@@ -62,10 +62,10 @@ namespace {
                 result[s] |= 1ull << (s - 9);
             if (RankOf(s - 8) == RankOf(s - 7) && (s - 7) < 64)
                 result[s] |= 1ull << (s - 7);
-            // Calculates one square in front of the pawn
+            // Calculate one square in front of the pawn
             if (s - 8 < 64)
                 result[s] |= 1ull << (s - 8);
-            // Calculates two squares in frot of the pawn for only the first push
+            // Calculate two squares in front of the pawn for only the first push
             if ((1ull << s) & 0x00FF000000000000)
                 result[s] |= 1ull << (s - 16);
         }
@@ -163,7 +163,7 @@ namespace {
         return result;
     }();
 
-    // 64 combinations of blockers (2^6) (we're only intersted in the inner
+    // 64 combinations of blockers (2^6) (we're only interested in the inner
     // 6 blockers since the outer squares will be counted regardless)
     //
     // 8 possible squares for the piece to be (across the file from a-h)
@@ -320,8 +320,8 @@ namespace PseudoLegal {
         // Same as this
         //BitBoard colourMask = (colour == White) ? ~((1ull << square) - 1) : ((1ull << square) - 1);
         
-        //color is 0(white) or 1(black). Example white: first part results in 0xFFFF... Second part selects bit of relevant square
-        //Exclusive or results in just 1 but relevant sqare marked with 0. or for black just 0 but relevant square marked with 1
+        // Color is 0(white) or 1(black). Example white: first part results in 0xFFFF... Second part selects bit of relevant square
+        // Exclusive or results in just 1 but relevant square marked with 0, or for black just 0 but relevant square marked with 1
         BitBoard colourMask = ~(colour * 0xFFFFFFFFFFFFFFFF) ^ ((1ull << square) - 1);
         BitBoard pawnMoves = pawns[square] & colourMask;
         return pawnMoves & ~BitBoardFile(square);

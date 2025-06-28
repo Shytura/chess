@@ -17,13 +17,11 @@ class DatabaseManager:
             db_path = self.config.get_connection_params()
             print(f"Connecting to SQLite database: {db_path}")
             
-            # Verbindung zur SQLite-Datenbank herstellen
             self.conn = sqlite3.connect(db_path)
             self.cursor = self.conn.cursor()
             
-            # SQLite-spezifische Einstellungen
-            self.cursor.execute("PRAGMA foreign_keys = ON")  # Foreign Key Constraints aktivieren
-            self.cursor.execute("PRAGMA journal_mode = WAL")  # Write-Ahead Logging für bessere Performance
+            self.cursor.execute("PRAGMA foreign_keys = ON")  
+            self.cursor.execute("PRAGMA journal_mode = WAL")  
             
         except sqlite3.Error as err:
             print(f"SQLite-Datenbankfehler: {err}")
@@ -125,15 +123,15 @@ class DatabaseManager:
         )'''
         }
         
-        # Tabellen löschen
+        # delete tables
         for drop_query in drop_tables:
             self.cursor.execute(drop_query)
         
-        # Tabellen erstellen
+        # create tables
         for table_name, create_query in tables.items():
             self.cursor.execute(create_query)
         
-        # Indizes für bessere Performance erstellen
+        # create indices 
         indices = [
             "CREATE INDEX IF NOT EXISTS idx_positions_fen ON positions(fen)",
             "CREATE INDEX IF NOT EXISTS idx_positions_hash ON positions(position_hash)", 
