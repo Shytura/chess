@@ -283,7 +283,7 @@ bool GameStateManager::LeftMouseUp(glm::vec2 mousePosition, bool boardRotated) {
     if(clickedSquare != INVALID_SQUARE){
         PieceType promotionType = Queen;
         if(m_promotionMode){
-            if(clickedSquare%8 != m_promotionSquare%8){
+            if(clickedSquare%8 != m_promotionSquare%8 || (m_promotionSquare <= 31 && clickedSquare > 31) || (m_promotionSquare > 31 && clickedSquare <= 31)){
                 CancelSelection();
                 return false;
                 

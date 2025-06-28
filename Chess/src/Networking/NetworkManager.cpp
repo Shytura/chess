@@ -285,7 +285,6 @@ void NetworkManager::update() {
                     if (onColorAssigned) onColorAssigned(false);
                 } else if (message.rfind("NAME:", 0) == 0) {
                     std::string playerName = message.substr(5);
-                    std::cout << "Received player name: " << playerName << " as Server." << std::endl;
                     if(onPlayerNameReceived){
                         if(m_maxPeers == 2){
                             

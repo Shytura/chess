@@ -106,11 +106,14 @@ ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
 
             }else {
                 
-                
+                topPlayerName = m_PendingGameSettings.m_LocalOpponentName;
+                bottomPlayerName = m_PendingGameSettings.m_LocalPlayerName;
                 if (rotate) {
                     // When rotated: Local player (white) at top, opponent (black) at bottom
-                    topPlayerName = m_PendingGameSettings.m_LocalPlayerName;
-                    bottomPlayerName = m_PendingGameSettings.m_LocalOpponentName;
+                    if(reducedWidth){
+                        topPlayerName = m_PendingGameSettings.m_LocalPlayerName;
+                        bottomPlayerName = m_PendingGameSettings.m_LocalOpponentName;
+                    }
                     
                     
                     if(reducedWidth && m_CurrentDatabaseGame.has_value()) {
@@ -132,8 +135,7 @@ ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
                 } else {
                     // Normal: Opponent (black) at top, local player (white) at bottom
                     
-                    topPlayerName = m_PendingGameSettings.m_LocalOpponentName;
-                    bottomPlayerName = m_PendingGameSettings.m_LocalPlayerName;
+                  
                     if(reducedWidth&& m_CurrentDatabaseGame.has_value()) {
                         // If reduced height and game loaded from database, show only bottom time
                         GameHeader game = m_CurrentDatabaseGame.value();

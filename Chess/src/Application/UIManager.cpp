@@ -461,7 +461,7 @@ UIAction UIManager::Draw(AppState currentAppState) {
 void UIManager::RenderEvaluationGraphWindow() {
     if (!m_ShowEvaluationGraph) return;
     
-    ImGui::Begin("Evaluation Graph", &m_ShowEvaluationGraph, ImGuiWindowFlags_AlwaysAutoResize);
+    ImGui::BeginChild("##Evaluation Graph", ImVec2(800, 400), ImGuiWindowFlags_AlwaysAutoResize);
     
     if (!m_DatabaseMoveList.empty()) {
         m_EvaluationGraph->RenderGraph(ImVec2(800, 400));
@@ -2307,7 +2307,7 @@ UIAction UIManager::DrawGameOverDialog() {
         SetCursorForCenteredElement(textSize.x*1.5f, spaceAvailable);
         ImGui::SetCursorPosY(ImGui::GetCursorPosY() + spaceAvailable.y/2 - textSize.y*1.0f); // Center vertically
         // Add buttons
-        if (ImGui::Button("Return to Main Menu.", ImVec2(textSize.x*1.5f, textSize.y*2.0f))) {
+        if (ImGui::Button(buttonText, ImVec2(textSize.x*1.5f, textSize.y*2.0f))) {
             // This button requests an action that will be handled by Application
             ImGui::CloseCurrentPopup();
             // The action will cause AppState to change in HandleUIAction

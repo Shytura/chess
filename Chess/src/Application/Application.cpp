@@ -247,7 +247,6 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
                 }
             };
             m_NetworkManager->onPlayerNameReceived = [this](std::string receivedPlayerName, char color) {
-                std::cout << "Received player name: " << receivedPlayerName << std::endl;
                 // Update UI with player name
                 if (color != 0){
                     if(m_UI && settings){
@@ -266,18 +265,30 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
                     }
                 } else if (m_UI && settings) { // P2P Mode - color is 0
                     // In P2P mode, accept names from clients
-                    if(settings->m_LocalPlayerName[0] == '\0') {
-                        // First name received - assign to local player
-                        strncpy(settings->m_LocalPlayerName, receivedPlayerName.c_str(), sizeof(settings->m_LocalPlayerName) - 1);
-                        settings->m_LocalPlayerName[sizeof(settings->m_LocalPlayerName) - 1] = '\0';
-                        std::cout << "Local player name set to: " << settings->m_LocalPlayerName << std::endl;
-                    } else if(settings->m_LocalOpponentName[0] == '\0') {
-                        // Second name received - assign to opponent
+                    if(m_NetworkManager && m_NetworkManager->isServer() &&  m_NetworkManager->GetMaxPeers() == 2) {
+                        // Server received player name
+                        if(settings->m_LocalPlayerName[0] == '\0') {
+                            // First name received - assign to local player
+                            strncpy(settings->m_LocalPlayerName, receivedPlayerName.c_str(), sizeof(settings->m_LocalPlayerName) - 1);
+                            settings->m_LocalPlayerName[sizeof(settings->m_LocalPlayerName) - 1] = '\0';
+                            std::cout << "Local player name set to: " << settings->m_LocalPlayerName << std::endl;
+                        } else if(settings->m_LocalOpponentName[0] == '\0') {
+                            // Second name received - assign to opponent
+                            strncpy(settings->m_LocalOpponentName, receivedPlayerName.c_str(), sizeof(settings->m_LocalOpponentName) - 1);
+                            settings->m_LocalOpponentName[sizeof(settings->m_LocalOpponentName) - 1] = '\0';
+                            //m_NetworkManager->sendNames(settings->m_LocalPlayerName);  
+                            std::cout << "Local opponent name set to: " << settings->m_LocalOpponentName << std::endl;
+                        }
+                        
+                    } else {
+                        // Client received player name
+                        std::cout << "Received player name: " << receivedPlayerName << " as Client." << std::endl;
                         strncpy(settings->m_LocalOpponentName, receivedPlayerName.c_str(), sizeof(settings->m_LocalOpponentName) - 1);
                         settings->m_LocalOpponentName[sizeof(settings->m_LocalOpponentName) - 1] = '\0';
-                        m_NetworkManager->sendNames(settings->m_LocalPlayerName);  
+                        //m_NetworkManager->sendNames(settings->m_LocalPlayerName);  
                         std::cout << "Local opponent name set to: " << settings->m_LocalOpponentName << std::endl;
                     }
+                    
                     
                       
                 }
@@ -289,9 +300,11 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
          
                 m_GameState->Reset();
                 settings->m_LocalOpponentName[0] = '\0'; // Clear opponent name
+             
  
                 if (m_AppState == AppState::InGame){
                     if (m_NetworkManager && m_NetworkManager->isServer()) {
+                        //if(m_NetworkManager->isConnected()) m_NetworkManager->disconnect();
                         m_AppState = AppState::PlayNetworkHostP2P; // Go back to host screen
                     } else {
                         m_AppState = AppState::PlayNetworkJoin;
@@ -306,6 +319,9 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
                         m_UI->ResetNetworkState(); // Reset network state in UI
                     }
                     m_NetworkManager->disconnect();
+               
+                    //m_NetworkManager->SetCurrentNetworkGameID(-1); // Reset network game ID
+                    settings->m_LocalPlayerName[0] = '\0'; // Clear local player name
                 } else if (m_AppState == AppState::PlayNetworkJoin){
                     if( m_UI) {
                         m_UI->SetNetworkStatus(false, "Disconnected", true);
@@ -313,6 +329,16 @@ Application::Application(uint32_t width, uint32_t height, const std::string& nam
                         m_UI->ResetNetworkState(); // Reset network state in UI
                     }
                 }
+
+                m_GameState->Reset(); // Reset the game state
+                m_GameState->SetGameStarted(false); // Reset game started state
+                m_GameState->SetEnginePosition(); // Reset engine position if applicable
+                m_Clock->Reset(); // Reset the clock
+                m_GameState->SetPlayAgainstEngine(false); // Reset play against engine state
+                m_GameState->SetMate(false); // Reset mate state
+                m_GameState->SetStaleMate(false);
+                m_GameState->SetTimeOut(false); // Reset timeout state
+
             };
             
             // Add callback for when opponent starts game
@@ -621,7 +647,7 @@ void Application::HandleUIAction(UIAction action) {
                 case UIAction::StartServerP2P:
                     if (m_NetworkManager) {
                         // Clear player names for P2P mode so host can receive client names properly
-                        settings->m_LocalPlayerName[0] = '\0';
+
                         settings->m_LocalOpponentName[0] = '\0';
                         
                         int port = atoi(settings->networkPort); // Get port from UI
@@ -638,10 +664,11 @@ void Application::HandleUIAction(UIAction action) {
                     if (m_NetworkManager && m_NetworkManager->isConnected()) {
                         // Send game start signal to client
                         bool colorsCommunicated = m_NetworkManager->sendColors();
-                        if(colorsCommunicated){
+                        bool namesCommunicated = m_NetworkManager->sendNames(settings->m_LocalPlayerName);
+                        if(colorsCommunicated && namesCommunicated){
                             m_GameState->Reset();
                             m_GameState->SetPlayAgainstEngine(false);
-                            m_NetworkManager->sendNames(settings->m_LocalPlayerName);
+                            
                             m_NetworkManager->sendGameStart();
                             m_AppState = AppState::InGame;   
                         }
@@ -681,12 +708,14 @@ void Application::HandleUIAction(UIAction action) {
                         namesCommunicated |= m_NetworkManager->sendNames(settings->m_LocalOpponentName, 'b'); // Send opponent name with color 'b'
                         if(colorsCommunicated && timeCommunicated && namesCommunicated){
                             if(
-                                std::strcmp(settings->m_LocalPlayerName, settings->m_LocalOpponentName) == 0 ||
-                                settings->m_LocalPlayerName[0] == '\0' ||
-                                settings->m_LocalOpponentName[0] == '\0'
+                                std::strcmp(settings->m_LocalPlayerName, settings->m_LocalOpponentName) == 0 
                             ) {
-                                std::cerr << "Error: Player names cannot be the same. And Players need a name." << std::endl;
+                                std::cerr << "Error: Player names cannot be the same." << std::endl;
                                 return;
+                            } else if (
+                                settings->m_LocalPlayerName[0] == '\0' ||
+                                settings->m_LocalOpponentName[0] == '\0') {
+                                std::cerr << "Error: Player names cannot be empty." << std::endl;
                             }
                             GameHeader gameHeader;
                             gameHeader.white_player_name = settings->m_LocalPlayerName;
@@ -731,6 +760,7 @@ void Application::HandleUIAction(UIAction action) {
                         m_NetworkManager->disconnect();
                     }
                     if(m_UI) m_UI->ResetPlayerSettings();
+                    settings->m_LocalOpponentName[0] = '\0'; // Clear opponent name
                     
 
                     m_AppState = AppState::PlayNetwork; 
@@ -968,6 +998,15 @@ void Application::HandleUIAction(UIAction action) {
                     } else {
                         m_AppState = AppState::PlayLocalEngine; // Return to main menu
                     }
+
+                    m_GameState->SetGameStarted(false); // Reset game started state
+                    m_GameState->SetEnginePosition(); // Reset engine position if applicable
+                    m_Clock->Reset(); // Reset the clock
+                    m_GameState->SetPlayAgainstEngine(false); // Reset play against engine state
+                    m_GameState->SetMate(false); // Reset mate state
+                    m_GameState->SetStaleMate(false);
+                    m_GameState->SetTimeOut(false); // Reset timeout state
+
                     break;
                 case UIAction::UndoMove: m_GameState->StepBackwards(); break;
                 case UIAction::RedoMove: m_GameState->StepForwards(); break;
@@ -1002,13 +1041,24 @@ void Application::HandleUIAction(UIAction action) {
         case AppState::GameOverScreen:
             switch(action) {
                 case UIAction::Back:
+                    settings->m_LocalOpponentName[0] = '\0'; // Clear opponent name
+
                     m_AppState = AppState::PlayMenu; // Return to main menu after closing dialog
-                    m_GameState->Reset(); // Reset the game state
-                    if(m_NetworkManager && m_NetworkManager->isConnected()) {
-                        m_NetworkManager->disconnect(); // Disconnect from network if connected
+                    if(m_NetworkManager ) {
+                        if (m_NetworkManager->isServer()) {
+                            m_AppState = AppState::PlayNetworkHostP2P; // Return to host menu
+                            if(m_NetworkManager->GetMaxPeers() == 2){
+                                m_AppState = AppState::PlayNetworkHostAnalysis; // Return to host analysis menu if max peers is 2
+                                settings->m_LocalPlayerName[0] = '\0'; // Clear player name
+                            }
+                        }else {
+                            m_AppState = AppState::PlayNetworkJoin; // Return to network menu
+                        }
+                        if(m_NetworkManager->isConnected()) m_NetworkManager->disconnect();
                         if(m_UI) m_UI->ResetNetworkState(); // Reset network state in UI
                     }
-                    if(m_UI) m_UI->ResetPlayerSettings(); // Reset player settings in UI
+                   
+                    m_GameState->Reset(); // Reset the game state
                     m_GameState->SetGameStarted(false); // Reset game started state
                     m_GameState->SetEnginePosition(); // Reset engine position if applicable
                     m_Clock->Reset(); // Reset the clock

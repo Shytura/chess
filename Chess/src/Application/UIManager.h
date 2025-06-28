@@ -290,7 +290,7 @@ private:
     void RenderEnginePanel(bool* show);
 
     UIAction RenderGameControlPanel(bool* show);
-    void RenderNavigationRow();
+    void RenderNavigationRow(bool *showGraph = nullptr); // Renders the navigation row with buttons for undo, redo, etc.
     void RenderClockRow();
     void RenderRotationRow();
     void RenderGameInfo(); // Renders current database game information

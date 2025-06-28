@@ -53,7 +53,7 @@ ImVec4 getEvalColor(double eval) {
     }
 }
 
-void UIManager::RenderNavigationRow(){
+void UIManager::RenderNavigationRow(bool *showGraph){
     // Apply the same styling context as the move list BEFORE creating the table
     ImGui::PushStyleVar(ImGuiStyleVar_ButtonTextAlign, ImVec2(0.5f, 0.5f));
     ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 0.0f);
@@ -144,7 +144,11 @@ void UIManager::RenderNavigationRow(){
         
         ImGui::TableSetColumnIndex(3);
         if (ImGui::Button("Graph", ImVec2(-FLT_MIN, 0))) {
-            ShowEvaluationGraph();
+            //ShowEvaluationGraph();
+            if(showGraph) *showGraph = !(*showGraph);
+            else {
+                ShowEvaluationGraph();
+            }
         }
         if (ImGui::IsItemHovered()) {
             ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(12, 6));
@@ -198,7 +202,7 @@ void UIManager::RenderRotationRow(){
 }
 UIAction UIManager::RenderGameControlPanel(bool* show) {
     
-    
+    static bool showGraph = false;
     UIAction action = UIAction::None;
     if (!*show) return action;
     
@@ -222,7 +226,7 @@ UIAction UIManager::RenderGameControlPanel(bool* show) {
     ImGui::Spacing();
 
     // --- Navigation Controls (always visible, not scrollable) ---
-    RenderNavigationRow();
+    RenderNavigationRow(&showGraph);
     // --- Calculate heights for comment table and input field first ---
     int currentHistoryIdx = m_GameStateManager->GetCurrentMoveIndex();
     int currentMove = currentHistoryIdx - 1;
@@ -263,68 +267,89 @@ UIAction UIManager::RenderGameControlPanel(bool* show) {
     
     // --- Comment Table (always present, minimal height if no comments) ---
  
-    ImGui::BeginChild("CommentTableChild", ImVec2(0, availableHeight* 0.5), true, ImGuiWindowFlags_NoScrollbar);
-    ImGui::PushStyleVar(ImGuiStyleVar_ButtonTextAlign, ImVec2(0.5f, 0.5f));
-    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 0.0f);
-    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(0.0f, 6.0f));
-    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 0.0f));
-    
-    
-    // Use SizingStretchProp to let columns automatically fill the available space proportionally.
-    // This correctly accounts for the width taken by the vertical scrollbar.
-    ImGuiTableFlags table_flags = ImGuiTableFlags_Borders |
-                                ImGuiTableFlags_ScrollY | 
-                                ImGuiTableFlags_RowBg |
-                                ImGuiTableFlags_SizingStretchProp;
-
-    if (ImGui::BeginTable("CommentsTable", 2, table_flags)) { 
-        ImGui::TableSetupScrollFreeze(0, 1); // Freeze the header row
-
-        // With a proportional sizing policy, the third parameter is a 'weight', not pixels.
-        // We no longer need ImGuiTableColumnFlags_WidthFixed.
-        // The tableSize variable is also no longer needed for this.
-        ImGui::TableSetupColumn("Source",    ImGuiTableColumnFlags_None, 0.2f); 
-        ImGui::TableSetupColumn("Comment", ImGuiTableColumnFlags_None, 0.8f); 
-
+    if(!showGraph) {
+        ImGui::BeginChild("CommentTableChild", ImVec2(0, availableHeight* 0.5), true, ImGuiWindowFlags_NoScrollbar);
+        ImGui::PushStyleVar(ImGuiStyleVar_ButtonTextAlign, ImVec2(0.5f, 0.5f));
+        ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 0.0f);
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(0.0f, 6.0f));
+        ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 0.0f));
         
-        ImGui::TableHeadersRow();
         
-        if (comments && comments->size() > 0) {
-            int commentIdx = 0;
-            for (const auto& comment : *comments) {
-                ImGui::TableNextRow();
-                ImGui::TableSetColumnIndex(0);
-                ImGui::TextWrapped("%s", comment.source.c_str());
-                ImGui::TableSetColumnIndex(1);
-                ImGui::TextWrapped("%s", comment.text.c_str());
-                
-                commentIdx++;
+        // Use SizingStretchProp to let columns automatically fill the available space proportionally.
+        // This correctly accounts for the width taken by the vertical scrollbar.
+        ImGuiTableFlags table_flags = ImGuiTableFlags_Borders |
+                                    ImGuiTableFlags_ScrollY | 
+                                    ImGuiTableFlags_RowBg |
+                                    ImGuiTableFlags_SizingStretchProp;
+
+        if (ImGui::BeginTable("CommentsTable", 2, table_flags)) { 
+            ImGui::TableSetupScrollFreeze(0, 1); // Freeze the header row
+
+            // With a proportional sizing policy, the third parameter is a 'weight', not pixels.
+            // We no longer need ImGuiTableColumnFlags_WidthFixed.
+            // The tableSize variable is also no longer needed for this.
+            ImGui::TableSetupColumn("Source",    ImGuiTableColumnFlags_None, 0.2f); 
+            ImGui::TableSetupColumn("Comment", ImGuiTableColumnFlags_None, 0.8f); 
+
+            
+            ImGui::TableHeadersRow();
+            
+            if (comments && comments->size() > 0) {
+                int commentIdx = 0;
+                for (const auto& comment : *comments) {
+                    ImGui::TableNextRow();
+                    ImGui::TableSetColumnIndex(0);
+                    ImGui::TextWrapped("%s", comment.source.c_str());
+                    ImGui::TableSetColumnIndex(1);
+                    ImGui::TextWrapped("%s", comment.text.c_str());
+                    
+                    commentIdx++;
+                }
+            }
+            ImGui::EndTable();
+        }
+        
+        ImGui::PopStyleVar(4);
+        ImGui::EndChild();
+        
+        ImGui::Spacing();
+        
+        static char commentInput[256] = "";
+        ImGui::PushItemWidth(-100);
+        ImGui::InputText("##CommentInput", commentInput, IM_ARRAYSIZE(commentInput));
+        ImGui::PopItemWidth();
+        ImGui::SameLine();
+        if (ImGui::Button("Save")) {
+            if (strlen(commentInput) > 0 && currentMove >= 0 && currentMove < m_DatabaseMoveList.size()) {
+                CommentData newComment;
+                newComment.text = std::string(commentInput);
+                newComment.source = "Local"; // Use a proper source identifier
+                newComment.move_db_id = m_DatabaseMoveList[currentMove].move_db_id; // Assuming move_db_id is available
+                m_DatabaseMoveList[currentMove].comments.push_back(newComment); // Use current date or a proper date function
+                commentInput[0] = '\0';
+                action = UIAction::SaveComment;
             }
         }
-        ImGui::EndTable();
     }
+    else {
     
-    ImGui::PopStyleVar(4);
-    ImGui::EndChild();
-    
-    ImGui::Spacing();
-    
-    static char commentInput[256] = "";
-    ImGui::PushItemWidth(-100);
-    ImGui::InputText("##CommentInput", commentInput, IM_ARRAYSIZE(commentInput));
-    ImGui::PopItemWidth();
-    ImGui::SameLine();
-    if (ImGui::Button("Save")) {
-        if (strlen(commentInput) > 0 && currentMove >= 0 && currentMove < m_DatabaseMoveList.size()) {
-            CommentData newComment;
-            newComment.text = std::string(commentInput);
-            newComment.source = "Local"; // Use a proper source identifier
-            newComment.move_db_id = m_DatabaseMoveList[currentMove].move_db_id; // Assuming move_db_id is available
-            m_DatabaseMoveList[currentMove].comments.push_back(newComment); // Use current date or a proper date function
-            commentInput[0] = '\0';
-            action = UIAction::SaveComment;
+        ImGui::BeginChild("Evaluation Graph", ImVec2(0, availableHeight* 0.5), true, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoScrollbar);
+        ImGui::PushStyleVar(ImGuiStyleVar_ButtonTextAlign, ImVec2(0.5f, 0.5f));
+        ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 0.0f);
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(0.0f, 6.0f));
+        ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 0.0f));
+        
+        if (!m_DatabaseMoveList.empty()) {
+            m_EvaluationGraph->RenderGraph(ImVec2(0, availableHeight* 0.5));
+        } else {
+            ImGui::Text("No game loaded for evaluation graph.");
+            ImGui::Text("Load a database game to see the evaluation graph.");
         }
+        ImGui::PopStyleVar(4);
+        ImGui::EndChild();
+        
     }
+    
     
     
     ImGui::End();

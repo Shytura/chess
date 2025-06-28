@@ -56,6 +56,7 @@ public:
 
     void SetCurrentNetworkGameID(int gameID) { m_currentNetWorkGameID = gameID; }
     int GetCurrentNetworkGameID() const { return m_currentNetWorkGameID; }
+    int GetMaxPeers() const { return m_maxPeers; }
 
 private:
     ENetHost* m_host;
