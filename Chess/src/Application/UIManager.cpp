@@ -1066,7 +1066,7 @@ UIAction UIManager::DrawPlayQuizzes() {
             ImGui::Text("%s", game.source.c_str());
 
             ImGui::TableSetColumnIndex(2);
-            ImGui::Text("%s", game.quiz_tag);
+            ImGui::Text("%s", game.quiz_tag.c_str());
             
 
            
