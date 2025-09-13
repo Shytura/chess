@@ -1,5 +1,10 @@
 # Chess
 
+Instructions for setting up and playing in a networked environment are not yet fully included.
+
+This program was developed as part of a university course project on Software Engineering and Databases. It is based on the original work by cucumberbolts (https://github.com/cucumberbolts/Chess.git), which served as a foundation. The code has been extended and further developed to meet the requirements of the course and to include additional functionalities.
+
+
 ## Overview
 A chess GUI written in C++ using ImGui and OpenGL. It supports Windows and Linux and requires OpenGL 4.6.
 
@@ -10,12 +15,8 @@ A chess GUI written in C++ using ImGui and OpenGL. It supports Windows and Linux
 ### Requirements
 - C++ 17
 - CMake
+- stockfish needs to be added in Chess/engines
 
-Clone the repository:
-``` bash
-git clone --recursive https://github.com/cucumberbolts/Chess.git
-cd Chess
-```
 Build using CMake in linux:
 ``` bash
 cmake -B build
@@ -46,13 +47,6 @@ with json.settings
 Note: If you modify the resources in the resources/ directory,
 run `python embed_resources.py` to regenerate the resource file.
 
-## Future features
-- Better UCI engine integration with evaluation bar and engine settings
-- PGN
-- Chessboard annotations with arrows, highlighted squares
-- Board editor
-- Opening explorer, game database
-- Chess 960, and potentially other variants
 
 ## Credits
 
